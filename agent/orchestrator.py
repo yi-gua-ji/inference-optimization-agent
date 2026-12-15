@@ -262,6 +262,10 @@ class Orchestrator:
             status, failure = "blocked", str(exc)
         except Exception as exc:
             status, failure = "failed", f"{type(exc).__name__}: {exc}"
+        return self.finalize(task, status, failure)
+
+    def finalize(self, task, status, failure=None):
+        """Record the final verdict, persist report.json and archive hashes."""
         self._save_memory(status, failure)
         if self.machine.state != "Report":
             self.machine.transition("Report")
@@ -287,7 +291,6 @@ class Orchestrator:
             for target in (self.trace.path, path) if target.is_file()),
             encoding="utf-8")
         return {"task": task, **summary}
-
 
 def main():
     import argparse

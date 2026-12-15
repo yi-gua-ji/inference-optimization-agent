@@ -1,0 +1,229 @@
+"""Dynamic agent mode: the LLM proposes one structured decision at a time.
+
+The controller owns the loop; the Orchestrator owns the state machine, the
+guards, evidence handling, memory and final reporting. Every model output is
+validated against the decision protocol; invalid proposals are fed back as
+observations so the model can correct itself, until the invalid budget is
+spent.
+"""
+import json
+from pathlib import Path
+
+from agent.budget import Budget, BudgetExhausted
+from agent.context_builder import ContextBuilder
+from agent.decision_schema import DECISION_SCHEMA, DecisionError, validate_decision
+from agent.llm.base import LLMResponseError, parse_structured
+from agent.orchestrator import Orchestrator
+
+
+class AgentController:
+    def __init__(self, registry, task_dir, llm, task_text, *, allowed_tools=None,
+                 guard=None, max_iterations=3, memory=None, executor=None,
+                 budget=None, invalid_limit=2, context_builder=None):
+        self.orchestrator = Orchestrator(registry, task_dir, guard=guard,
+                                         max_iterations=max_iterations,
+                                         memory=memory, executor=executor)
+        self.llm = llm
+        self.task_text = task_text
+        self.allowed_tools = (list(allowed_tools) if allowed_tools is not None
+                              else sorted(registry.names()) if hasattr(registry, "names")
+                              else None)
+        self.budget = budget or Budget()
+        self.invalid_limit = invalid_limit
+        self.context_builder = context_builder or ContextBuilder()
+        self.history = []
+        self.status = None
+        self.failure = None
+
+    def run(self):
+        orch = self.orchestrator
+        orch.trace.record("Task", "started", mode="dynamic", task=self.task_text,
+                          budget=self.budget.to_dict())
+        orch._step({"state": "Plan"})
+        if orch._memory_on("retrieve"):
+            orch._retrieve_memory()
+        consecutive_invalid = 0
+        try:
+            while True:
+                self.budget.check()
+                messages = self.context_builder.build(
+                    self.task_text, orch, self.allowed_tools, self.budget)
+                orch.trace.record("Decision", "llm_request",
+                                  llm_calls=self.budget.llm_calls + 1,
+                                  agent_state=orch.machine.state)
+                try:
+                    response = self.llm.generate(messages,
+                                                 response_schema=DECISION_SCHEMA)
+                except LLMResponseError as exc:
+                    consecutive_invalid = self._reject(str(exc), consecutive_invalid)
+                    if consecutive_invalid is None:
+                        break
+                    continue
+                self.budget.note_llm(response.input_tokens)
+                orch.trace.record("Decision", "llm_response", model=response.model,
+                                  text=response.text[:800],
+                                  output_tokens=response.output_tokens)
+                try:
+                    payload = parse_structured(response.text, ["action"])
+                    decision = validate_decision(payload)
+                except (LLMResponseError, DecisionError) as exc:
+                    consecutive_invalid = self._reject(str(exc), consecutive_invalid)
+                    if consecutive_invalid is None:
+                        break
+                    continue
+                consecutive_invalid = 0
+                orch.trace.record("Decision", "decision_validated",
+                                  action=decision["action"],
+                                  tool=decision.get("tool"),
+                                  decision_state=decision.get("state"))
+                try:
+                    observation = self._apply(decision)
+                except DecisionError as exc:
+                    consecutive_invalid = self._reject(str(exc), consecutive_invalid)
+                    if consecutive_invalid is None:
+                        break
+                    continue
+                self.history.append({"decision": decision,
+                                     "observation": observation})
+                if self.status is not None:
+                    break
+        except BudgetExhausted as exc:
+            self.status, self.failure = "budget_exhausted", str(exc)
+            orch.trace.record("Decision", "budget_exhausted", limit=exc.limit,
+                              budget=self.budget.to_dict())
+        except Exception as exc:
+            self.status, self.failure = "failed", f"{type(exc).__name__}: {exc}"
+        return orch.finalize(self.task_text, self.status or "failed", self.failure)
+
+    def _reject(self, reason, consecutive_invalid):
+        """Record a rejected decision; returns None when the limit is spent."""
+        orch = self.orchestrator
+        self.budget.note_invalid()
+        orch.trace.record("Decision", "decision_rejected", failure=reason)
+        orch._decision(orch.machine.state, "decision_rejected", reason)
+        self.history.append({"decision": None, "observation": f"rejected: {reason}"})
+        consecutive_invalid += 1
+        if consecutive_invalid > self.invalid_limit:
+            self.status, self.failure = "invalid_decisions", reason
+            return None
+        return consecutive_invalid
+
+    def _apply(self, decision):
+        orch = self.orchestrator
+        action = decision["action"]
+        if action == "call_tool":
+            name = decision["tool"]
+            if self.allowed_tools is not None and name not in self.allowed_tools:
+                raise DecisionError(f"tool {name!r} is not allowed for this task")
+            step = {"state": decision.get("state") or orch.machine.state,
+                    "tool": name, "inputs": decision["inputs"],
+                    "rationale": decision.get("rationale")}
+            try:
+                orch._step(step)
+            except Exception as exc:
+                # Tool failures and guard rejections are observations the model
+                # must react to, not fatal errors.
+                return f"rejected: {type(exc).__name__}: {exc}"
+            self.budget.note_tool(name)
+            state = step["state"]
+            return compact_result(orch.evidence.get(state, {}).get(name))
+        if action == "transition":
+            state = decision["state"]
+            orch.guard.check_transition(orch.machine, state, orch.evidence)
+            orch.machine.transition(state)
+            return f"state is now {state}"
+        if action == "propose_hypothesis":
+            if orch.machine.state != "Hypothesis" and orch.machine.can("Hypothesis"):
+                orch.machine.transition("Hypothesis")
+            orch._decision(orch.machine.state, "step", decision["hypothesis"])
+            return "hypothesis recorded"
+        if action == "request_evaluation":
+            verdict = orch._evaluate()
+            if verdict["decision"] == "accept":
+                self.status = "accepted"
+                if orch.machine.can("Memory"):
+                    orch.machine.transition("Memory")
+            elif verdict["decision"] == "rollback":
+                self.status = "rolled_back"
+            return verdict
+        if action == "finish":
+            self.status = "finished"
+            return decision.get("summary") or "task finished"
+        if action == "abort":
+            self.status = "aborted"
+            self.failure = decision.get("reason")
+            return self.failure
+        raise DecisionError(f"unhandled action {action!r}")
+
+
+def compact_result(value, limit=1500):
+    if value is None:
+        return None
+    text = json.dumps(value, ensure_ascii=False, default=str)
+    return text if len(text) <= limit else text[:limit] + "...[truncated]"
+
+
+def main():
+    import argparse
+    from uuid import uuid4
+
+    from agent.llm.client import OpenAICompatibleClient
+    from agent.llm.config import LLMConfig
+    from agent.llm.mock_client import MockClient
+    from agent.llm.usage import UsageTracker
+    from agent.tool_registry import default_registry
+    from agent.trace import TaskTrace
+    from agent_runtime import ROOT
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", required=True,
+                        help="Task text, or @path/to/task.txt")
+    parser.add_argument("--task-id")
+    parser.add_argument("--output", type=Path, default=ROOT / "agent-runs")
+    parser.add_argument("--llm-config", default='{"model": "deepseek-chat", '
+                        '"base_url": "https://api.deepseek.com/v1"}',
+                        help="JSON string or path to LLM config")
+    parser.add_argument("--mock-script", type=Path,
+                        help="Run offline with a scripted mock LLM (JSON list)")
+    parser.add_argument("--tools", help="Comma-separated allowlist of tools")
+    parser.add_argument("--max-iterations", type=int, default=3)
+    parser.add_argument("--budget", default="{}", help="JSON budget overrides")
+    parser.add_argument("--memory-config", default="{}", help="JSON memory config")
+    args = parser.parse_args()
+    task_text = (Path(args.task[1:]).read_text(encoding="utf-8-sig")
+                 if args.task.startswith("@") else args.task)
+    raw_config = (Path(args.llm_config).read_text(encoding="utf-8-sig")
+                  if Path(args.llm_config).is_file() else args.llm_config)
+    config = LLMConfig.from_dict(json.loads(raw_config))
+    if args.mock_script:
+        script = json.loads(args.mock_script.read_text(encoding="utf-8-sig"))
+        llm = MockClient(script=script)
+        usage = None
+    else:
+        usage = UsageTracker()
+        llm = OpenAICompatibleClient(config, usage=usage)
+    registry = default_registry()
+    allowed = args.tools.split(",") if args.tools else None
+    budget = Budget(**json.loads(args.budget))
+    raw_memory = Path(args.memory_config)
+    memory_cfg = json.loads(raw_memory.read_text(encoding="utf-8-sig")
+                            if raw_memory.is_file() else args.memory_config)
+    folder = args.output.resolve() / (args.task_id or uuid4().hex)
+    folder.mkdir(parents=True)
+    print(folder, flush=True)
+    trace = TaskTrace(folder)
+    controller = AgentController(registry, folder, llm, task_text,
+                                 allowed_tools=allowed,
+                                 max_iterations=args.max_iterations,
+                                 memory=memory_cfg, budget=budget)
+    controller.orchestrator.bind(trace)
+    report = controller.run()
+    if usage is not None:
+        report = {**report, "llm_usage": usage.to_dict()}
+    print(json.dumps(report, ensure_ascii=False))
+    return 0 if report["status"] in ("accepted", "finished") else 1
+
+
+if __name__ == "__main__":
+    import sys
+    raise SystemExit(main())
