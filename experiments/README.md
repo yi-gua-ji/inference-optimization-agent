@@ -15,6 +15,11 @@
 | Tool Registry 与状态机（本机） | [执行轨迹](../agent-runs/tool-registry-fsm-01/trace.jsonl) · [判定报告](../agent-runs/tool-registry-fsm-01/report.json) | 真实 worktree 实检 + 真实基线对比，判定 rolled_back |
 | 注册中心容器单元测试（服务器） | [执行轨迹](../agent-runs/tool-registry-fsm-02/trace.jsonl) · [结果](../agent-runs/tool-registry-fsm-02/run_tests.json) | 经注册中心调用 docker，46/46 通过，判定 inconclusive |
 | 注册中心基线对比（服务器） | [执行轨迹](../agent-runs/tool-registry-fsm-03/trace.jsonl) · [判定报告](../agent-runs/tool-registry-fsm-03/report.json) | 与本机一致的 rolled_back 判定 |
+| A/A 稳定性实验（服务器） | [分析结果](agent/aa-analysis.json) · [分析脚本](agent/analyze_aa.py) · [运行日志](agent/aa-logs/) | 4 配置 × 12 有效轮，吞吐噪声 ≤0.31%，p50 TTFT 噪声达 ±20% |
+| 注册中心 GPU 基准（服务器） | [执行轨迹](../agent-runs/gpu-benchmark-registry-01/trace.jsonl) · [结果](../agent-runs/gpu-benchmark-registry-01/run_benchmark.json) | 99.28 token/s，落在基线区间 |
+| 注册中心正确性采集（服务器） | [执行轨迹](../agent-runs/correctness-registry-01/trace.jsonl) · [对比](../agent-runs/correctness-registry-01/run_correctness.json) | 双次串行采集 0 差异，严格判据通过 |
+| 注册中心 Profiler（服务器） | [执行轨迹](../agent-runs/profiler-registry-01/trace.jsonl) | Nsight 轨迹 + SQLite 导出完成 |
+| 注册中心超时与清理（服务器） | [工具产物](../agent-runs/gpu-timeout-registry-01/run_benchmark.json) | timed_out 路径验证，无残留容器 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 
@@ -25,3 +30,5 @@
 同版本性能复跑比较、样本不足记录和不兼容负载拒绝记录见 [性能比较校验](comparison/RESULTS.md)，原始数据与报告另存为 `records-2026-12-15-comparison.zip`。
 
 工具注册中心与任务状态机的实现、测试与三次真实工具集成验证见 [Agent 验证](agent/RESULTS.md)。三份执行轨迹（本机一份、服务器两份）另存为 `records-2026-12-15-agent.zip`，旁边的 `.sha256` 用于校验。
+
+A/A 稳定性实验的 48 个有效轮次原始记录位于 `runs/`（20 个失败现场一并保留），四个 GPU 工具集成任务的轨迹另存为 `records-2026-12-15-aa-integration.zip`，旁边的 `.sha256` 用于校验。A/A 结论与分指标验收容差见 [Agent 验证](agent/RESULTS.md)。

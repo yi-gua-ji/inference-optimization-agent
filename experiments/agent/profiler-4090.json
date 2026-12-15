@@ -6,7 +6,8 @@
     {"state": "Inspect", "rationale": "Nsight Systems and the CUDA/NVTX trace path were validated in earlier profiling runs"},
     {"state": "Baseline", "rationale": "The 128-token recorded baselines provide the comparison pair"},
     {"state": "Profile", "tool": "run_profiler", "inputs": {
-      "config": "smoke-4090.json", "input_len": 128}}
+      "config": "smoke-4090.json", "input_len": 128,
+      "python": ".venv/bin/python"}}
   ],
   "attempts": [
     [

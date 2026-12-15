@@ -156,7 +156,13 @@ def _run_profiler(inputs, ctx):
     config.update(input_len=inputs["input_len"], repeats=1)
     if inputs.get("port") is not None:
         config["port"] = inputs["port"]
-    run_profiler(config, ctx.task_dir)
+    python = inputs.get("python")
+    if python:
+        # The profiler runs nsys with the output folder as cwd; abspath keeps
+        # the venv interpreter un-resolved (resolving would follow the symlink
+        # to the system python and lose the venv).
+        python = str(Path(python).absolute())
+    run_profiler(config, ctx.task_dir, python=python)
     return {"report": "capture.nsys-rep", "sqlite": "capture.sqlite"}
 
 
@@ -232,7 +238,7 @@ TOOL_SPECS = (
         "run_profiler", "One-round Nsight Systems trace of the benchmark",
         {"type": "object",
          "properties": {"config": {"type": "string"}, "input_len": INT_SCHEMA,
-                        "port": INT_SCHEMA},
+                        "port": INT_SCHEMA, "python": {"type": "string"}},
          "required": ["config", "input_len"]},
         900, requires_posix=True),
      _run_profiler),

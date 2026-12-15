@@ -1,0 +1,45 @@
+=== config input=128 concurrency=1 has 12 ok runs, needs 0 more ===
+=== config input=128 concurrency=2 has 3 ok runs, needs 9 more ===
+=== resume input=128 concurrency=2 run=1 start=2026-12-15T16:16:44+08:00 ===
+=== ok input=128 concurrency=2 run=1 done=2026-12-15T16:17:49+08:00 ===
+=== resume input=128 concurrency=2 run=2 start=2026-12-15T16:17:49+08:00 ===
+=== ok input=128 concurrency=2 run=2 done=2026-12-15T16:18:55+08:00 ===
+=== resume input=128 concurrency=2 run=3 start=2026-12-15T16:18:55+08:00 ===
+=== ok input=128 concurrency=2 run=3 done=2026-12-15T16:20:01+08:00 ===
+=== resume input=128 concurrency=2 run=4 start=2026-12-15T16:20:01+08:00 ===
+=== ok input=128 concurrency=2 run=4 done=2026-12-15T16:21:08+08:00 ===
+=== resume input=128 concurrency=2 run=5 start=2026-12-15T16:21:08+08:00 ===
+=== ok input=128 concurrency=2 run=5 done=2026-12-15T16:22:14+08:00 ===
+=== resume input=128 concurrency=2 run=6 start=2026-12-15T16:22:14+08:00 ===
+=== ok input=128 concurrency=2 run=6 done=2026-12-15T16:23:20+08:00 ===
+=== resume input=128 concurrency=2 run=7 start=2026-12-15T16:23:20+08:00 ===
+=== ok input=128 concurrency=2 run=7 done=2026-12-15T16:24:26+08:00 ===
+=== resume input=128 concurrency=2 run=8 start=2026-12-15T16:24:26+08:00 ===
+=== ok input=128 concurrency=2 run=8 done=2026-12-15T16:25:33+08:00 ===
+=== resume input=128 concurrency=2 run=9 start=2026-12-15T16:25:33+08:00 ===
+=== ok input=128 concurrency=2 run=9 done=2026-12-15T16:26:38+08:00 ===
+=== config input=512 concurrency=1 has 10 ok runs, needs 2 more ===
+=== resume input=512 concurrency=1 run=1 start=2026-12-15T16:26:38+08:00 ===
+=== ok input=512 concurrency=1 run=1 done=2026-12-15T16:28:04+08:00 ===
+=== resume input=512 concurrency=1 run=2 start=2026-12-15T16:28:04+08:00 ===
+=== ok input=512 concurrency=1 run=2 done=2026-12-15T16:29:30+08:00 ===
+=== config input=512 concurrency=2 has 3 ok runs, needs 9 more ===
+=== resume input=512 concurrency=2 run=1 start=2026-12-15T16:29:30+08:00 ===
+=== ok input=512 concurrency=2 run=1 done=2026-12-15T16:30:39+08:00 ===
+=== resume input=512 concurrency=2 run=2 start=2026-12-15T16:30:39+08:00 ===
+=== ok input=512 concurrency=2 run=2 done=2026-12-15T16:31:47+08:00 ===
+=== resume input=512 concurrency=2 run=3 start=2026-12-15T16:31:47+08:00 ===
+=== ok input=512 concurrency=2 run=3 done=2026-12-15T16:32:54+08:00 ===
+=== resume input=512 concurrency=2 run=4 start=2026-12-15T16:32:54+08:00 ===
+=== ok input=512 concurrency=2 run=4 done=2026-12-15T16:34:02+08:00 ===
+=== resume input=512 concurrency=2 run=5 start=2026-12-15T16:34:02+08:00 ===
+=== ok input=512 concurrency=2 run=5 done=2026-12-15T16:35:11+08:00 ===
+=== resume input=512 concurrency=2 run=6 start=2026-12-15T16:35:11+08:00 ===
+=== ok input=512 concurrency=2 run=6 done=2026-12-15T16:36:18+08:00 ===
+=== resume input=512 concurrency=2 run=7 start=2026-12-15T16:36:18+08:00 ===
+=== ok input=512 concurrency=2 run=7 done=2026-12-15T16:37:26+08:00 ===
+=== resume input=512 concurrency=2 run=8 start=2026-12-15T16:37:26+08:00 ===
+=== ok input=512 concurrency=2 run=8 done=2026-12-15T16:38:35+08:00 ===
+=== resume input=512 concurrency=2 run=9 start=2026-12-15T16:38:35+08:00 ===
+=== ok input=512 concurrency=2 run=9 done=2026-12-15T16:39:43+08:00 ===
+AA_RESUME_DONE 2026-12-15T16:39:43+08:00

@@ -165,3 +165,18 @@ python3 -m agent.orchestrator --plan experiments/agent/rerun-consistency-4090.js
 ```
 
 三次集成均使用真实工具与真实数据：本机在 vLLM v0.10.2 固定 worktree 完成源码实检并对比两批 4090 基线；服务器经注册中心在容器内跑完调度器 46 项测试（全部通过），并就地复现了同样的基线对比。同配置复跑的 p50 TTFT 中位数差异 −1.38%，超过默认 1% 回滚容差，守卫判回滚——在用于真实补丁验收前需按指标校准容差。三份轨迹归档为 `records-2026-12-15-agent.zip`。
+
+## Phase B-4 验收机制校准与 GPU 集成
+
+A/A 稳定性实验（无代码修改）：四种负载配置（输入 128/512 × 并发 1/2）各 12 次独立重复，共 48 个有效轮次。结论：吞吐噪声 ≤0.31%（1% 容差可靠）；并发下 p50 TTFT 因分位数量化噪声高达 ±20%，不可作验收主据；p95/p99 的容差按最坏复跑波动加余量确定。校准后的分指标容差已写入 `AcceptancePolicy` 默认值，判定规则：ACCEPT 需充分性能证据且通过正确性，ROLLBACK 针对明确退化或正确性失败，ITERATE 表示未达目标，INCONCLUSIVE 表示证据不足。`bench.py` 同时修复了上一轮服务退出拖尾导致的端口冲突（等待最多 60 秒）。
+
+验收机制增强：多轮迭代间清空候选证据（Test/Correctness/Benchmark/Evaluate）只保留全局证据；`AcceptancePolicy(strict=True)` 拒绝缺少单元测试或正确性证据的验收；`regression_tolerances` 支持按指标覆盖。
+
+经注册中心完成四项 GPU 集成：容器化基准（99.28 token/s，落在基线区间）、正确性双次串行采集与严格对比（0 差异）、Nsight Systems 采集（轨迹 + SQLite）、1 秒超时路径（`timed_out` 且无残留容器）。全部结论与原始数据见 [Agent 验证](experiments/agent/RESULTS.md)，轨迹归档 `records-2026-12-15-aa-integration.zip`。
+
+A/A 实验运行方式（服务器实验目录，脚本 `experiments/agent/aa_stability.sh`，补跑 `aa_resume.sh`，分析 `analyze_aa.py`）：
+
+```bash
+nohup bash experiments/agent/aa_stability.sh > aa-stability.log 2>&1 &
+PYTHONPATH=. python3 experiments/agent/analyze_aa.py runs 20261215T0735 experiments/agent/aa-analysis.json
+```

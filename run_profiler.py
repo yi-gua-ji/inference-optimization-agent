@@ -9,14 +9,15 @@ from pathlib import Path
 from agent_runtime import ROOT, Trace
 
 
-def run_profiler(config, output):
-    output.mkdir(parents=True)
+def run_profiler(config, output, python=None):
+    output.mkdir(parents=True, exist_ok=True)
     trace = Trace(output)
     config_path = output / "config.json"
     config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    interpreter = python or sys.executable
     command = [
         "nsys", "profile", "--trace=cuda,nvtx", "--sample=none", "--cpuctxsw=none",
-        "--wait=all", "--force-overwrite=false", "--output", "capture", sys.executable,
+        "--wait=all", "--force-overwrite=false", "--output", "capture", interpreter,
         str(ROOT / "bench.py"), "--config", str(config_path), "--nvtx",
     ]
     report = output / "capture.nsys-rep"
@@ -24,7 +25,8 @@ def run_profiler(config, output):
                           report.name]]
     log = output / "profiler.log"
     env = os.environ | {"HF_HUB_OFFLINE": "1",
-                        "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]}
+                        "PATH": str(Path(interpreter).absolute().parent) + os.pathsep
+                        + os.environ["PATH"]}
     trace.record("Profile", "started", tool="run_profiler", commands=commands,
                  nsys_version=subprocess.check_output(["nsys", "--version"], text=True).strip(),
                  log=log.name)
@@ -49,9 +51,10 @@ if __name__ == "__main__":
     parser.add_argument("--config", type=Path, default=ROOT / "smoke-4090.json")
     parser.add_argument("--input-len", type=int, required=True)
     parser.add_argument("--port", type=int, help="Override the loopback port used by vLLM")
+    parser.add_argument("--python", help="Interpreter that owns the vLLM environment")
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding="utf-8-sig"))
     config.update(input_len=args.input_len, repeats=1)
     if args.port is not None:
         config["port"] = args.port
-    run_profiler(config, args.output.resolve())
+    run_profiler(config, args.output.resolve(), python=args.python)

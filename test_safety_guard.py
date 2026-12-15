@@ -58,15 +58,28 @@ class SafetyGuardTests(unittest.TestCase):
         self.assertEqual(guard.evaluate(evidence)["decision"], ITERATE)
 
     def test_per_metric_tolerances_override_the_fallback(self):
-        policy = AcceptancePolicy(regression_tolerances={"p50_ttft_ms": 2.5})
-        report = comparison(output_throughput=5.0, p50_ttft_ms=-1.5)
+        policy = AcceptancePolicy(regression_tolerances={"custom_metric_ms": 2.5})
+        report = comparison(output_throughput=5.0, custom_metric_ms=-1.5)
         evidence = {"Test": {"run_tests": PASSING_TESTS},
                     "Correctness": {"run_correctness": PASSING_CORRECTNESS},
                     "Benchmark": {"compare_experiments": report}}
         self.assertEqual(SafetyGuard(policy).evaluate(evidence)["decision"], ACCEPT)
         verdict = SafetyGuard().evaluate(evidence)
         self.assertEqual(verdict["decision"], ROLLBACK)
-        self.assertIn("p50_ttft_ms", verdict["reason"])
+        self.assertIn("custom_metric_ms", verdict["reason"])
+
+    def test_calibrated_tolerances_absorb_recorded_a_a_noise(self):
+        # Worst same-config rerun noise recorded by the A/A experiment must not
+        # trigger a rollback on an otherwise clean candidate.
+        noise = {"p50_ttft_ms": -19.7, "p95_ttft_ms": -2.13, "p99_ttft_ms": -9.29,
+                 "p50_tpot_ms": -2.82, "p95_tpot_ms": -0.25, "p99_tpot_ms": -0.27,
+                 "p50_e2el_ms": -0.27, "p95_e2el_ms": -0.28, "p99_e2el_ms": -0.48}
+        metrics = dict(noise)
+        metrics["output_throughput"] = 5.0
+        evidence = {"Test": {"run_tests": PASSING_TESTS},
+                    "Correctness": {"run_correctness": PASSING_CORRECTNESS},
+                    "Benchmark": {"compare_experiments": comparison(**metrics)}}
+        self.assertEqual(SafetyGuard().evaluate(evidence)["decision"], ACCEPT)
 
     def test_strict_mode_refuses_missing_test_evidence(self):
         machine = TaskStateMachine()

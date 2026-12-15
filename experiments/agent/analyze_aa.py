@@ -23,7 +23,7 @@ def discover(runs_dir, cutoff):
         if not path.is_dir() or path.name < cutoff:
             continue
         manifest_path = path / "manifest.json"
-        if not manifest_path.is_file():
+        if not manifest_path.is_file() or not (path / "median.json").is_file():
             continue
         config = json.loads(manifest_path.read_text(encoding="utf8"))["config"]
         spec = (config["input_len"], config["concurrency"])

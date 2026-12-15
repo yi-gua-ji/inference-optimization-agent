@@ -89,8 +89,20 @@ def sampling(path):
 
 @contextmanager
 def serving(cmd, port, folder, env):
-    with socket.socket() as check:
-        check.bind(("127.0.0.1", port))
+    # A previous run's server can outlive its benchmark by a few seconds; wait
+    # for the port instead of failing the whole round.
+    deadline = time.monotonic() + 60
+    while True:
+        with socket.socket() as check:
+            check.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                check.bind(("127.0.0.1", port))
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(
+                        f"Port {port} is still in use; a previous server has not exited")
+                time.sleep(2)
     with (folder / "server.log").open("w") as log:
         proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT,
                                 start_new_session=True, env=env)

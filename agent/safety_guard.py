@@ -26,10 +26,32 @@ class BlockedTransition(ValueError):
 
 @dataclass(frozen=True)
 class AcceptancePolicy:
+    """Acceptance thresholds.
+
+    The default regression tolerances come from the 2026-12-15 A/A stability
+    experiment (48 runs, four workload configurations, see
+    experiments/agent/RESULTS.md): each tolerance covers the worst observed
+    same-config rerun noise with headroom. p50 TTFT under concurrency is
+    dominated by quantile quantization noise (up to ~20%), so acceptance must
+    lean on p95/p99 rather than p50.
+    """
+
     primary_metric: str = "output_throughput"
     min_improvement_pct: float = 0.0
     max_regression_pct: float = 1.0
-    regression_tolerances: dict = field(default_factory=dict)
+    regression_tolerances: dict = field(default_factory=lambda: {
+        "request_throughput": 1.0,
+        "output_throughput": 1.0,
+        "p50_ttft_ms": 25.0,
+        "p95_ttft_ms": 3.0,
+        "p99_ttft_ms": 12.0,
+        "p50_tpot_ms": 3.5,
+        "p95_tpot_ms": 0.5,
+        "p99_tpot_ms": 0.5,
+        "p50_e2el_ms": 0.5,
+        "p95_e2el_ms": 0.5,
+        "p99_e2el_ms": 0.75,
+    })
     strict: bool = False
 
     def tolerance_for(self, metric):
