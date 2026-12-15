@@ -175,6 +175,16 @@ def _compare_experiments(inputs, ctx):
                                confidence=inputs.get("confidence", 0.95))
 
 
+def _save_experience(inputs, ctx):
+    from agent.memory import tools as memory_tools
+    return memory_tools._save_experience(inputs, ctx)
+
+
+def _search_experience(inputs, ctx):
+    from agent.memory import tools as memory_tools
+    return memory_tools._search_experience(inputs, ctx)
+
+
 INT_SCHEMA = {"type": "integer"}
 NUM_SCHEMA = {"type": "number"}
 
@@ -250,6 +260,32 @@ TOOL_SPECS = (
                         "confidence": NUM_SCHEMA},
          "required": ["pairs"]}, 120),
      _compare_experiments),
+    (ToolSpec(
+        "save_experience", "Persist one structured experience to the SQLite memory",
+        {"type": "object",
+         "properties": {**{name: {"type": "string"} for name in (
+             "task_id", "task_type", "lesson", "experience_type", "hardware",
+             "model", "vllm_version", "symptom", "hypothesis", "action",
+             "patch_hash", "test_result", "correctness_result", "verdict",
+             "failure_reason", "verification_status", "db_path")},
+             "attempt_id": INT_SCHEMA,
+             "workload": {"type": "object"},
+             "tags": {"type": "array"},
+             "metrics": {"type": "array"},
+             "evidence": {"type": "array"}},
+         "required": ["task_id", "task_type", "lesson"]}, 60),
+     _save_experience),
+    (ToolSpec(
+        "search_experience", "Retrieve relevant past experiences by structured match",
+        {"type": "object",
+         "properties": {**{name: {"type": "string"} for name in (
+             "task_type", "model", "hardware", "vllm_version", "db_path",
+             "exclude_task_id")},
+             "workload": {"type": "object"},
+             "tags": {"type": "array"},
+             "top_k": INT_SCHEMA,
+             "weights": {"type": "object"}}}, 60),
+     _search_experience),
 )
 
 

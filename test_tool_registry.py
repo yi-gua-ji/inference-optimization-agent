@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent.tool_registry import ToolRegistry
+from agent.tool_registry import ToolRegistry, default_registry
 from agent.tool_schema import ToolSpec
 from agent.trace import TaskTrace, load_events
 
@@ -76,6 +76,23 @@ class ToolRegistryTests(unittest.TestCase):
     def test_duplicate_registration_is_rejected(self):
         with self.assertRaises(ValueError):
             self.registry.register(SPEC_ECHO, echo)
+
+    def test_memory_tools_roundtrip(self):
+        registry = default_registry()
+        db = self.task_dir / "memory.sqlite3"
+        saved = self.registry.dispatch("save_experience", {
+            "task_id": "t1", "task_type": "acceptance_calibration", "lesson": "Lesson.",
+            "experience_type": "performance", "tags": ["throughput"],
+            "db_path": str(db)},
+            task_dir=self.task_dir, trace=self.trace, state="Memory")
+        self.assertTrue(saved["created"])
+        self.assertEqual(saved["experience_id"], "exp_001")
+        found = self.registry.dispatch("search_experience", {
+            "task_type": "acceptance_calibration", "tags": ["throughput"],
+            "db_path": str(db)},
+            task_dir=self.task_dir, trace=self.trace, state="Plan")
+        self.assertEqual(found["results"][0]["lesson"], "Lesson.")
+        self.assertEqual(found["results"][0]["evidence"], [])
 
 
 if __name__ == "__main__":
