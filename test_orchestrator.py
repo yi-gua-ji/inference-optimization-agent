@@ -48,6 +48,7 @@ def plan(gain, max_iterations=3, attempts=1):
         "task": "stub optimization",
         "acceptance": {"max_iterations": max_iterations,
                        "min_improvement_pct": 0.0, "max_regression_pct": 1.0},
+        "memory": {"enabled": False},
         "prelude": [
             {"state": "Plan", "rationale": "stub plan"},
             {"state": "Inspect", "tool": "run_tests",
@@ -69,7 +70,8 @@ class OrchestratorTests(unittest.TestCase):
         self.trace = TaskTrace(self.task_dir)
         policy = AcceptancePolicy(min_improvement_pct=0.0, max_regression_pct=1.0)
         self.orchestrator = Orchestrator(self.registry, self.task_dir,
-                                         SafetyGuard(policy), max_iterations=2)
+                                         SafetyGuard(policy), max_iterations=2,
+                                         memory={"enabled": False})
         self.orchestrator.bind(self.trace)
 
     def run_plan(self, gain, **kwargs):
@@ -108,6 +110,7 @@ class OrchestratorTests(unittest.TestCase):
             "task": "isolation check",
             "acceptance": {"max_iterations": 3, "min_improvement_pct": 0.0,
                            "max_regression_pct": 1.0},
+            "memory": {"enabled": False},
             "prelude": [{"state": "Plan"}, {"state": "Inspect"},
                         {"state": "Baseline"}],
             "attempts": [
@@ -146,6 +149,135 @@ class OrchestratorTests(unittest.TestCase):
     def test_invalid_plan_state_fails_the_task(self):
         with self.assertRaises(ValueError):
             self.orchestrator.run({"prelude": [{"state": "Nowhere"}]})
+
+
+MEMORY_SAVE_SCHEMA = {"type": "object", "properties": {
+    **{name: {"type": "string"} for name in (
+        "task_id", "experience_type", "task_type", "hardware", "model",
+        "vllm_version", "symptom", "hypothesis", "action", "test_result",
+        "correctness_result", "verdict", "failure_reason", "lesson",
+        "verification_status", "db_path")},
+    "attempt_id": {"type": "integer"},
+    "workload": {"type": "object"}, "tags": {"type": "array"},
+    "metrics": {"type": "array"}, "evidence": {"type": "array"}}}
+
+MEMORY_SEARCH_SCHEMA = {"type": "object", "properties": {
+    "task_type": {"type": "string"}, "tags": {"type": "array"},
+    "top_k": {"type": "integer"}, "exclude_task_id": {"type": "string"},
+    "model": {"type": "string"}, "hardware": {"type": "string"},
+    "workload": {"type": "object"}, "vllm_version": {"type": "string"}}}
+
+
+def register_memory_stubs(registry, calls, save_error=None):
+    def do_search(inputs, ctx):
+        calls.append(("search", inputs))
+        return {"results": [{"experience_id": "exp_007", "score": 0.45,
+                             "lesson": "Small-sample p50 TTFT is unstable.",
+                             "verification_status": "observed", "evidence": [],
+                             "matched_fields": ["task_type"], "tags": ["ttft"],
+                             "task_type": "acceptance_calibration", "hardware": None,
+                             "model": None, "verdict": None, "workload": None}],
+                "returned": 1}
+
+    def do_save(inputs, ctx):
+        calls.append(("save", inputs))
+        if save_error:
+            raise RuntimeError(save_error)
+        return {"experience_id": "exp_099", "created": True}
+
+    registry.register(ToolSpec("search_experience", "stub", MEMORY_SEARCH_SCHEMA),
+                      do_search)
+    registry.register(ToolSpec("save_experience", "stub", MEMORY_SAVE_SCHEMA),
+                      do_save)
+
+
+class MemoryIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.registry = ToolRegistry()
+        register_stubs(self.registry)
+        self.calls = []
+
+    def build(self, memory_cfg, task_name="memory-task", memory_stubs=True):
+        task_dir = Path(self.tmp.name) / task_name
+        task_dir.mkdir()
+        if memory_stubs:
+            register_memory_stubs(self.registry, self.calls)
+        orchestrator = Orchestrator(self.registry, task_dir,
+                                    SafetyGuard(AcceptancePolicy()), max_iterations=2,
+                                    memory=memory_cfg)
+        orchestrator.bind(TaskTrace(task_dir))
+        return orchestrator
+
+    def test_retrieval_runs_before_attempts_and_save_after_verdict(self):
+        memory_cfg = {"enabled": True, "retrieve": True, "save": True,
+                      "query": {"task_type": "optimization_attempt", "tags": ["ttft"]},
+                      "task_id": "mem-task", "hardware": "RTX 4090",
+                      "model": "Qwen3-8B"}
+        orchestrator = self.build(memory_cfg)
+        report = orchestrator.run(plan(5.0))
+        self.assertEqual(report["status"], "accepted")
+        self.assertEqual(report["memory"]["retrieved"], 1)
+        self.assertEqual(report["memory"]["saved"], ["exp_099"])
+        self.assertEqual([kind for kind, _ in self.calls], ["search", "save"])
+        search_inputs = self.calls[0][1]
+        self.assertEqual(search_inputs["exclude_task_id"], "mem-task")
+        self.assertEqual(search_inputs["top_k"], 5)
+        save_record = self.calls[1][1]
+        self.assertEqual(save_record["attempt_id"], 0)
+        self.assertEqual(save_record["verdict"], "accept")
+        self.assertEqual(save_record["verification_status"], "verified")
+        self.assertEqual(save_record["task_id"], "mem-task")
+
+    def test_memory_disabled_skips_retrieval_and_save(self):
+        def forbidden(inputs, ctx):
+            raise AssertionError("memory tool called while memory is disabled")
+
+        self.registry.register(ToolSpec("search_experience", "stub",
+                                        MEMORY_SEARCH_SCHEMA), forbidden)
+        self.registry.register(ToolSpec("save_experience", "stub",
+                                        MEMORY_SAVE_SCHEMA), forbidden)
+        orchestrator = self.build({"enabled": False}, memory_stubs=False)
+        report = orchestrator.run(plan(5.0))
+        self.assertEqual(report["status"], "accepted")
+        self.assertEqual(report["memory"], {"retrieved": 0, "saved": []})
+
+    def test_memory_write_failure_keeps_the_verdict(self):
+        task_dir = Path(self.tmp.name) / "failing-memory"
+        task_dir.mkdir()
+        calls = []
+        register_memory_stubs(self.registry, calls, save_error="db locked")
+        orchestrator = Orchestrator(self.registry, task_dir,
+                                    SafetyGuard(AcceptancePolicy()), max_iterations=2,
+                                    memory={"enabled": True, "save": True,
+                                            "query": {"tags": ["ttft"]}})
+        orchestrator.bind(TaskTrace(task_dir))
+        report = orchestrator.run(plan(5.0))
+        self.assertEqual(report["status"], "accepted")
+        self.assertEqual(report["memory"]["saved"], [])
+        decisions = [event["decision"] for event in report["decisions"]]
+        self.assertIn("memory_save_failed", decisions)
+
+    def test_failed_task_still_saves_an_experience(self):
+        registry = ToolRegistry()
+        register_stubs(registry, failing_tests=True)
+        task_dir = Path(self.tmp.name) / "failed-memory"
+        task_dir.mkdir()
+        calls = []
+        register_memory_stubs(registry, calls)
+        broken = plan(5.0)
+        broken["attempts"][0][1] = {"state": "Test", "tool": "run_tests",
+                                    "inputs": {}}
+        orchestrator = Orchestrator(registry, task_dir,
+                                    SafetyGuard(AcceptancePolicy()), max_iterations=2,
+                                    memory={"enabled": True, "save": True})
+        orchestrator.bind(TaskTrace(task_dir))
+        report = orchestrator.run(broken)
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual([kind for kind, _ in calls], ["save"])
+        self.assertEqual(calls[0][1]["verdict"], "blocked")
+        self.assertEqual(calls[0][1]["verification_status"], "observed")
 
 
 if __name__ == "__main__":

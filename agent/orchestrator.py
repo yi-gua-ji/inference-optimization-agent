@@ -18,6 +18,7 @@ orchestrator evaluates the evidence and either accepts (Memory → Report),
 rolls back (Report) or iterates with the next attempt, bounded by the state
 machine's iteration limit.
 """
+import hashlib
 import json
 from pathlib import Path
 
@@ -36,7 +37,7 @@ GLOBAL_STATES = ("Task", "Plan", "Inspect", "Baseline", "Profile")
 class Orchestrator:
     """Executes a plan: prelude steps, then attempts, until a final verdict."""
 
-    def __init__(self, registry, task_dir, guard=None, max_iterations=3):
+    def __init__(self, registry, task_dir, guard=None, max_iterations=3, memory=None):
         self.registry = registry
         self.task_dir = Path(task_dir)
         self.guard = guard or SafetyGuard()
@@ -46,6 +47,10 @@ class Orchestrator:
         self.evidence_attempts = {}
         self.attempt_index = 0
         self.decisions = []
+        self.memory = memory or {}
+        self.retrieved_experiences = []
+        self.saved_experiences = []
+        self._saved_attempts = set()
 
     def bind(self, trace):
         self.trace = trace
@@ -88,7 +93,103 @@ class Orchestrator:
         verdict = self.guard.evaluate(self.evidence)
         self._decision("Evaluate", verdict["decision"], verdict["reason"],
                        improvement_pct=verdict.get("improvement_pct"))
+        self._save_memory(verdict["decision"])
         return verdict
+
+    def _memory_on(self, key, default=True):
+        return bool(self.memory.get("enabled", True)) and bool(self.memory.get(key, default))
+
+    def _retrieve_memory(self):
+        """Search prior experiences right before the attempts begin."""
+        query = dict(self.memory.get("query") or {})
+        if not (query.get("task_type") or query.get("tags") or query.get("model")
+                or query.get("workload")):
+            self._decision(self.machine.state, "memory_retrieval_skipped",
+                           "memory.query has no searchable fields")
+            return
+        query.setdefault("top_k", self.memory.get("top_k", 5))
+        if self.memory.get("exclude_current_task", True):
+            query["exclude_task_id"] = self.memory.get("task_id") or self.task_dir.name
+        try:
+            result = self.registry.dispatch("search_experience", query,
+                                            task_dir=self.task_dir, trace=self.trace,
+                                            state=self.machine.state)
+        except Exception as exc:
+            self._decision(self.machine.state, "memory_retrieval_failed",
+                           f"{type(exc).__name__}: {exc}")
+            return
+        self.evidence.setdefault(self.machine.state, {})["search_experience"] = result
+        self.evidence_attempts[(self.machine.state, "search_experience")] = self.attempt_index
+        self.retrieved_experiences = result.get("results", [])
+        self._decision(self.machine.state, "memory_retrieval",
+                       f"Retrieved {len(self.retrieved_experiences)} prior experiences")
+
+    def _save_memory(self, verdict, failure=None):
+        """Record one attempt experience; a memory failure never changes the verdict."""
+        if not self._memory_on("save"):
+            return
+        if self.attempt_index in self._saved_attempts:
+            return
+        cfg = self.memory
+        hypothesis = next((entry["reason"] for entry in reversed(self.decisions)
+                           if entry["state"] == "Hypothesis" and entry["decision"] == "step"),
+                          None)
+        tests = self.evidence.get("Test", {}).get("run_tests")
+        correctness = self.evidence.get("Correctness", {}).get("run_correctness")
+        primary = cfg.get("primary_metric", "output_throughput")
+        metrics = []
+        row = (self.evidence.get("Benchmark", {}).get("compare_experiments")
+               or {}).get("metrics", {}).get(primary)
+        if row:
+            metrics.append({"name": primary, "value": row["improvement_pct"]["median"],
+                            "unit": "pct", "source": "compare_experiments"})
+        if verdict == "accept" and correctness and correctness.get("passed"):
+            status = "verified"
+        elif verdict in ("inconclusive", None):
+            status = "insufficient_evidence"
+        else:
+            status = "observed"
+        record = {
+            "task_id": cfg.get("task_id") or self.task_dir.name,
+            "attempt_id": self.attempt_index,
+            "experience_type": "optimization",
+            "task_type": cfg.get("task_type") or "optimization_attempt",
+            "hardware": cfg.get("hardware"), "model": cfg.get("model"),
+            "vllm_version": cfg.get("vllm_version"), "workload": cfg.get("workload"),
+            "symptom": cfg.get("symptom"), "hypothesis": hypothesis,
+            "action": "tools: " + ", ".join(sorted(
+                tool for state in self.evidence for tool in self.evidence[state])),
+            "test_result": json.dumps(tests, ensure_ascii=False) if tests else None,
+            "correctness_result": (json.dumps(correctness, ensure_ascii=False)
+                                   if correctness else None),
+            "verdict": verdict or "failed", "failure_reason": failure,
+            "lesson": cfg.get("lesson")
+            or f"Attempt {self.attempt_index + 1} ended {verdict or 'failed'}; see the task trace.",
+            "verification_status": status,
+            "tags": cfg.get("tags") or ["optimization"],
+            "metrics": metrics,
+            "evidence": [{"path": str(path),
+                          "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                          "exists": True}
+                         for path in sorted(self.task_dir.glob("*.json"))
+                         + ([self.trace.path] if self.trace else [])],
+        }
+        record = {key: value for key, value in record.items() if value is not None}
+        if cfg.get("db_path"):
+            record["db_path"] = cfg["db_path"]
+        try:
+            result = self.registry.dispatch("save_experience", record,
+                                            task_dir=self.task_dir, trace=self.trace,
+                                            state=self.machine.state)
+        except Exception as exc:
+            self._decision(self.machine.state, "memory_save_failed",
+                           f"{type(exc).__name__}: {exc}")
+            return
+        self.saved_experiences.append(result["experience_id"])
+        self._saved_attempts.add(self.attempt_index)
+        self._decision(self.machine.state, "memory_saved",
+                       f"Experience {result['experience_id']} recorded "
+                       f"(created={result['created']}, status={status})")
 
     def run(self, plan):
         if not isinstance(plan, dict):
@@ -113,6 +214,8 @@ class Orchestrator:
         try:
             for step in plan.get("prelude", []):
                 self._step(step)
+            if self._memory_on("retrieve"):
+                self._retrieve_memory()
             attempts = plan.get("attempts", [])
             for index, attempt in enumerate(attempts):
                 if index and self.machine.iteration >= self.machine.max_iterations:
@@ -134,6 +237,7 @@ class Orchestrator:
             status, failure = "blocked", str(exc)
         except Exception as exc:
             status, failure = "failed", f"{type(exc).__name__}: {exc}"
+        self._save_memory(status, failure)
         if self.machine.state != "Report":
             self.machine.transition("Report")
         summary = {"status": status, "failure": failure,
@@ -144,7 +248,9 @@ class Orchestrator:
                                 for state, tools in self.evidence.items()},
                    "evidence_attempts": {f"{state}/{tool}": number
                                          for (state, tool), number
-                                         in sorted(self.evidence_attempts.items())}}
+                                         in sorted(self.evidence_attempts.items())},
+                   "memory": {"retrieved": len(self.retrieved_experiences),
+                              "saved": self.saved_experiences}}
         self.trace.record("Report", "finished", status=status, failure=failure,
                           iterations=self.machine.iteration)
         path = self.task_dir / "report.json"
@@ -177,7 +283,8 @@ def main():
     print(folder, flush=True)
     trace = TaskTrace(folder)
     orchestrator = Orchestrator(default_registry(), folder, SafetyGuard(policy),
-                                max_iterations=acceptance.get("max_iterations", 3))
+                                max_iterations=acceptance.get("max_iterations", 3),
+                                memory=plan.get("memory"))
     orchestrator.bind(trace)
     report = orchestrator.run(plan)
     print(json.dumps(report, ensure_ascii=False))
