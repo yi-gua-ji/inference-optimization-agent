@@ -3,4 +3,5 @@ __pycache__/
 runs/
 agent-runs/
 experiments/*.zip
+data/
 *.pyc
