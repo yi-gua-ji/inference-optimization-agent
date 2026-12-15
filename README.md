@@ -180,3 +180,18 @@ A/A 实验运行方式（服务器实验目录，脚本 `experiments/agent/aa_st
 nohup bash experiments/agent/aa_stability.sh > aa-stability.log 2>&1 &
 PYTHONPATH=. python3 experiments/agent/analyze_aa.py runs 20261215T0735 experiments/agent/aa-analysis.json
 ```
+
+## Phase B-5 经验存储与检索
+
+`agent/memory/` 实现 SQLite 经验库:四张表(主体/指标/证据/标签)、严格记录校验、content_hash 去重、事务写入与回滚。`save_experience` 和 `search_experience` 已注册进 Tool Registry(现共 11 个工具)。12 条种子经验(EXP-001~012)从既有真实实验导入,证据文件以 SHA-256 关联,缺失证据降级为 observed;历史观察不自动升级为已验证结论,重复导入零新增。
+
+编排器接入:每轮 Evaluate 判定后保存一条经验(ACCEPT/ROLLBACK/ITERATE/INCONCLUSIVE 均保存,blocked/failed 任务保存故障记录),任务开始前按 `memory.query` 检索历史经验,`exclude_current_task` 防止任务引用自身未完成记录;写库失败只记录决策、不改变任务判定。`memory` 开关(enabled/retrieve/save/top_k/exclude_current_task)为 Phase E 消融实验预留。
+
+20 条查询评测集(14 条相关 + 6 条负例):Hit@1、Hit@3、MRR 均为 1.0,负例全部正确返回空,超过 0.8/0.9/0.85 的验收目标(小规模人工查询集,泛化评估留待 Phase E)。导入与评测命令:
+
+```powershell
+python -m agent.memory.importer
+python -m agent.memory.evaluate --db data/memory/experiences.sqlite3 --queries experiments/agent/memory-queries.json --output experiments/agent/memory-eval.json
+```
+
+数据库位于 `data/`(gitignored),结构与种子导入器纳入版本管理;双端数据库快照与评测记录归档为 `records-2026-12-15-memory.zip`。结论见 [Agent 验证](experiments/agent/RESULTS.md)。

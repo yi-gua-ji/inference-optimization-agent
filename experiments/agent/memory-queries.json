@@ -1,0 +1,22 @@
+[
+  {"id": "q01", "note": "TTFT 波动大", "query": {"task_type": "acceptance_calibration", "tags": ["ttft", "noise"]}, "expected": ["exp_007"]},
+  {"id": "q02", "note": "如何保证输出正确性", "query": {"task_type": "correctness_regression", "tags": ["correctness", "serial"]}, "expected": ["exp_005", "exp_004"]},
+  {"id": "q03", "note": "Benchmark 启动失败", "query": {"task_type": "environment_fault", "tags": ["port", "failure", "startup"]}, "expected": ["exp_009", "exp_010"]},
+  {"id": "q04", "note": "如何选择验收指标", "query": {"task_type": "acceptance_calibration", "tags": ["acceptance", "calibration", "throughput"]}, "expected": ["exp_008", "exp_007"]},
+  {"id": "q05", "note": "GPU 主要计算操作", "query": {"task_type": "profiling", "tags": ["profiling", "gemm", "kernel"]}, "expected": ["exp_006"]},
+  {"id": "q06", "note": "避免负载不匹配比较", "query": {"task_type": "experiment_policy", "tags": ["comparison", "workload", "validation"]}, "expected": ["exp_012"]},
+  {"id": "q07", "note": "吞吐复跑是否稳定", "query": {"task_type": "baseline_measurement", "tags": ["throughput", "stability"]}, "expected": ["exp_001"]},
+  {"id": "q08", "note": "并发对吞吐的影响", "query": {"task_type": "sensitivity_study", "tags": ["concurrency", "throughput"], "workload": {"input_tokens": 128}}, "expected": ["exp_002"]},
+  {"id": "q09", "note": "输入长度的影响", "query": {"task_type": "sensitivity_study", "tags": ["input-length", "throughput"], "workload": {"input_tokens": 512}}, "expected": ["exp_003"]},
+  {"id": "q10", "note": "批量输出不一致", "query": {"task_type": "correctness_regression", "tags": ["batching", "nondeterminism"]}, "expected": ["exp_004"]},
+  {"id": "q11", "note": "串行采集严格参考", "query": {"task_type": "correctness_regression", "tags": ["serial", "deterministic"]}, "expected": ["exp_005"]},
+  {"id": "q12", "note": "Docker 超时残留", "query": {"task_type": "runtime_check", "tags": ["docker", "timeout", "cleanup"]}, "expected": ["exp_011"]},
+  {"id": "q13", "note": "端口占用恢复", "query": {"task_type": "environment_fault", "tags": ["port", "recovery", "retry"]}, "expected": ["exp_010"]},
+  {"id": "q14", "note": "模型与硬件", "query": {"model": "Qwen3-8B", "hardware": "RTX 4090", "tags": ["qwen3-8b"]}, "expected": ["exp_001"]},
+  {"id": "q15", "note": "负例:模型微调", "query": {"tags": ["fine-tuning"], "task_type": "training"}, "expected": []},
+  {"id": "q16", "note": "负例:Kubernetes", "query": {"tags": ["kubernetes"], "task_type": "deployment"}, "expected": []},
+  {"id": "q17", "note": "负例:张量并行", "query": {"tags": ["tensor-parallel"], "task_type": "deployment"}, "expected": []},
+  {"id": "q18", "note": "负例:代码重构", "query": {"tags": ["refactor"], "task_type": "code_review"}, "expected": []},
+  {"id": "q19", "note": "负例:硬件采购", "query": {"tags": ["procurement"], "task_type": "hardware"}, "expected": []},
+  {"id": "q20", "note": "负例:前端界面", "query": {"tags": ["frontend"], "task_type": "ui_design"}, "expected": []}
+]

@@ -20,6 +20,7 @@
 | 注册中心正确性采集（服务器） | [执行轨迹](../agent-runs/correctness-registry-01/trace.jsonl) · [对比](../agent-runs/correctness-registry-01/run_correctness.json) | 双次串行采集 0 差异，严格判据通过 |
 | 注册中心 Profiler（服务器） | [执行轨迹](../agent-runs/profiler-registry-01/trace.jsonl) | Nsight 轨迹 + SQLite 导出完成 |
 | 注册中心超时与清理（服务器） | [工具产物](../agent-runs/gpu-timeout-registry-01/run_benchmark.json) | timed_out 路径验证，无残留容器 |
+| 经验库导入与检索评测（双端） | [评测结果](agent/memory-eval.json) · [查询集](agent/memory-queries.json) | 12 条种子经验导入；Hit@1/Hit@3/MRR 均 1.0，负例全对 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 
@@ -32,3 +33,5 @@
 工具注册中心与任务状态机的实现、测试与三次真实工具集成验证见 [Agent 验证](agent/RESULTS.md)。三份执行轨迹（本机一份、服务器两份）另存为 `records-2026-12-15-agent.zip`，旁边的 `.sha256` 用于校验。
 
 A/A 稳定性实验的 48 个有效轮次原始记录位于 `runs/`（20 个失败现场一并保留），四个 GPU 工具集成任务的轨迹另存为 `records-2026-12-15-aa-integration.zip`，旁边的 `.sha256` 用于校验。A/A 结论与分指标验收容差见 [Agent 验证](agent/RESULTS.md)。
+
+经验库的 12 条种子经验由 `agent/memory/importer.py` 从既有真实实验导入,检索质量评测与双端数据库快照另存为 `records-2026-12-15-memory.zip`,旁边的 `.sha256` 用于校验。
