@@ -21,6 +21,7 @@
 | 注册中心 Profiler（服务器） | [执行轨迹](../agent-runs/profiler-registry-01/trace.jsonl) | Nsight 轨迹 + SQLite 导出完成 |
 | 注册中心超时与清理（服务器） | [工具产物](../agent-runs/gpu-timeout-registry-01/run_benchmark.json) | timed_out 路径验证，无残留容器 |
 | 经验库导入与检索评测（双端） | [评测结果](agent/memory-eval.json) · [查询集](agent/memory-queries.json) | 12 条种子经验导入；Hit@1/Hit@3/MRR 均 1.0，负例全对 |
+| B6-02 首次真实 LLM 分析（DeepSeek） | [任务报告](../agent-runs/b6-02-analysis-05/report.json) · [轨迹](../agent-runs/b6-02-analysis-05/trace.jsonl) | 16 次决策自主完成分析，引用证据核实一致；失败尝试一并归档 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 

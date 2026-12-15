@@ -1,8 +1,10 @@
 """OpenAI-compatible chat-completions client with retry and error mapping.
 
-Only the standard library is used. Retries cover timeouts, HTTP 429 and 5xx;
-auth failures, malformed payloads and empty content fail immediately.
+Only the standard library is used. Transport failures (timeouts, SSL resets,
+incomplete reads) and HTTP 429/5xx are retried with backoff; auth failures,
+malformed payloads and empty content fail immediately.
 """
+import http.client
 import json
 import time
 import urllib.error
@@ -65,12 +67,12 @@ class OpenAICompatibleClient(LLMClient):
                     last_error = LLMServerError(f"HTTP {exc.code} from provider")
                 else:
                     raise LLMAuthError(f"provider rejected the request: HTTP {exc.code}") from None
-            except (TimeoutError, urllib.error.URLError) as exc:
+            except (http.client.IncompleteRead, TimeoutError,
+                    urllib.error.URLError) as exc:
+                # Transport-level failures (DNS, SSL resets, incomplete reads,
+                # timeouts) are transient; retry with backoff.
                 cause = getattr(exc, "reason", exc)
-                if isinstance(cause, TimeoutError) or "timed out" in str(cause):
-                    last_error = LLMTimeout(f"request timed out: {cause}")
-                else:
-                    raise LLMTimeout(f"request failed: {cause}") from None
+                last_error = LLMTimeout(f"transport failure: {cause}")
             except json.JSONDecodeError as exc:
                 raise LLMResponseError("provider returned malformed JSON") from exc
             if attempt < self.config.retry_limit:

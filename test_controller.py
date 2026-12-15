@@ -76,10 +76,9 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["status"], "finished")
         decisions = [event["decision"] for event in report["decisions"]]
         self.assertIn("decision_rejected", decisions)
-        # one rejection observation was returned to the model
-        rejected = [entry for entry in controller.history
-                    if entry["observation"] and "rejected" in str(entry["observation"])]
-        self.assertTrue(rejected)
+        # the rejection observation was fed back into the model context
+        second_call = controller.llm.calls[1]
+        self.assertIn("rejected", second_call["messages"][1]["content"])
 
     def test_invalid_json_is_retried_within_limit(self):
         script = [

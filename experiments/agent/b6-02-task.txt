@@ -1,0 +1,14 @@
+According to the recorded experiments, the same Qwen3-8B configuration on the
+RTX 4090 shows large variance in p50 TTFT while throughput stays stable.
+
+Task: analyze why p50 TTFT varies so much across identical reruns, and propose
+concrete acceptance recommendations for future optimization verdicts.
+
+Requirements:
+- Use the read_experiment tool to read the recorded experiment documents under
+  experiments/ (for example experiments/agent/RESULTS.md).
+- Use search_experience to recall relevant prior experiences.
+- Cite the concrete evidence you used (file paths, experience ids, numbers).
+- Do NOT fabricate any measurement. If evidence is missing, say so.
+- End with a finish action whose summary contains your analysis and the
+  recommended per-metric acceptance tolerances.

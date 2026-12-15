@@ -4,22 +4,28 @@ The controller owns the loop; the Orchestrator owns the state machine, the
 guards, evidence handling, memory and final reporting. Every model output is
 validated against the decision protocol; invalid proposals are fed back as
 observations so the model can correct itself, until the invalid budget is
-spent.
+spent. Transport-level LLM failures are retried a bounded number of times
+with a pause between attempts.
 """
 import json
+import time
 from pathlib import Path
 
 from agent.budget import Budget, BudgetExhausted
 from agent.context_builder import ContextBuilder
 from agent.decision_schema import DECISION_SCHEMA, DecisionError, validate_decision
-from agent.llm.base import LLMResponseError, parse_structured
+from agent.llm.base import LLMError, LLMResponseError, parse_structured
 from agent.orchestrator import Orchestrator
+
+TRANSPORT_RETRY_LIMIT = 2
+TRANSPORT_RETRY_PAUSE = 5
 
 
 class AgentController:
     def __init__(self, registry, task_dir, llm, task_text, *, allowed_tools=None,
                  guard=None, max_iterations=3, memory=None, executor=None,
                  budget=None, invalid_limit=2, context_builder=None):
+        self.registry = registry
         self.orchestrator = Orchestrator(registry, task_dir, guard=guard,
                                          max_iterations=max_iterations,
                                          memory=memory, executor=executor)
@@ -34,6 +40,7 @@ class AgentController:
         self.history = []
         self.status = None
         self.failure = None
+        self._transport_failures = 0
 
     def run(self):
         orch = self.orchestrator
@@ -47,7 +54,8 @@ class AgentController:
             while True:
                 self.budget.check()
                 messages = self.context_builder.build(
-                    self.task_text, orch, self.allowed_tools, self.budget)
+                    self.task_text, orch, self.allowed_tools, self.budget,
+                    history=self.history, registry=self.registry)
                 orch.trace.record("Decision", "llm_request",
                                   llm_calls=self.budget.llm_calls + 1,
                                   agent_state=orch.machine.state)
@@ -59,6 +67,18 @@ class AgentController:
                     if consecutive_invalid is None:
                         break
                     continue
+                except LLMError as exc:
+                    # Transport failures are transient; a bounded outer retry
+                    # rides out provider hiccups beyond the client's own.
+                    self._transport_failures += 1
+                    orch.trace.record("Decision", "transport_retry",
+                                      failures=self._transport_failures,
+                                      failure=str(exc))
+                    if self._transport_failures > TRANSPORT_RETRY_LIMIT:
+                        raise
+                    time.sleep(TRANSPORT_RETRY_PAUSE)
+                    continue
+                self._transport_failures = 0
                 self.budget.note_llm(response.input_tokens)
                 orch.trace.record("Decision", "llm_response", model=response.model,
                                   text=response.text[:800],
@@ -204,12 +224,17 @@ def main():
         llm = OpenAICompatibleClient(config, usage=usage)
     registry = default_registry()
     allowed = args.tools.split(",") if args.tools else None
-    budget = Budget(**json.loads(args.budget))
+    def _json_arg(raw):
+        path = Path(raw)
+        text = path.read_text(encoding="utf-8-sig") if path.is_file() else raw
+        return json.loads(text)
+
+    budget = Budget(**_json_arg(args.budget))
     raw_memory = Path(args.memory_config)
     memory_cfg = json.loads(raw_memory.read_text(encoding="utf-8-sig")
                             if raw_memory.is_file() else args.memory_config)
     folder = args.output.resolve() / (args.task_id or uuid4().hex)
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     print(folder, flush=True)
     trace = TaskTrace(folder)
     controller = AgentController(registry, folder, llm, task_text,

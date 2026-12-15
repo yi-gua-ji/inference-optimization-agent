@@ -195,3 +195,18 @@ python -m agent.memory.evaluate --db data/memory/experiences.sqlite3 --queries e
 ```
 
 数据库位于 `data/`(gitignored),结构与种子导入器纳入版本管理;双端数据库快照与评测记录归档为 `records-2026-12-15-memory.zip`。结论见 [Agent 验证](experiments/agent/RESULTS.md)。
+
+## Phase B-6 LLM 接入与自主决策
+
+决策模型经 OpenAI 兼容接口接入(当前 DeepSeek),与 4090 上的被测模型分离:本机负责编排与决策,`agent/execution/` 把 GPU 工具经 SSH 委托给服务器上的固定幂等 worker(call_id 防重复提交),LLM 只命名工具、从不生成 shell 命令。结构化决策协议(六类动作)由确定性程序裁决:阈值、迭代上限、预算与最终 ACCEPT 判定都不由模型决定。`agent/controller.py` 实现逐步决策循环:检索经验 → 构建紧凑上下文(状态/合法转移/工具 schema/证据摘要/拒绝原因)→ 调用 LLM → 校验 → 执行 → 观察回传;无效决策与工具失败作为观察反馈,预算(LLM 调用/工具调用/基准次数/输入 token/墙钟)耗尽即停止并如实报告。
+
+首次真实 LLM 实验 B6-02(DeepSeek,只读工具):16 次决策内自主检索经验、分页读取实验文档、产出引用真实行号与数字的 P50 TTFT 波动分析与验收建议,引用经核实与原文一致;三次未完成尝试连同失败原因一并归档。完整命令:
+
+```powershell
+$env:LLM_API_KEY = "<your key>"
+python -m agent.controller --task "@experiments/agent/b6-02-task.txt" --task-id b6-02-analysis-05 `
+  --llm-config "experiments/agent/llm-deepseek.json" --tools "search_experience,read_experiment,compare_experiments" `
+  --budget "experiments/agent/b6-02-budget.json" --memory-config "experiments/agent/b6-02-memory.json"
+```
+
+结论与记录见 [Agent 验证](experiments/agent/RESULTS.md),轨迹归档 `records-2026-12-15-b6-02.zip`。下一步:B6-03(LLM 自主调用 GPU 复现基线)与 B6-04(根据不一致数据调整决策)。

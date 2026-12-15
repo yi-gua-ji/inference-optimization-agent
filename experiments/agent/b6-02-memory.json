@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "retrieve": true,
+  "save": false,
+  "top_k": 5,
+  "query": {"tags": ["ttft", "noise", "acceptance", "calibration"]}
+}

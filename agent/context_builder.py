@@ -19,7 +19,8 @@ class ContextBuilder:
         self.history_tail = history_tail
         self.system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
 
-    def build(self, task_text, orchestrator, allowed_tools, budget):
+    def build(self, task_text, orchestrator, allowed_tools, budget,
+              history=(), registry=None):
         orch = orchestrator
         state = orch.machine.state
         evidence = {state_name: {tool: compact(result, self.max_chars_per_result)
@@ -27,24 +28,32 @@ class ContextBuilder:
                     for state_name, tools in orch.evidence.items()}
         hypotheses = [entry["reason"] for entry in orch.decisions
                       if entry["state"] == "Hypothesis" and entry["decision"] == "step"]
-        history = []
-        for entry in orch.decisions[-self.history_tail:]:
-            history.append(compact(entry, self.max_chars_per_result))
+        if registry is not None and allowed_tools is not None:
+            specs = registry.names()
+            tools = [{"name": name,
+                      "description": registry.spec(name).description,
+                      "parameters": registry.spec(name).parameters}
+                     for name in allowed_tools if name in specs]
+        else:
+            tools = allowed_tools
         payload = {
             "task": task_text,
             "state": state,
             "legal_transitions": sorted(
                 set(TRANSITIONS.get(state, ())) | ({"Report"} if state != "Report" else set())),
-            "tools": allowed_tools,
+            "tools": tools,
             "evidence": evidence,
             "hypotheses": hypotheses[-5:],
-            "recent_decisions": history,
+            "recent_history": [
+                compact(entry, self.max_chars_per_result)
+                for entry in history[-self.history_tail:]],
             "retrieved_experiences": orch.retrieved_experiences[:5],
             "attempts_run": orch.attempt_index + 1,
             "max_attempts": orch.machine.max_iterations,
             "budget": budget.to_dict(),
             "note": ("improvement percentages are direction-adjusted: positive "
-                     "means better"),
+                     "means better; rejected steps carry the rejection reason in "
+                     "recent_history - fix the inputs instead of repeating"),
         }
         return [{"role": "system", "content": self.system_prompt},
                 {"role": "user",

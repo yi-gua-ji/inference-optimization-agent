@@ -84,9 +84,25 @@ RTX 4090、Qwen3-8B BF16、vLLM 0.10.2,无任何代码修改,四种负载配置(
 
 本机与 4090 服务器各完成一次导入与评测,结果一致;双端数据库快照与评测记录归档为 `records-2026-12-15-memory.zip`。注意:此评测集为小规模人工查询,只能验证检索功能,泛化能力留待 Phase E 消融实验评估。
 
+## LLM 接入与首次自主决策(2026-12-15,Phase B-6 C1~C5 + B6-02)
+
+运行时与执行层:决策模型走云端 API(DeepSeek),与 4090 上的被测模型完全分离;新增 `agent/execution/` 把 GPU 工具经 SSH 委托给服务器上的固定 worker(worker 幂等,call_id 防止重复提交 GPU 实验),从 Windows 已验证调度器测试 46/46 与真实基准 99.51 token/s。运行时修正:memory 读写路径统一、证据改为按 attempt 冻结快照、`max_iterations` 明确为总尝试次数。
+
+决策协议与循环:`agent/decision_schema.py` 六类动作(call_tool/transition/propose_hypothesis/request_evaluation/finish/abort),模型提议、确定性程序裁决;`agent/budget.py` 双预算(LLM 调用/工具调用/基准次数/输入 token/墙钟);`agent/controller.py` 逐步决策循环,拒绝原因与工具 schema 进上下文,工具失败是观察而非致命错误,传输失败有限重试;LLM 请求/响应/决策全事件入轨迹。
+
+B6-02 首次真实 LLM 实验(任务:分析 P50 TTFT 波动并给出验收建议,只读工具):
+
+- DeepSeek(deepseek-chat)在 16 次决策内自主完成:检索经验(exp_007/008)→ 分页读取 `experiments/agent/RESULTS.md` 与 `aa-analysis.json` → 产出引用具体行号与数字的分析。
+- 引用核实:模型引用的 RESULTS.md 48~52 行内容与原文完全一致,无捏造数据。
+- 过程自纠:一次 read_experiment 因缺 `start/count` 被拒,模型在收到拒绝观察后修正参数——验证了"根据工具反馈调整行为"。
+- 用量:16 次 LLM 调用、输出 5143 token(输入约 5 万 token 量级,费用未配置价格表,标记未知)。
+- 诚实记录:三次未完成的尝试(b6-02-analysis-01/02/04,SSL 瞬断、上下文缺观察反馈、输入 token 预算耗尽)全部保留并归档;预算机制在 04 中按设计停止了超支任务。
+
 ## 未解决问题
 
-- 迭代上限测试在 stub 计划上验证;真实"提出新假设"的迭代需要接入大模型(Step 4 / Phase B-6)。
-- 检索评测集为人工小样本,泛化能力待 Phase E 消融实验;检索权重(30/15/15/20/15/5)为初始方案,未经实验评估。
+- B6-03(真实 LLM 自主调用 GPU 复现基线)与 B6-04(根据不一致数据调整决策)待开展。
+- 决策模型候选(DeepSeek/GPT/Claude/Qwen)的成功率与成本对照留待 Phase C/E;当前仅接通 DeepSeek。
+- 上下文分页读取大 JSON 效率低(120 行窗口);可增加面向经验的摘要工具或更大窗口。
+- 决策模型 API 走公网,SSL 瞬断需依赖重试;观察到过连续多次失败,必要时切换供应商或网络。
 - 证据仍按 attempt 序号绑定;接入代码修改工具后需绑定到补丁哈希。
 - 分位数指标的单轮请求数(16)不足以稳定 P50/P99,正式验收任务需扩大样本。
