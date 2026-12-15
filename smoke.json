@@ -1,0 +1,10 @@
+{
+  "model": "/mnt/d/.cache/ioa/Qwen3-0.6B",
+  "seed": 42,
+  "input_len": 128,
+  "output_len": 32,
+  "concurrency": 2,
+  "requests": 16,
+  "repeats": 3,
+  "port": 8137
+}

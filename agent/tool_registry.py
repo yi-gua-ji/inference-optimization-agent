@@ -1,0 +1,223 @@
+"""Unified registry that adapts the existing benchmark tools for agent dispatch.
+
+Every tool shares one call path: schema validation, trace events, a JSON
+artifact per tool and structured failures. The adapters delegate to the
+existing standalone tools instead of duplicating their logic.
+"""
+import json
+import os
+import time
+from argparse import Namespace
+from pathlib import Path
+from types import SimpleNamespace
+
+from agent.tool_schema import ToolSpec, validate_inputs
+
+
+class ToolRegistry:
+    """Registers tool specs with implementations and dispatches calls."""
+
+    def __init__(self):
+        self._tools = {}
+
+    def register(self, spec, fn):
+        if spec.name in self._tools:
+            raise ValueError(f"Tool already registered: {spec.name}")
+        if not callable(fn):
+            raise ValueError("Tool implementation must be callable")
+        self._tools[spec.name] = (spec, fn)
+
+    def names(self):
+        return sorted(self._tools)
+
+    def spec(self, name):
+        if name not in self._tools:
+            raise ValueError(f"Unknown tool: {name}")
+        return self._tools[name][0]
+
+    def dispatch(self, name, inputs, *, task_dir, trace, state):
+        """Validate inputs, run the tool and persist one JSON artifact."""
+        if name not in self._tools:
+            raise ValueError(f"Unknown tool: {name}")
+        spec, fn = self._tools[name]
+        started = time.monotonic()
+        try:
+            inputs = validate_inputs(spec, inputs)
+        except ValueError as exc:
+            trace.record(state, "tool_finished", tool=name, status="rejected",
+                         failure=str(exc),
+                         duration_seconds=round(time.monotonic() - started, 3))
+            raise
+        trace.record(state, "tool_started", tool=name, inputs=inputs,
+                     timeout_seconds=spec.timeout_seconds)
+        try:
+            if spec.requires_posix and os.name != "posix":
+                raise RuntimeError(
+                    f"{name} requires a Linux host with Docker and NVIDIA tooling")
+            result = fn(inputs, SimpleNamespace(task_dir=Path(task_dir), trace=trace,
+                                                state=state))
+        except Exception as exc:
+            trace.record(state, "tool_finished", tool=name, status="failed",
+                         failure=f"{type(exc).__name__}: {exc}",
+                         duration_seconds=round(time.monotonic() - started, 3))
+            raise
+        artifact = Path(task_dir) / f"{name}.json"
+        artifact.write_text(
+            json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+            encoding="utf-8")
+        trace.record(state, "tool_finished", tool=name, status="succeeded",
+                     result=artifact.name,
+                     duration_seconds=round(time.monotonic() - started, 3))
+        return result
+
+
+def object_schema(required, optional=()):
+    """Build a strict object schema from required and optional string fields."""
+    properties = {name: {"type": "string"} for name in (*required, *optional)}
+    return {"type": "object", "properties": properties, "required": list(required)}
+
+
+def _search_source(inputs, ctx):
+    from source_tools import search_source
+    return search_source(Path(inputs["worktree"]), inputs["query"],
+                         inputs.get("scope", "."))
+
+
+def _read_source(inputs, ctx):
+    from source_tools import read_source
+    return read_source(Path(inputs["worktree"]), inputs["path"],
+                       inputs["start"], inputs["count"])
+
+
+def _git_diff(inputs, ctx):
+    from source_tools import git_diff
+    return git_diff(Path(inputs["worktree"]))
+
+
+def _run_tests(inputs, ctx):
+    from agent_runtime import DEFAULT_IMAGE
+    from scheduler_tests import run_unit_test
+    args = Namespace(source_archive=Path(inputs["source_archive"]),
+                     site_packages=Path(inputs["site_packages"]),
+                     fixture_cache=Path(inputs["fixture_cache"]),
+                     image=inputs.get("image", DEFAULT_IMAGE),
+                     suite=inputs.get("suite", "smoke"),
+                     gpu=inputs.get("gpu", 0),
+                     timeout=inputs.get("timeout", 180))
+    return run_unit_test(args, ctx.task_dir, ctx.trace)
+
+
+def _run_correctness(inputs, ctx):
+    from correctness import run_correctness
+    return run_correctness(Path(inputs["baseline"]), Path(inputs["candidate"]),
+                           inputs["max_logprob_delta"],
+                           inputs.get("max_token_mismatches", 0))
+
+
+def _run_benchmark(inputs, ctx):
+    from agent_runtime import DEFAULT_IMAGE, run_benchmark
+    args = Namespace(config=Path(inputs["config"]),
+                     model_dir=Path(inputs["model_dir"]),
+                     site_packages=Path(inputs["site_packages"]),
+                     image=inputs.get("image", DEFAULT_IMAGE),
+                     gpu=inputs.get("gpu", 0),
+                     timeout=inputs.get("timeout", 900))
+    status, result, failure = run_benchmark(args, ctx.task_dir, ctx.trace)
+    return {"status": status, "result": result, "failure": failure}
+
+
+def _run_profiler(inputs, ctx):
+    from run_profiler import run_profiler
+    config = json.loads(Path(inputs["config"]).read_text(encoding="utf-8-sig"))
+    config.update(input_len=inputs["input_len"], repeats=1)
+    if inputs.get("port") is not None:
+        config["port"] = inputs["port"]
+    run_profiler(config, ctx.task_dir)
+    return {"report": "capture.nsys-rep", "sqlite": "capture.sqlite"}
+
+
+def _compare_experiments(inputs, ctx):
+    from performance_comparison import compare_experiments
+    pairs = [(Path(baseline).resolve(), Path(candidate).resolve())
+             for baseline, candidate in inputs["pairs"]]
+    return compare_experiments(pairs,
+                               independent_pairs=inputs.get("independent_pairs", False),
+                               confidence=inputs.get("confidence", 0.95))
+
+
+INT_SCHEMA = {"type": "integer"}
+NUM_SCHEMA = {"type": "number"}
+
+TOOL_SPECS = (
+    (ToolSpec(
+        "search_source", "Literal search in the pinned vLLM worktree",
+        {"type": "object",
+         "properties": {"worktree": {"type": "string"}, "query": {"type": "string"},
+                        "scope": {"type": "string"}},
+         "required": ["worktree", "query"]}, 60),
+     _search_source),
+    (ToolSpec(
+        "read_source", "Read at most 120 tracked lines from the worktree",
+        {"type": "object",
+         "properties": {"worktree": {"type": "string"}, "path": {"type": "string"},
+                        "start": INT_SCHEMA, "count": INT_SCHEMA},
+         "required": ["worktree", "path", "start", "count"]}, 60),
+     _read_source),
+    (ToolSpec(
+        "git_diff", "Working-tree diff and status of the pinned worktree",
+        object_schema(["worktree"]), 60),
+     _git_diff),
+    (ToolSpec(
+        "run_tests", "Upstream scheduler unit tests in an isolated container",
+        {"type": "object",
+         "properties": {"source_archive": {"type": "string"},
+                        "site_packages": {"type": "string"},
+                        "fixture_cache": {"type": "string"},
+                        "suite": {"type": "string"}, "image": {"type": "string"},
+                        "gpu": INT_SCHEMA, "timeout": INT_SCHEMA},
+         "required": ["source_archive", "site_packages", "fixture_cache"]},
+        900, requires_posix=True),
+     _run_tests),
+    (ToolSpec(
+        "run_correctness", "Compare two collected per-request regression captures",
+        {"type": "object",
+         "properties": {"baseline": {"type": "string"}, "candidate": {"type": "string"},
+                        "max_logprob_delta": NUM_SCHEMA,
+                        "max_token_mismatches": INT_SCHEMA},
+         "required": ["baseline", "candidate", "max_logprob_delta"]}, 120),
+     _run_correctness),
+    (ToolSpec(
+        "run_benchmark", "Frozen-workload vLLM benchmark in an isolated container",
+        {"type": "object",
+         "properties": {"config": {"type": "string"}, "model_dir": {"type": "string"},
+                        "site_packages": {"type": "string"},
+                        "image": {"type": "string"}, "gpu": INT_SCHEMA,
+                        "timeout": INT_SCHEMA},
+         "required": ["config", "model_dir", "site_packages"]},
+        1800, requires_posix=True),
+     _run_benchmark),
+    (ToolSpec(
+        "run_profiler", "One-round Nsight Systems trace of the benchmark",
+        {"type": "object",
+         "properties": {"config": {"type": "string"}, "input_len": INT_SCHEMA,
+                        "port": INT_SCHEMA},
+         "required": ["config", "input_len"]},
+        900, requires_posix=True),
+     _run_profiler),
+    (ToolSpec(
+        "compare_experiments", "Paired benchmark comparison with uncertainty bounds",
+        {"type": "object",
+         "properties": {"pairs": {"type": "array"},
+                        "independent_pairs": {"type": "boolean"},
+                        "confidence": NUM_SCHEMA},
+         "required": ["pairs"]}, 120),
+     _compare_experiments),
+)
+
+
+def default_registry():
+    """A registry holding every existing tool of this project."""
+    registry = ToolRegistry()
+    for spec, fn in TOOL_SPECS:
+        registry.register(spec, fn)
+    return registry

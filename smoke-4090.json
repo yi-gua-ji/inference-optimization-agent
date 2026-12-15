@@ -1,0 +1,11 @@
+{
+  "model": "~/experiments/inference-optimization-agent/models/Qwen3-8B",
+  "seed": 42,
+  "input_len": 128,
+  "output_len": 32,
+  "concurrency": 2,
+  "requests": 16,
+  "repeats": 3,
+  "port": 8137,
+  "gpu_memory_utilization": 0.85
+}

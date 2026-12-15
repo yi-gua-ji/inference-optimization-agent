@@ -1,0 +1,32 @@
+{
+  "task": "Replay the same-config 128-token concurrency-2 rerun comparison through the agent state machine, with real source inspection on the pinned vLLM worktree",
+  "acceptance": {
+    "max_iterations": 1,
+    "min_improvement_pct": 0.0,
+    "max_regression_pct": 1.0,
+    "primary_metric": "output_throughput"
+  },
+  "prelude": [
+    {"state": "Plan", "rationale": "Inspect the pinned scheduler source and compare two recorded 4090 baselines; no GPU work in this replay"},
+    {"state": "Inspect", "tool": "search_source", "inputs": {
+      "worktree": "C:/Users/18356/.codex/worktrees/ioa-v0102/vllm",
+      "query": "def schedule",
+      "scope": "vllm/v1/core/sched"}},
+    {"state": "Inspect", "tool": "read_source", "inputs": {
+      "worktree": "C:/Users/18356/.codex/worktrees/ioa-v0102/vllm",
+      "path": "vllm/v1/core/sched/scheduler.py",
+      "start": 1,
+      "count": 25}},
+    {"state": "Inspect", "tool": "git_diff", "inputs": {
+      "worktree": "C:/Users/18356/.codex/worktrees/ioa-v0102/vllm"}},
+    {"state": "Baseline", "rationale": "Baselines already recorded in runs/20261215T032956451810Z and runs/20261215T033605910722Z"}
+  ],
+  "attempts": [
+    [
+      {"state": "Hypothesis", "rationale": "Same frozen workload and configuration; throughput medians should agree within 1%"},
+      {"state": "Test", "rationale": "No source change in this replay; the scheduler suite does not gate a configuration comparison"},
+      {"state": "Benchmark", "tool": "compare_experiments", "inputs": {"pairs": [
+        ["runs/20261215T032956451810Z", "runs/20261215T033605910722Z"]]}}
+    ]
+  ]
+}

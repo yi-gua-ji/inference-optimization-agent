@@ -1,0 +1,22 @@
+{
+  "task": "Replay the same-config 128-token concurrency-2 rerun comparison through the agent state machine on the 4090 server",
+  "acceptance": {
+    "max_iterations": 1,
+    "min_improvement_pct": 0.0,
+    "max_regression_pct": 1.0,
+    "primary_metric": "output_throughput"
+  },
+  "prelude": [
+    {"state": "Plan", "rationale": "The server holds the original baseline records; compare them in place without GPU work"},
+    {"state": "Inspect", "rationale": "The records under runs/ were produced by this server; no source worktree is kept here"},
+    {"state": "Baseline", "rationale": "Baselines recorded in runs/20261215T032956451810Z and runs/20261215T033605910722Z"}
+  ],
+  "attempts": [
+    [
+      {"state": "Hypothesis", "rationale": "Same frozen workload and configuration; throughput medians should agree within 1%"},
+      {"state": "Test", "rationale": "No source change in this replay; the scheduler suite does not gate a configuration comparison"},
+      {"state": "Benchmark", "tool": "compare_experiments", "inputs": {"pairs": [
+        ["runs/20261215T032956451810Z", "runs/20261215T033605910722Z"]]}}
+    ]
+  ]
+}

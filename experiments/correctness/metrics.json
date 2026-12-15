@@ -1,0 +1,1380 @@
+{
+  "batched": [
+    {
+      "pair": [
+        "run-1",
+        "run-2"
+      ],
+      "passed": false,
+      "samples": 100,
+      "token_mismatch_requests": 7,
+      "max_matched_logprob_delta": 0.12096786499023438,
+      "failures": [
+        {
+          "id": "boundary-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-10",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-11",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-12",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-13",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-15",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-17",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-18",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-19",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-07",
+          "checks": [
+            "logprobs"
+          ]
+        }
+      ],
+      "token_differences": [
+        {
+          "id": "long-14",
+          "first_different_token_index": 6
+        },
+        {
+          "id": "long-16",
+          "first_different_token_index": 6
+        },
+        {
+          "id": "shared_prefix-01",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-04",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-06",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-08",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-09",
+          "first_different_token_index": 4
+        }
+      ]
+    },
+    {
+      "pair": [
+        "run-1",
+        "run-3"
+      ],
+      "passed": false,
+      "samples": 100,
+      "token_mismatch_requests": 18,
+      "max_matched_logprob_delta": 0.18910035490989685,
+      "failures": [
+        {
+          "id": "boundary-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-10",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-12",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-13",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-16",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-17",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "mixed-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-10",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-11",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-12",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-13",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-14",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-15",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-16",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-17",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-18",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-19",
+          "checks": [
+            "logprobs"
+          ]
+        }
+      ],
+      "token_differences": [
+        {
+          "id": "code-05",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "code-07",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "long-03",
+          "first_different_token_index": 6
+        },
+        {
+          "id": "long-06",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-09",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-11",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "long-14",
+          "first_different_token_index": 6
+        },
+        {
+          "id": "long-15",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-18",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-19",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "math-00",
+          "first_different_token_index": 11
+        },
+        {
+          "id": "math-06",
+          "first_different_token_index": 8
+        },
+        {
+          "id": "math-07",
+          "first_different_token_index": 1
+        },
+        {
+          "id": "math-08",
+          "first_different_token_index": 11
+        },
+        {
+          "id": "shared_prefix-02",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-04",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-07",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-08",
+          "first_different_token_index": 4
+        }
+      ]
+    },
+    {
+      "pair": [
+        "run-2",
+        "run-3"
+      ],
+      "passed": false,
+      "samples": 100,
+      "token_mismatch_requests": 19,
+      "max_matched_logprob_delta": 0.18910035490989685,
+      "failures": [
+        {
+          "id": "boundary-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "boundary-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "code-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-06",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "dialogue-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-07",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-10",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-12",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-13",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-14",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "long-17",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-01",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-02",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "math-09",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-00",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-03",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-04",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-05",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "shared_prefix-08",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-10",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-11",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-12",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-13",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-14",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-15",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-16",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-17",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-18",
+          "checks": [
+            "logprobs"
+          ]
+        },
+        {
+          "id": "short-19",
+          "checks": [
+            "logprobs"
+          ]
+        }
+      ],
+      "token_differences": [
+        {
+          "id": "code-05",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "code-07",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "long-03",
+          "first_different_token_index": 6
+        },
+        {
+          "id": "long-06",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-09",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-11",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "long-15",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-16",
+          "first_different_token_index": 6
+        },
+        {
+          "id": "long-18",
+          "first_different_token_index": 9
+        },
+        {
+          "id": "long-19",
+          "first_different_token_index": 5
+        },
+        {
+          "id": "math-00",
+          "first_different_token_index": 11
+        },
+        {
+          "id": "math-06",
+          "first_different_token_index": 8
+        },
+        {
+          "id": "math-07",
+          "first_different_token_index": 1
+        },
+        {
+          "id": "math-08",
+          "first_different_token_index": 11
+        },
+        {
+          "id": "shared_prefix-01",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-02",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-06",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-07",
+          "first_different_token_index": 4
+        },
+        {
+          "id": "shared_prefix-09",
+          "first_different_token_index": 4
+        }
+      ]
+    }
+  ],
+  "serial": [
+    {
+      "pair": [
+        "run-1",
+        "run-2"
+      ],
+      "passed": true,
+      "samples": 100,
+      "token_mismatch_requests": 0,
+      "max_matched_logprob_delta": 0.0,
+      "failures": [],
+      "token_differences": []
+    },
+    {
+      "pair": [
+        "run-1",
+        "run-3"
+      ],
+      "passed": true,
+      "samples": 100,
+      "token_mismatch_requests": 0,
+      "max_matched_logprob_delta": 0.0,
+      "failures": [],
+      "token_differences": []
+    },
+    {
+      "pair": [
+        "run-2",
+        "run-3"
+      ],
+      "passed": true,
+      "samples": 100,
+      "token_mismatch_requests": 0,
+      "max_matched_logprob_delta": 0.0,
+      "failures": [],
+      "token_differences": []
+    }
+  ],
+  "serial_self_check": {
+    "passed": true,
+    "samples": 100,
+    "token_mismatch_requests": 0,
+    "max_matched_logprob_delta": 0.0,
+    "failures": [],
+    "token_differences": []
+  },
+  "faults": {
+    "truncate": {
+      "detected": true,
+      "report": {
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 1,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [
+          {
+            "id": "boundary-01",
+            "checks": [
+              "invalid_output"
+            ]
+          }
+        ],
+        "token_differences": [
+          {
+            "id": "boundary-01",
+            "first_different_token_index": 1
+          }
+        ]
+      }
+    },
+    "replace_token": {
+      "detected": true,
+      "report": {
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 1,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [],
+        "token_differences": [
+          {
+            "id": "boundary-01",
+            "first_different_token_index": 0
+          }
+        ]
+      }
+    },
+    "lost_request": {
+      "detected": true,
+      "report": {
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [
+          {
+            "id": "boundary-01",
+            "checks": [
+              "missing_request"
+            ]
+          }
+        ],
+        "token_differences": []
+      }
+    },
+    "early_stop": {
+      "detected": true,
+      "report": {
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [
+          {
+            "id": "boundary-01",
+            "checks": [
+              "finish_reason"
+            ]
+          }
+        ],
+        "token_differences": []
+      }
+    },
+    "logprob": {
+      "detected": true,
+      "report": {
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 1.0,
+        "failures": [
+          {
+            "id": "boundary-01",
+            "checks": [
+              "logprobs"
+            ]
+          }
+        ],
+        "token_differences": []
+      }
+    },
+    "swapped_outputs": {
+      "detected": true,
+      "report": {
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 2,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [
+          {
+            "id": "boundary-00",
+            "checks": [
+              "invalid_output"
+            ]
+          },
+          {
+            "id": "boundary-01",
+            "checks": [
+              "invalid_output"
+            ]
+          }
+        ],
+        "token_differences": [
+          {
+            "id": "boundary-00",
+            "first_different_token_index": 1
+          },
+          {
+            "id": "boundary-01",
+            "first_different_token_index": 1
+          }
+        ]
+      }
+    }
+  }
+}

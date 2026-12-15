@@ -1,0 +1,25 @@
+{
+  "task": "Run the upstream vLLM scheduler unit-test suite through the agent tool registry in an isolated container",
+  "acceptance": {
+    "max_iterations": 1,
+    "min_improvement_pct": 0.0,
+    "max_regression_pct": 1.0,
+    "primary_metric": "output_throughput"
+  },
+  "prelude": [
+    {"state": "Plan", "rationale": "Container-hosted unit tests only; this task records no benchmark comparison"},
+    {"state": "Inspect", "rationale": "The source under test is the pinned Git archive consumed by run_tests; the server keeps no Git worktree"},
+    {"state": "Baseline", "rationale": "The pinned scheduler revision passed 46 cases in the recorded baseline run"}
+  ],
+  "attempts": [
+    [
+      {"state": "Hypothesis", "rationale": "The pinned revision still passes the full scheduler suite"},
+      {"state": "Test", "tool": "run_tests", "inputs": {
+        "source_archive": "cache/source/scheduler-source.tar.gz",
+        "site_packages": ".venv/lib/python3.10/site-packages",
+        "fixture_cache": "cache/test-fixtures",
+        "suite": "core",
+        "timeout": 600}}
+    ]
+  ]
+}

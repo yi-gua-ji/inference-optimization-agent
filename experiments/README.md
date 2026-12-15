@@ -1,0 +1,27 @@
+# 实验索引
+
+原始 GPU 压测结果保存在服务器实验目录，已同步的副本位于本机 D 盘的 `runs/` 和 `agent-runs/`。压缩包 `records-2026-12-15.zip` 包含这两处的当前快照，旁边的 `.sha256` 文件用于校验归档。模型权重和虚拟环境在各自的实验目录中单独管理。
+
+| 实验 | 入口 | 状态 |
+|---|---|---|
+| RTX 4060 两批历史小模型基线 | [第一批](../runs/20261214T074521070114Z/median.json) · [第二批](../runs/20261214T074832004599Z/median.json) | 两批完成，跨批次差异较大 |
+| Qwen3-8B 宿主机基线 | [128 token，并发 2](../runs/20261215T032956451810Z/median.json) · [同配置复跑](../runs/20261215T033605910722Z/median.json) | 两批完成 |
+| Qwen3-8B 单因素对照 | [128 token，并发 1](../runs/20261215T033305505710Z/median.json) · [512 token，并发 2](../runs/20261215T033428716270Z/median.json) | 两批完成 |
+| Phase B 容器基线 | [执行轨迹](../agent-runs/b803613c23104fd99c7039e335337ea1/trace.jsonl) | 成功，三轮 48 个请求 |
+| 容器启动排查 | [用户标识缺失](../agent-runs/c4966f6630b54cbc907d790d48182a36/benchmark.log) · [子进程入口](../agent-runs/d79a832380054fddba885ed33eb5328a/trace.jsonl) | 失败记录保留，问题已修复 |
+| 容器超时 | [执行轨迹](../agent-runs/3f8c6b50bf6748168800501668a42730/trace.jsonl) | 预期超时，验证了容器清理 |
+| vLLM 源码检索 | [创建与检索](../agent-runs/3342dcbaa64b46a19b404acbdaf6ccb7/trace.jsonl) · [读取调度实现](../agent-runs/9e53c5bcabab4729a9614fe8a1c12a16/trace.jsonl) | 固定提交 `01efc7ef781391e744ed08c3292817a773d654e6`，工作区干净 |
+| vLLM 调度器测试 | [17 项冒烟](../agent-runs/951152e92edf497ca283f33924d40787/trace.jsonl) · [46 项完整文件测试](../agent-runs/b3b41d970b364cc08fc46b17930e35de/trace.jsonl) · [JUnit XML](../agent-runs/b3b41d970b364cc08fc46b17930e35de/artifacts/junit.xml) | 两轮全部通过，完整轮有 4 条 Triton 弃用警告 |
+| Tool Registry 与状态机（本机） | [执行轨迹](../agent-runs/tool-registry-fsm-01/trace.jsonl) · [判定报告](../agent-runs/tool-registry-fsm-01/report.json) | 真实 worktree 实检 + 真实基线对比，判定 rolled_back |
+| 注册中心容器单元测试（服务器） | [执行轨迹](../agent-runs/tool-registry-fsm-02/trace.jsonl) · [结果](../agent-runs/tool-registry-fsm-02/run_tests.json) | 经注册中心调用 docker，46/46 通过，判定 inconclusive |
+| 注册中心基线对比（服务器） | [执行轨迹](../agent-runs/tool-registry-fsm-03/trace.jsonl) · [判定报告](../agent-runs/tool-registry-fsm-03/report.json) | 与本机一致的 rolled_back 判定 |
+
+调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
+
+正确性回归的六轮原始输出、首次失败轨迹、两两比较和故障注入结果另存为 `records-2026-12-15-correctness.zip`。实验结论见 [正确性回归基线](correctness/RESULTS.md)。
+
+128 与 512 token 的 Nsight Systems 跟踪、SQLite 导出、统计和失败记录另存为 `records-2026-12-15-profiling.zip`。实验结论见 [RTX 4090 采集结果](profiling/RESULTS.md)。
+
+同版本性能复跑比较、样本不足记录和不兼容负载拒绝记录见 [性能比较校验](comparison/RESULTS.md)，原始数据与报告另存为 `records-2026-12-15-comparison.zip`。
+
+工具注册中心与任务状态机的实现、测试与三次真实工具集成验证见 [Agent 验证](agent/RESULTS.md)。三份执行轨迹（本机一份、服务器两份）另存为 `records-2026-12-15-agent.zip`，旁边的 `.sha256` 用于校验。
