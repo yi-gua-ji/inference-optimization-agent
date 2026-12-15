@@ -37,7 +37,8 @@ GLOBAL_STATES = ("Task", "Plan", "Inspect", "Baseline", "Profile")
 class Orchestrator:
     """Executes a plan: prelude steps, then attempts, until a final verdict."""
 
-    def __init__(self, registry, task_dir, guard=None, max_iterations=3, memory=None):
+    def __init__(self, registry, task_dir, guard=None, max_iterations=3, memory=None,
+                 executor=None):
         self.registry = registry
         self.task_dir = Path(task_dir)
         self.guard = guard or SafetyGuard()
@@ -51,6 +52,14 @@ class Orchestrator:
         self.retrieved_experiences = []
         self.saved_experiences = []
         self._saved_attempts = set()
+        if executor is None:
+            from agent.execution.local_executor import LocalExecutor
+            executor = LocalExecutor(registry)
+        self.executor = executor
+
+    def _dispatch(self, name, inputs, state):
+        return self.executor.execute(name, inputs, task_dir=self.task_dir,
+                                     trace=self.trace, state=state)
 
     def bind(self, trace):
         self.trace = trace
@@ -72,9 +81,7 @@ class Orchestrator:
             self.machine.transition(state)
         tool = step.get("tool")
         if tool:
-            result = self.registry.dispatch(tool, step.get("inputs", {}),
-                                            task_dir=self.task_dir, trace=self.trace,
-                                            state=state)
+            result = self._dispatch(tool, step.get("inputs", {}), state)
             self.evidence.setdefault(state, {})[tool] = result
             self.evidence_attempts[(state, tool)] = self.attempt_index
 
@@ -108,12 +115,13 @@ class Orchestrator:
                            "memory.query has no searchable fields")
             return
         query.setdefault("top_k", self.memory.get("top_k", 5))
+        if self.memory.get("db_path") and "db_path" not in query:
+            # Retrieval must read the same database that saving writes to.
+            query["db_path"] = self.memory["db_path"]
         if self.memory.get("exclude_current_task", True):
             query["exclude_task_id"] = self.memory.get("task_id") or self.task_dir.name
         try:
-            result = self.registry.dispatch("search_experience", query,
-                                            task_dir=self.task_dir, trace=self.trace,
-                                            state=self.machine.state)
+            result = self._dispatch("search_experience", query, self.machine.state)
         except Exception as exc:
             self._decision(self.machine.state, "memory_retrieval_failed",
                            f"{type(exc).__name__}: {exc}")
@@ -123,6 +131,27 @@ class Orchestrator:
         self.retrieved_experiences = result.get("results", [])
         self._decision(self.machine.state, "memory_retrieval",
                        f"Retrieved {len(self.retrieved_experiences)} prior experiences")
+
+    def _evidence_snapshot(self):
+        """Freeze this attempt's artifacts into an immutable snapshot.
+
+        The live trace keeps growing after the save, so the experience cites
+        hashed copies instead of files that would change underneath them.
+        """
+        snapshot = self.task_dir / "evidence" / f"attempt-{self.attempt_index:02d}"
+        snapshot.mkdir(parents=True, exist_ok=True)
+        sources = sorted(self.task_dir.glob("*.json"))
+        if self.trace is not None and self.trace.path.is_file():
+            sources.append(self.trace.path)
+        entries = []
+        for source in sources:
+            frozen = snapshot / (source.name if source.suffix != ".jsonl"
+                                 else "trace.snapshot.jsonl")
+            frozen.write_bytes(source.read_bytes())
+            entries.append({"path": str(frozen.relative_to(self.task_dir)),
+                            "sha256": hashlib.sha256(frozen.read_bytes()).hexdigest(),
+                            "exists": True})
+        return entries
 
     def _save_memory(self, verdict, failure=None):
         """Record one attempt experience; a memory failure never changes the verdict."""
@@ -168,19 +197,13 @@ class Orchestrator:
             "verification_status": status,
             "tags": cfg.get("tags") or ["optimization"],
             "metrics": metrics,
-            "evidence": [{"path": str(path),
-                          "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                          "exists": True}
-                         for path in sorted(self.task_dir.glob("*.json"))
-                         + ([self.trace.path] if self.trace else [])],
+            "evidence": self._evidence_snapshot(),
         }
         record = {key: value for key, value in record.items() if value is not None}
         if cfg.get("db_path"):
             record["db_path"] = cfg["db_path"]
         try:
-            result = self.registry.dispatch("save_experience", record,
-                                            task_dir=self.task_dir, trace=self.trace,
-                                            state=self.machine.state)
+            result = self._dispatch("save_experience", record, self.machine.state)
         except Exception as exc:
             self._decision(self.machine.state, "memory_save_failed",
                            f"{type(exc).__name__}: {exc}")
@@ -218,7 +241,9 @@ class Orchestrator:
                 self._retrieve_memory()
             attempts = plan.get("attempts", [])
             for index, attempt in enumerate(attempts):
-                if index and self.machine.iteration >= self.machine.max_iterations:
+                # max_iterations caps the total number of attempts, including
+                # the initial one.
+                if index >= self.machine.max_iterations:
                     break
                 if index:
                     self._begin_iteration(index)
@@ -256,6 +281,11 @@ class Orchestrator:
         path = self.task_dir / "report.json"
         path.write_text(json.dumps({"task": task, **summary}, indent=2,
                                    ensure_ascii=False) + "\n", encoding="utf-8")
+        archive = self.task_dir / "archive.sha256"
+        archive.write_text("".join(
+            f"{hashlib.sha256(target.read_bytes()).hexdigest()}  {target.name}\n"
+            for target in (self.trace.path, path) if target.is_file()),
+            encoding="utf-8")
         return {"task": task, **summary}
 
 
@@ -282,9 +312,17 @@ def main():
     folder.mkdir(parents=True)
     print(folder, flush=True)
     trace = TaskTrace(folder)
-    orchestrator = Orchestrator(default_registry(), folder, SafetyGuard(policy),
+    registry = default_registry()
+    executor = None
+    execution_cfg = plan.get("execution") or {}
+    if execution_cfg.get("remote"):
+        from agent.execution.ssh_executor import SshExecutor
+        executor = SshExecutor(registry, host=execution_cfg["host"],
+                               root=execution_cfg["root"],
+                               timeout_seconds=execution_cfg.get("timeout_seconds"))
+    orchestrator = Orchestrator(registry, folder, SafetyGuard(policy),
                                 max_iterations=acceptance.get("max_iterations", 3),
-                                memory=plan.get("memory"))
+                                memory=plan.get("memory"), executor=executor)
     orchestrator.bind(trace)
     report = orchestrator.run(plan)
     print(json.dumps(report, ensure_ascii=False))

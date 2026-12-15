@@ -5,8 +5,10 @@ Task → Plan → Inspect → Baseline → Profile → Hypothesis → Modify →
 Correctness → Benchmark → Evaluate → Memory → Report.
 
 Profile and Modify are optional stages a plan may skip (a scheduling-parameter
-study changes no source code). Evaluate may loop back to Hypothesis, bounded by
-max_iterations. Any unfinished state may jump straight to Report.
+study changes no source code). Evaluate may loop back to Hypothesis;
+max_iterations caps the TOTAL number of attempts (the initial attempt plus
+retries), so a machine with max_iterations=3 runs at most three attempts.
+Any unfinished state may jump straight to Report.
 """
 
 STATES = ("Task", "Plan", "Inspect", "Baseline", "Profile", "Hypothesis", "Modify",
@@ -59,9 +61,9 @@ class TaskStateMachine:
         if not self.can(to):
             raise StateMachineError(f"Illegal transition {self.state} -> {to}")
         if self.state == "Evaluate" and to == "Hypothesis":
-            if self.iteration >= self.max_iterations:
+            if self.iteration >= self.max_iterations - 1:
                 raise StateMachineError(
-                    f"Reached the iteration limit of {self.max_iterations}")
+                    f"Reached the limit of {self.max_iterations} total attempts")
             self.iteration += 1
         previous = self.state
         self.state = to

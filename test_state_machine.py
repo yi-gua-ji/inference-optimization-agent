@@ -38,16 +38,16 @@ class StateMachineTests(unittest.TestCase):
         with self.assertRaises(StateMachineError):
             machine.transition("Nowhere")
 
-    def test_iteration_limit_counts_evaluate_loops(self):
+    def test_iteration_limit_caps_total_attempts(self):
         machine = TaskStateMachine(max_iterations=2)
         for state in ("Plan", "Inspect", "Baseline"):
             machine.transition(state)
         machine.transition("Hypothesis")
-        for _ in range(2):
-            for state in ("Test", "Benchmark", "Evaluate"):
-                machine.transition(state)
-            machine.transition("Hypothesis")
-        self.assertEqual(machine.iteration, 2)
+        machine.transition("Test")
+        machine.transition("Benchmark")
+        machine.transition("Evaluate")
+        machine.transition("Hypothesis")
+        self.assertEqual(machine.iteration, 1)
         machine.transition("Test")
         machine.transition("Benchmark")
         machine.transition("Evaluate")

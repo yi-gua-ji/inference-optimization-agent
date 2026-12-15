@@ -1,0 +1,7 @@
+{
+  "source_archive": "cache/source/scheduler-source.tar.gz",
+  "site_packages": ".venv/lib/python3.10/site-packages",
+  "fixture_cache": "cache/test-fixtures",
+  "suite": "core",
+  "timeout": 600
+}

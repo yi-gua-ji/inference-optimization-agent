@@ -103,7 +103,8 @@ class OrchestratorTests(unittest.TestCase):
     def test_iteration_limit_stops_the_loop(self):
         report = self.run_plan(-0.1, max_iterations=2, attempts=4)
         self.assertEqual(report["status"], "inconclusive")
-        self.assertEqual(report["iterations"], 2)
+        self.assertEqual(report["attempts_run"], 2)
+        self.assertEqual(report["iterations"], 1)
 
     def test_second_attempt_does_not_reuse_candidate_evidence(self):
         report = self.orchestrator.run({
@@ -165,7 +166,8 @@ MEMORY_SEARCH_SCHEMA = {"type": "object", "properties": {
     "task_type": {"type": "string"}, "tags": {"type": "array"},
     "top_k": {"type": "integer"}, "exclude_task_id": {"type": "string"},
     "model": {"type": "string"}, "hardware": {"type": "string"},
-    "workload": {"type": "object"}, "vllm_version": {"type": "string"}}}
+    "workload": {"type": "object"}, "vllm_version": {"type": "string"},
+    "db_path": {"type": "string"}}}
 
 
 def register_memory_stubs(registry, calls, save_error=None):
@@ -229,6 +231,34 @@ class MemoryIntegrationTests(unittest.TestCase):
         self.assertEqual(save_record["verdict"], "accept")
         self.assertEqual(save_record["verification_status"], "verified")
         self.assertEqual(save_record["task_id"], "mem-task")
+
+    def test_memory_db_path_is_passed_to_retrieval(self):
+        db = Path(self.tmp.name) / "custom.sqlite3"
+        orchestrator = self.build({"enabled": True, "retrieve": True, "save": False,
+                                   "db_path": str(db),
+                                   "query": {"tags": ["ttft"]}})
+        report = orchestrator.run(plan(5.0))
+        self.assertEqual(report["status"], "accepted")
+        self.assertEqual(self.calls[0][1].get("db_path"), str(db))
+
+    def test_evidence_snapshot_hashes_are_immutable_and_archived(self):
+        import hashlib
+        memory_cfg = {"enabled": True, "retrieve": False, "save": True,
+                      "task_id": "snap-task"}
+        orchestrator = self.build(memory_cfg, task_name="snapshot-task")
+        report = orchestrator.run(plan(5.0))
+        self.assertEqual(report["status"], "accepted")
+        snapshot = orchestrator.task_dir / "evidence" / "attempt-00"
+        self.assertTrue(snapshot.is_dir())
+        saved = self.calls[0]
+        for item in saved[1]["evidence"]:
+            frozen = orchestrator.task_dir / item["path"]
+            self.assertTrue(frozen.is_file())
+            self.assertEqual(hashlib.sha256(frozen.read_bytes()).hexdigest(),
+                             item["sha256"])
+        archive = orchestrator.task_dir / "archive.sha256"
+        expected = hashlib.sha256(orchestrator.trace.path.read_bytes()).hexdigest()
+        self.assertTrue(expected in archive.read_text(encoding="utf-8"))
 
     def test_memory_disabled_skips_retrieval_and_save(self):
         def forbidden(inputs, ctx):

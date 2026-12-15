@@ -96,7 +96,7 @@ class SafetyGuard:
                 raise BlockedTransition(
                     "Correctness failed; the change may not be benchmarked")
         if to == "Hypothesis" and machine.state == "Evaluate":
-            if machine.iteration >= machine.max_iterations:
+            if machine.iteration >= machine.max_iterations - 1:
                 raise BlockedTransition(
                     "Iteration limit reached; write the report instead")
 

@@ -128,16 +128,9 @@ class SafetyGuardTests(unittest.TestCase):
 
     def test_evaluate_requires_iteration_budget_to_loop(self):
         machine = TaskStateMachine(max_iterations=1)
-        for state in ("Plan", "Inspect", "Baseline"):
+        for state in ("Plan", "Inspect", "Baseline", "Hypothesis", "Test",
+                      "Benchmark"):
             machine.transition(state)
-        machine.transition("Hypothesis")
-        machine.transition("Test")
-        machine.transition("Benchmark")
-        machine.transition("Evaluate")
-        self.guard.check_transition(machine, "Hypothesis", {})
-        machine.transition("Hypothesis")
-        machine.transition("Test")
-        machine.transition("Benchmark")
         machine.transition("Evaluate")
         with self.assertRaises(ValueError):
             self.guard.check_transition(machine, "Hypothesis", {})
