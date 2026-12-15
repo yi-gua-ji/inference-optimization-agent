@@ -175,6 +175,27 @@ def _compare_experiments(inputs, ctx):
                                confidence=inputs.get("confidence", 0.95))
 
 
+def _read_experiment(inputs, ctx):
+    """Read lines from a doc or data file inside experiments/ (read-only)."""
+    from agent_runtime import ROOT
+    root = (ROOT / "experiments").resolve()
+    path = (ROOT / inputs["path"]).resolve()
+    if path != root and root not in path.parents:
+        raise ValueError("path must stay inside the experiments/ directory")
+    if path.suffix not in (".md", ".json", ".jsonl", ".txt"):
+        raise ValueError("only experiment docs and data files are readable")
+    if not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError("expected an existing text file of at most 2 MiB")
+    start, count = inputs["start"], inputs["count"]
+    if start < 1 or not 1 <= count <= 120:
+        raise ValueError("Line numbers start at 1 and reads are limited to 120 lines")
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return {"path": inputs["path"], "total_lines": len(lines),
+            "lines": [{"line": number, "text": text[:1000]}
+                      for number, text in enumerate(lines[start - 1:start - 1 + count],
+                                                      start=start)]}
+
+
 def _save_experience(inputs, ctx):
     from agent.memory import tools as memory_tools
     return memory_tools._save_experience(inputs, ctx)
@@ -260,6 +281,13 @@ TOOL_SPECS = (
                         "confidence": NUM_SCHEMA},
          "required": ["pairs"]}, 120),
      _compare_experiments),
+    (ToolSpec(
+        "read_experiment", "Read lines from a file inside experiments/ (read-only)",
+        {"type": "object",
+         "properties": {"path": {"type": "string"}, "start": INT_SCHEMA,
+                        "count": INT_SCHEMA},
+         "required": ["path", "start", "count"]}, 60),
+     _read_experiment),
     (ToolSpec(
         "save_experience", "Persist one structured experience to the SQLite memory",
         {"type": "object",
