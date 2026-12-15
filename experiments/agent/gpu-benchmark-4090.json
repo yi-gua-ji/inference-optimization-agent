@@ -1,0 +1,21 @@
+{
+  "task": "Run one containerized Qwen3-8B benchmark through the tool registry",
+  "acceptance": {"max_iterations": 1, "min_improvement_pct": 0.0, "max_regression_pct": 1.0},
+  "prelude": [
+    {"state": "Plan", "rationale": "Exercise run_benchmark end to end; this task records no candidate optimization"},
+    {"state": "Inspect", "rationale": "Container image, model weights and site-packages were validated in earlier Phase B container runs"},
+    {"state": "Baseline", "rationale": "The recorded 4090 baselines under runs/ are the reference band"}
+  ],
+  "attempts": [
+    [
+      {"state": "Hypothesis", "rationale": "The containerized benchmark reproduces the recorded throughput band"},
+      {"state": "Test", "rationale": "No code change; the scheduler suite does not gate a benchmark exercise"},
+      {"state": "Correctness", "rationale": "Verified separately in correctness-registry-01"},
+      {"state": "Benchmark", "tool": "run_benchmark", "inputs": {
+        "config": "smoke-4090.json",
+        "model_dir": "models/Qwen3-8B",
+        "site_packages": ".venv/lib/python3.10/site-packages",
+        "timeout": 900}}
+    ]
+  ]
+}

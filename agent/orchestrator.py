@@ -26,6 +26,12 @@ from agent.state_machine import STATES, TaskStateMachine
 from agent.tool_registry import default_registry
 from agent.trace import TaskTrace
 
+# Evidence produced for one candidate change only lives for a single attempt;
+# global evidence (environment, baseline, profiling) survives every iteration.
+ATTEMPT_STATES = ("Hypothesis", "Modify", "Test", "Correctness", "Benchmark",
+                  "Evaluate")
+GLOBAL_STATES = ("Task", "Plan", "Inspect", "Baseline", "Profile")
+
 
 class Orchestrator:
     """Executes a plan: prelude steps, then attempts, until a final verdict."""
@@ -37,6 +43,8 @@ class Orchestrator:
         self.machine = TaskStateMachine(max_iterations=max_iterations)
         self.trace = None
         self.evidence = {}
+        self.evidence_attempts = {}
+        self.attempt_index = 0
         self.decisions = []
 
     def bind(self, trace):
@@ -63,6 +71,16 @@ class Orchestrator:
                                             task_dir=self.task_dir, trace=self.trace,
                                             state=state)
             self.evidence.setdefault(state, {})[tool] = result
+            self.evidence_attempts[(state, tool)] = self.attempt_index
+
+    def _begin_iteration(self, number):
+        """Discard all candidate evidence from previous attempts."""
+        self.attempt_index = number
+        for state in ATTEMPT_STATES:
+            self.evidence.pop(state, None)
+        self._decision("Evaluate", "begin_iteration",
+                       f"Starting attempt {number + 1}: candidate evidence from "
+                       f"attempt {number} is discarded and not reused")
 
     def _evaluate(self):
         if self.machine.can("Evaluate"):
@@ -99,6 +117,8 @@ class Orchestrator:
             for index, attempt in enumerate(attempts):
                 if index and self.machine.iteration >= self.machine.max_iterations:
                     break
+                if index:
+                    self._begin_iteration(index)
                 for step in attempt:
                     self._step(step)
                 verdict = self._evaluate()
@@ -118,9 +138,13 @@ class Orchestrator:
             self.machine.transition("Report")
         summary = {"status": status, "failure": failure,
                    "iterations": self.machine.iteration,
+                   "attempts_run": self.attempt_index + 1,
                    "decisions": self.decisions,
                    "evidence": {state: sorted(tools)
-                                for state, tools in self.evidence.items()}}
+                                for state, tools in self.evidence.items()},
+                   "evidence_attempts": {f"{state}/{tool}": number
+                                         for (state, tool), number
+                                         in sorted(self.evidence_attempts.items())}}
         self.trace.record("Report", "finished", status=status, failure=failure,
                           iterations=self.machine.iteration)
         path = self.task_dir / "report.json"
@@ -145,7 +169,8 @@ def main():
     acceptance = plan.get("acceptance", {})
     policy = AcceptancePolicy(**{
         key: acceptance[key] for key in
-        ("primary_metric", "min_improvement_pct", "max_regression_pct")
+        ("primary_metric", "min_improvement_pct", "max_regression_pct",
+         "regression_tolerances", "strict")
         if key in acceptance})
     folder = args.output.resolve() / (args.task_id or uuid4().hex)
     folder.mkdir(parents=True)

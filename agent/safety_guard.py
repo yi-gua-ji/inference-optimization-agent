@@ -6,10 +6,13 @@ into an agent prompt (项目书.md requires configurable acceptance thresholds).
 Enforced constraints:
 - Unit test failure blocks entering Correctness/Benchmark (性能验收).
 - A correctness failure blocks benchmarking and always refuses acceptance.
-- A metric regressing beyond max_regression_pct forces a rollback.
+- A metric regressing beyond its tolerance (per-metric regression_tolerances
+  with max_regression_pct as the fallback) forces a rollback.
 - An optimization may only be accepted with a passed correctness check.
+- Strict mode additionally refuses acceptance when unit-test or correctness
+  evidence is missing entirely.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 ACCEPT = "accept"
 ROLLBACK = "rollback"
@@ -26,6 +29,11 @@ class AcceptancePolicy:
     primary_metric: str = "output_throughput"
     min_improvement_pct: float = 0.0
     max_regression_pct: float = 1.0
+    regression_tolerances: dict = field(default_factory=dict)
+    strict: bool = False
+
+    def tolerance_for(self, metric):
+        return self.regression_tolerances.get(metric, self.max_regression_pct)
 
 
 def _tool_result(evidence, state, tool):
@@ -47,6 +55,14 @@ class SafetyGuard:
 
     def check_transition(self, machine, to, evidence):
         """Raise BlockedTransition when a transition violates a constraint."""
+        if self.policy.strict and to in ("Correctness", "Benchmark", "Evaluate"):
+            if _tool_result(evidence, "Test", "run_tests") is None:
+                raise BlockedTransition(
+                    f"Strict acceptance requires recorded unit tests before {to}")
+        if self.policy.strict and to in ("Benchmark", "Evaluate"):
+            if _tool_result(evidence, "Correctness", "run_correctness") is None:
+                raise BlockedTransition(
+                    f"Strict acceptance requires a correctness check before {to}")
         if to in ("Correctness", "Benchmark"):
             tests = _tool_result(evidence, "Test", "run_tests")
             if tests is not None and not _tests_passed(tests):
@@ -75,15 +91,22 @@ class SafetyGuard:
         if comparison is None:
             return {"decision": INCONCLUSIVE,
                     "reason": "no benchmark comparison evidence to evaluate"}
+        if self.policy.strict and (tests is None or correctness is None):
+            return {"decision": ITERATE,
+                    "reason": "strict acceptance requires unit-test and correctness "
+                              "evidence for the current candidate"}
         metrics = comparison.get("metrics", {})
         if self.policy.primary_metric not in metrics:
             raise ValueError(f"comparison report lacks {self.policy.primary_metric}")
-        regressions = sorted(
-            name for name, row in metrics.items()
-            if row["improvement_pct"]["median"] < -self.policy.max_regression_pct)
+        regressions = []
+        for name in sorted(metrics):
+            median = metrics[name]["improvement_pct"]["median"]
+            tolerance = self.policy.tolerance_for(name)
+            if median < -tolerance:
+                regressions.append(f"{name} ({median:+.3f}%, tolerance -{tolerance}%)")
         if regressions:
             return {"decision": ROLLBACK,
-                    "reason": f"metrics regressed beyond tolerance: {regressions}"}
+                    "reason": "metrics regressed beyond tolerance: " + "; ".join(regressions)}
         gain = metrics[self.policy.primary_metric]["improvement_pct"]["median"]
         if gain >= self.policy.min_improvement_pct:
             if correctness is not None and correctness.get("passed"):

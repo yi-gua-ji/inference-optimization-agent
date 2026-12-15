@@ -6,6 +6,8 @@ existing standalone tools instead of duplicating their logic.
 """
 import json
 import os
+import subprocess
+import sys
 import time
 from argparse import Namespace
 from pathlib import Path
@@ -114,6 +116,28 @@ def _run_correctness(inputs, ctx):
                            inputs.get("max_token_mismatches", 0))
 
 
+def _run_correctness_collect(inputs, ctx):
+    """Collect per-request GPU captures via run_correctness_baseline.py."""
+    from agent_runtime import ROOT
+    label = inputs.get("label", "")
+    target = ctx.task_dir / ("collect" + (f"-{label}" if label else ""))
+    command = [sys.executable, str(ROOT / "run_correctness_baseline.py"), str(target)]
+    if inputs.get("pilot"):
+        command.append("--pilot")
+    if inputs.get("serial"):
+        command.append("--serial")
+    completed = subprocess.run(command, capture_output=True, text=True,
+                               timeout=inputs.get("timeout", 1800))
+    if completed.returncode:
+        raise RuntimeError(completed.stderr.strip()[-2000:]
+                           or f"collector exited with code {completed.returncode}")
+    runs = sorted(path.name for path in target.glob("run-*"))
+    if not runs:
+        raise RuntimeError("collector produced no run directories")
+    return {"runs": [f"{target.name}/{name}" for name in runs],
+            "log_tail": completed.stdout[-2000:]}
+
+
 def _run_benchmark(inputs, ctx):
     from agent_runtime import DEFAULT_IMAGE, run_benchmark
     args = Namespace(config=Path(inputs["config"]),
@@ -186,6 +210,14 @@ TOOL_SPECS = (
                         "max_token_mismatches": INT_SCHEMA},
          "required": ["baseline", "candidate", "max_logprob_delta"]}, 120),
      _run_correctness),
+    (ToolSpec(
+        "run_correctness_collect",
+        "Capture per-request GPU outputs for the regression corpus in containers",
+        {"type": "object",
+         "properties": {"label": {"type": "string"}, "pilot": {"type": "boolean"},
+                        "serial": {"type": "boolean"}, "timeout": INT_SCHEMA}},
+        3600, requires_posix=True),
+     _run_correctness_collect),
     (ToolSpec(
         "run_benchmark", "Frozen-workload vLLM benchmark in an isolated container",
         {"type": "object",

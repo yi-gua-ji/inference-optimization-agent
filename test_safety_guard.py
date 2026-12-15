@@ -57,6 +57,32 @@ class SafetyGuardTests(unittest.TestCase):
                     "Benchmark": {"compare_experiments": NO_GAIN}}
         self.assertEqual(guard.evaluate(evidence)["decision"], ITERATE)
 
+    def test_per_metric_tolerances_override_the_fallback(self):
+        policy = AcceptancePolicy(regression_tolerances={"p50_ttft_ms": 2.5})
+        report = comparison(output_throughput=5.0, p50_ttft_ms=-1.5)
+        evidence = {"Test": {"run_tests": PASSING_TESTS},
+                    "Correctness": {"run_correctness": PASSING_CORRECTNESS},
+                    "Benchmark": {"compare_experiments": report}}
+        self.assertEqual(SafetyGuard(policy).evaluate(evidence)["decision"], ACCEPT)
+        verdict = SafetyGuard().evaluate(evidence)
+        self.assertEqual(verdict["decision"], ROLLBACK)
+        self.assertIn("p50_ttft_ms", verdict["reason"])
+
+    def test_strict_mode_refuses_missing_test_evidence(self):
+        machine = TaskStateMachine()
+        for state in ("Plan", "Inspect", "Baseline", "Hypothesis", "Test",
+                      "Correctness"):
+            machine.transition(state)
+        guard = SafetyGuard(AcceptancePolicy(strict=True))
+        with self.assertRaises(ValueError):
+            guard.check_transition(machine, "Benchmark", {})
+
+    def test_strict_mode_refuses_acceptance_without_correctness(self):
+        guard = SafetyGuard(AcceptancePolicy(strict=True))
+        evidence = {"Test": {"run_tests": PASSING_TESTS},
+                    "Benchmark": {"compare_experiments": GOOD}}
+        self.assertEqual(guard.evaluate(evidence)["decision"], ITERATE)
+
     def test_missing_comparison_is_inconclusive(self):
         self.assertEqual(self.guard.evaluate({})["decision"], INCONCLUSIVE)
         evidence = {"Test": {"run_tests": PASSING_TESTS}}

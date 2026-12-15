@@ -1,0 +1,21 @@
+{
+  "task": "Verify timeout handling and container cleanup through the registry",
+  "acceptance": {"max_iterations": 1, "min_improvement_pct": 0.0, "max_regression_pct": 1.0},
+  "prelude": [
+    {"state": "Plan", "rationale": "Intentionally exceed a one-second budget to exercise the timed_out path"},
+    {"state": "Inspect", "rationale": "The container image and mounts were validated in earlier Phase B runs"},
+    {"state": "Baseline", "rationale": "Not applicable; this task tests failure handling only"}
+  ],
+  "attempts": [
+    [
+      {"state": "Hypothesis", "rationale": "A one-second budget must time out cleanly and leave no leftover container"},
+      {"state": "Test", "rationale": "No code change; unit tests do not gate an intentional timeout"},
+      {"state": "Correctness", "rationale": "Not applicable to an intentional timeout"},
+      {"state": "Benchmark", "tool": "run_benchmark", "inputs": {
+        "config": "smoke-4090.json",
+        "model_dir": "models/Qwen3-8B",
+        "site_packages": ".venv/lib/python3.10/site-packages",
+        "timeout": 1}}
+    ]
+  ]
+}

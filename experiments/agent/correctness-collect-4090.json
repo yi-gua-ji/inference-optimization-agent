@@ -1,0 +1,23 @@
+{
+  "task": "Capture the correctness corpus twice in containers and compare the captures",
+  "acceptance": {"max_iterations": 1, "min_improvement_pct": 0.0, "max_regression_pct": 1.0},
+  "prelude": [
+    {"state": "Plan", "rationale": "Exercise run_correctness_collect and run_correctness against the real engine"},
+    {"state": "Inspect", "rationale": "The serial capture is the established strict reference: 0 token mismatches and 0 logprob delta"},
+    {"state": "Baseline", "rationale": "experiments/correctness/RESULTS.md records the serial baseline"}
+  ],
+  "attempts": [
+    [
+      {"state": "Hypothesis", "rationale": "Two identical serial pilot captures of the same engine must match exactly"},
+      {"state": "Test", "rationale": "No code change; unit tests do not gate this capture exercise"},
+      {"state": "Correctness", "tool": "run_correctness_collect", "inputs": {
+        "label": "a", "pilot": true, "serial": true, "timeout": 900}},
+      {"state": "Correctness", "tool": "run_correctness_collect", "inputs": {
+        "label": "b", "pilot": true, "serial": true, "timeout": 900}},
+      {"state": "Correctness", "tool": "run_correctness", "inputs": {
+        "baseline": "agent-runs/correctness-registry-01/collect-a/run-1",
+        "candidate": "agent-runs/correctness-registry-01/collect-b/run-1",
+        "max_logprob_delta": 0.0, "max_token_mismatches": 0}}
+    ]
+  ]
+}

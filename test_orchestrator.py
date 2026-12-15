@@ -103,6 +103,33 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual(report["status"], "inconclusive")
         self.assertEqual(report["iterations"], 2)
 
+    def test_second_attempt_does_not_reuse_candidate_evidence(self):
+        report = self.orchestrator.run({
+            "task": "isolation check",
+            "acceptance": {"max_iterations": 3, "min_improvement_pct": 0.0,
+                           "max_regression_pct": 1.0},
+            "prelude": [{"state": "Plan"}, {"state": "Inspect"},
+                        {"state": "Baseline"}],
+            "attempts": [
+                [{"state": "Hypothesis"},
+                 {"state": "Test", "tool": "run_tests", "inputs": {}},
+                 {"state": "Correctness", "tool": "run_correctness", "inputs": {}},
+                 {"state": "Benchmark", "tool": "compare_experiments",
+                  "inputs": {"gain": -0.1}}],
+                [{"state": "Hypothesis"},
+                 {"state": "Test", "rationale": "stub: no fresh verification here"},
+                 {"state": "Benchmark", "tool": "compare_experiments",
+                  "inputs": {"gain": 5.0}}],
+            ],
+        })
+        self.assertEqual(report["status"], "inconclusive")
+        self.assertEqual(report["attempts_run"], 2)
+        self.assertEqual(report["evidence_attempts"]["Test/run_tests"], 0)
+        self.assertEqual(report["evidence_attempts"]["Benchmark/compare_experiments"], 1)
+        self.assertNotIn("Correctness", report["evidence"])
+        decisions = [event["decision"] for event in report["decisions"]]
+        self.assertIn("begin_iteration", decisions)
+
     def test_failed_tests_block_the_benchmark_step(self):
         registry = ToolRegistry()
         register_stubs(registry, failing_tests=True)
