@@ -1,24 +1,31 @@
 """Microbenchmark runner (C3-02/03): measure Scheduler.schedule() with a
 fresh, equivalent scheduler state per timed sample.
 
-Measurement guarantees (Commit 3.5 / 4.2):
+Measurement guarantees (Commit 4.2):
 - raw per-sample latencies are persisted (samples.jsonl), never only summaries;
-- the expected logical state is frozen from a dedicated reference build
-  BEFORE timing, so a batch that consistently schedules wrongly cannot pass
-  against its own first sample;
-- set identity AND scheduling order are recorded separately; samples whose
-  digest differs are marked invalid and excluded from statistics;
-- the previous sample's output/scheduler are explicitly released outside the
-  timed region (refcount destructors must not pollute the next measurement);
-- median/MAD use statistics.median (unbiased for even counts); p95/p99 use
-  true nearest-rank (ceil(f*N)-1);
+- correctness: every sample is validated against the independent Golden
+  State (--golden, mandatory for official runs) or, for exploratory runs,
+  a dedicated reference build; set identity AND scheduling order are
+  recorded separately; digest-mismatched samples are marked invalid and
+  excluded from statistics;
+- the previous sample's output/scheduler are explicitly released outside
+  the timed region (refcount destructors must not pollute the next one);
+- --gc-policy: default keeps Python runtime behaviour; off_timed disables
+  auto-GC inside the timed region and restores it in a finally block - the
+  official local-performance acceptance mode;
+- the run's config fingerprint (workloads, warmup/samples, gc policy,
+  golden manifest, runner source) is written into the summary so campaign
+  drivers can verify batch identity before reusing anything;
 - batch output directories are created once and never appended to.
 
-Usage (server, vLLM worktree active):
+Usage:
     taskset -c 8 python -m microbench.benchmark_scheduler --worktree <vllm> \
-        --scenarios S1 S4 --samples 500 --warmup 50 --output <dir>
+        --golden <dir> --gc-policy off_timed --samples 500 --warmup 50 \
+        --output <dir>
 """
 import argparse
+import gc
+import hashlib
 import json
 import math
 import statistics
@@ -31,7 +38,7 @@ from microbench.scheduler_fixture import build_state, summarize_state
 
 def frozen_reference(worktree, workload):
     """A dedicated reference build freezes the expected logical state before
-    any timed measurement."""
+    any timed measurement (exploratory mode only)."""
     scheduler = build_state(worktree, workload)
     output = scheduler.schedule()
     state, digest = summarize_state(scheduler, output)
@@ -39,7 +46,8 @@ def frozen_reference(worktree, workload):
     return state, digest
 
 
-def measure(worktree, workload, warmup, samples, reference_digest):
+def measure(worktree, workload, warmup, samples, reference_digest,
+            gc_policy="default"):
     """Timed samples; construction and validation outside the clock."""
     for _ in range(warmup):
         scheduler = build_state(worktree, workload)
@@ -48,9 +56,16 @@ def measure(worktree, workload, warmup, samples, reference_digest):
     records = []
     for sample_id in range(samples):
         scheduler = build_state(worktree, workload)
-        start = time.perf_counter_ns()
-        output = scheduler.schedule()
-        elapsed = time.perf_counter_ns() - start
+        gc_was_enabled = gc.isenabled()
+        if gc_policy == "off_timed":
+            gc.disable()
+        try:
+            start = time.perf_counter_ns()
+            output = scheduler.schedule()
+            elapsed = time.perf_counter_ns() - start
+        finally:
+            if gc_was_enabled:
+                gc.enable()
         state, digest = summarize_state(scheduler, output)
         del output, scheduler
         valid = digest == reference_digest
@@ -89,6 +104,19 @@ def compute_statistics(records):
             if scheduled_tokens else None}
 
 
+def config_fingerprint(samples, warmup, scenarios, gc_policy,
+                       golden_manifest_sha256):
+    payload = {"scenarios": scenarios, "samples": samples,
+               "warmup": warmup, "gc_policy": gc_policy,
+               "golden_manifest_sha256": golden_manifest_sha256,
+               "workload_table_sha256": workload_table.fingerprint(),
+               "runner_sha256": hashlib.sha256(
+                   Path(__file__).read_bytes()).hexdigest()}
+    return {"config_sha256": hashlib.sha256(
+        json.dumps(payload, sort_keys=True).encode()).hexdigest(),
+        "config": payload}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worktree", required=True)
@@ -96,10 +124,25 @@ def main():
         workload_table.SCENARIOS))
     parser.add_argument("--samples", type=int, default=50)
     parser.add_argument("--warmup", type=int, default=10)
+    parser.add_argument("--gc-policy", choices=["default", "off_timed"],
+                        default="default")
+    parser.add_argument("--golden", default=None,
+                        help="frozen golden dir; official runs MUST pass it")
     parser.add_argument("--batch-id", default="batch-001")
     parser.add_argument("--output", required=True,
                         help="Output directory for samples.jsonl/summary.json")
     args = parser.parse_args()
+    golden_sha = None
+    scenarios_digests = None
+    if args.golden:
+        manifest_path = Path(args.golden) / "manifest.json"
+        golden_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        scenarios_digests = {name: record["output_sha256"] for name, record
+                             in manifest["scenarios"].items()}
+    fingerprint = config_fingerprint(args.samples, args.warmup,
+                                     args.scenarios, args.gc_policy,
+                                     golden_sha)
     out_dir = Path(args.output)
     if out_dir.exists() and any(out_dir.iterdir()):
         raise SystemExit(f"refusing to touch existing batch dir: {out_dir}")
@@ -109,9 +152,12 @@ def main():
     records_out = []
     for name in args.scenarios:
         workload = workload_table.load([name])[name]
-        _, reference_digest = frozen_reference(args.worktree, workload)
+        if scenarios_digests is not None:
+            reference_digest = scenarios_digests[name]
+        else:
+            _, reference_digest = frozen_reference(args.worktree, workload)
         records = measure(args.worktree, workload, args.warmup,
-                          args.samples, reference_digest)
+                          args.samples, reference_digest, args.gc_policy)
         stats = compute_statistics(records)
         correctness[name] = {"reference_sha256": reference_digest,
                              "invalid_sample_ids": stats["invalid_sample_ids"]}
@@ -124,7 +170,7 @@ def main():
         "".join(json.dumps(record) + "\n" for record in records_out),
         encoding="utf-8")
     (out_dir / f"summary-{args.batch_id}.json").write_text(json.dumps(
-        {"batch_id": args.batch_id,
+        {"batch_id": args.batch_id, **fingerprint,
          "workload_table_sha256": workload_table.fingerprint(),
          "results": summary, "correctness": correctness}, indent=2) + "\n",
         encoding="utf-8")

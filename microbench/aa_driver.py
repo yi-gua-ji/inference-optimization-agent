@@ -1,19 +1,32 @@
-"""Resume-capable paired A/A calibration driver (Commit 4.2).
+"""Resume-capable, identity-checked paired A/A calibration driver
+(Commit 4.2). Campaign layout isolates every experiment configuration:
 
-Runs benchmark_scheduler processes in pairs (A, A-prime of the same frozen
-version). Progress is persisted to <base>/state.json after EVERY step, so an
-interrupted run resumes where it stopped - completed batches are skipped,
-never re-executed. Per-pair deltas are computed as soon as both processes of
-a pair are done.
+    <base>/campaigns/<campaign_id>/
+        campaign.json     frozen config fingerprint (identity)
+        state.json        atomic progress (tmp + os.replace)
+        batches/batch-<pairNN>-<a|ap>/
+        pairs/pairNN-delta.json
 
-    nohup python -m microbench.aa_driver --worktree /tmp/micro-src \
-        --pairs 10 --samples 500 --warmup 50 --cpu 8 \
-        --base experiments/microbenchmark/aa-calibration > aa.log 2>&1 &
+A completed batch may only be SKIPPED when its summary exists, its
+config_sha256 matches the campaign fingerprint, and its correctness record
+shows zero invalid samples - otherwise it is re-executed (the identity check
+prevents reuse of batches from a different configuration, which is how the
+unpinned-CPU pair01 was accidentally pulled into a later run).
+
+    nohup python -m microbench.aa_driver --campaign c3-aa-offtimed-v1 \
+        --base experiments/microbenchmark --worktree /tmp/micro-src \
+        --golden experiments/microbenchmark/golden --gc-policy off_timed \
+        --cpu 8 --pairs 10 --samples 500 --warmup 50 > aa.log 2>&1 &
 """
 import argparse
+import hashlib
 import json
+import os
 import subprocess
+import time
 from pathlib import Path
+
+from microbench import workloads as workload_table
 
 ENV = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
        "OPENBLAS_NUM_THREADS": "1", "PYTHONHASHSEED": "42",
@@ -21,108 +34,168 @@ ENV = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
        "HF_HUB_CACHE": "cache/test-fixtures"}
 
 
-def load_state(base):
-    state_path = Path(base) / "state.json"
+def atomic_write_json(path, payload):
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def load_state(state_path):
     if state_path.is_file():
         return json.loads(state_path.read_text(encoding="utf-8"))
-    return {"completed_batches": [], "pairs": {}}
+    return {"completed_batches": [], "failed_batches": [],
+            "computed_deltas": [], "pairs": {}}
 
 
-def save_state(base, state):
-    Path(base).mkdir(parents=True, exist_ok=True)
-    (Path(base) / "state.json").write_text(
-        json.dumps(state, indent=2) + "\n", encoding="utf-8")
+def batch_is_complete(batch_dir, batch_id, expected_sha):
+    """Identity-checked completion: summary + fingerprint + zero invalids."""
+    summary_path = batch_dir / f"summary-{batch_id}.json"
+    if not summary_path.is_file():
+        return False
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if summary.get("config_sha256") != expected_sha:
+        return False
+    return all(not record["invalid_sample_ids"]
+               for record in summary.get("correctness", {}).values())
 
 
-def run_batch(args, base, batch_id):
-    out_dir = Path(base) / f"batch-{batch_id}"
+def run_batch(campaign_dir, args, batch_id, expected_sha):
+    batch_dir = campaign_dir / "batches" / f"batch-{batch_id}"
+    if batch_is_complete(batch_dir, batch_id, expected_sha):
+        print(f"[aa] {batch_id} already completed (identity verified)",
+              flush=True)
+        return True
     command = ["python", "-m", "microbench.benchmark_scheduler",
-               "--worktree", args.worktree,
+               "--worktree", args.worktree, "--golden", args.golden,
+               "--gc-policy", args.gc_policy,
                "--scenarios", *args.scenarios.split(","),
                "--samples", str(args.samples),
                "--warmup", str(args.warmup),
-               "--batch-id", batch_id, "--output", str(out_dir)]
+               "--batch-id", batch_id, "--output", str(batch_dir)]
     if args.cpu is not None:
         command = ["taskset", "-c", str(args.cpu), *command]
     print(f"[aa] running {batch_id} (samples={args.samples})", flush=True)
-    completed = subprocess.run(command, env={**__import__("os").environ,
-                                             **ENV},
-                               capture_output=True, text=True, timeout=7200)
+    completed = subprocess.run(command, env={**os.environ, **ENV},
+                               capture_output=True, text=True, timeout=14400)
     if completed.returncode != 0:
         print(f"[aa] {batch_id} FAILED:\n{completed.stderr[-800:]}",
               flush=True)
+        return False
+    if not batch_is_complete(batch_dir, batch_id, expected_sha):
+        print(f"[aa] {batch_id} finished but failed the identity/integrity "
+              "check", flush=True)
         return False
     print(f"[aa] {batch_id} done", flush=True)
     return True
 
 
-def pair_delta(base, pair_id):
+def pair_delta(campaign_dir, args, pair_id, expected_sha):
     pair = f"pair{pair_id:02d}"
-    summary = {}
+    summaries = {}
     for variant in ("a", "ap"):
-        path = Path(base) / f"batch-{pair}-{variant}" / \
-            f"summary-{pair}-{variant}.json"
-        summary[variant] = json.loads(path.read_text(encoding="utf-8"))
+        batch_id = f"{pair}-{variant}"
+        path = (campaign_dir / "batches" / f"batch-{batch_id}" /
+                f"summary-{batch_id}.json")
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        if summary.get("config_sha256") != expected_sha:
+            raise SystemExit(f"{batch_id}: config fingerprint mismatch - "
+                             "refusing to mix experiment identities")
+        summaries[variant] = summary
     deltas = {}
-    for scenario in summary["a"]["results"]:
-        a = summary["a"]["results"][scenario]["stats"]["median_ns"]
-        ap = summary["ap"]["results"][scenario]["stats"]["median_ns"]
+    for scenario in summaries["a"]["results"]:
+        a = summaries["a"]["results"][scenario]["stats"]["median_ns"]
+        ap = summaries["ap"]["results"][scenario]["stats"]["median_ns"]
         deltas[scenario] = {
             "median_a_ns": a, "median_ap_ns": ap,
             "latency_change_pct": round((ap - a) / a * 100, 3),
             "improvement_pct": round((a - ap) / a * 100, 3), "better": "lower"}
-    payload = {"pair": pair, "per_scenario": deltas,
-               "note": "A/A of the same frozen version: deltas measure noise"}
-    (Path(base) / f"{pair}-delta.json").write_text(
-        json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    payload = {"pair": pair, "gc_policy": args.gc_policy,
+               "note": "A/A of the same frozen version: deltas measure noise",
+               "per_scenario": deltas}
+    atomic_write_json(campaign_dir / "pairs" / f"{pair}-delta.json", payload)
     return payload
-
-
-def batch_already_done(base, batch_id):
-    """A batch with a persisted summary counts as completed even when the
-    state file was lost - this is what makes interrupted runs resumable."""
-    return (Path(base) / f"batch-{batch_id}" /
-            f"summary-{batch_id}.json").is_file()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--worktree", required=True)
+    parser.add_argument("--campaign", required=True)
     parser.add_argument("--base", required=True)
+    parser.add_argument("--worktree", required=True)
+    parser.add_argument("--golden", required=True)
+    parser.add_argument("--gc-policy", choices=["default", "off_timed"],
+                        default="off_timed")
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--samples", type=int, default=500)
     parser.add_argument("--warmup", type=int, default=50)
     parser.add_argument("--scenarios", default="S1,S2,S3,S4,S5,S6")
-    parser.add_argument("--cpu", type=int, default=None,
-                        help="pin the process to one logical CPU")
+    parser.add_argument("--cpu", type=int, default=None)
     args = parser.parse_args()
-    state = load_state(args.base)
+    campaign_dir = Path(args.base) / "campaigns" / args.campaign
+    (campaign_dir / "batches").mkdir(parents=True, exist_ok=True)
+    (campaign_dir / "pairs").mkdir(exist_ok=True)
+    golden_manifest_sha = hashlib.sha256(
+        (Path(args.golden) / "manifest.json").read_bytes()).hexdigest()
+    fingerprint = hashlib.sha256(json.dumps({
+        "campaign_id": args.campaign, "cpu_affinity": [args.cpu],
+        "gc_policy": args.gc_policy, "warmup": args.warmup,
+        "samples": args.samples, "pairs": args.pairs,
+        "scenarios": args.scenarios.split(","),
+        "golden_manifest_sha256": golden_manifest_sha,
+        "workload_table_sha256": workload_table.fingerprint(),
+        "runner_sha256": hashlib.sha256(
+            Path(__file__).with_name("benchmark_scheduler.py")
+            .read_bytes()).hexdigest()}, sort_keys=True).encode()).hexdigest()
+    campaign_json = campaign_dir / "campaign.json"
+    if campaign_json.is_file():
+        existing = json.loads(campaign_json.read_text(encoding="utf-8"))
+        if existing["config_sha256"] != fingerprint:
+            raise SystemExit(
+                f"campaign {args.campaign} exists with a DIFFERENT "
+                "configuration - use a new campaign id (identity check)")
+    else:
+        atomic_write_json(campaign_json, {
+            "campaign_id": args.campaign, "config_sha256": fingerprint,
+            "config": {"cpu_affinity": [args.cpu], "gc_policy": args.gc_policy,
+                       "warmup": args.warmup, "samples": args.samples,
+                       "pairs": args.pairs,
+                       "scenarios": args.scenarios.split(","),
+                       "golden_manifest_sha256": golden_manifest_sha},
+            "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                         time.gmtime())})
+    state_path = campaign_dir / "state.json"
+    state = load_state(state_path)
     for pair_id in range(1, args.pairs + 1):
         pair = f"pair{pair_id:02d}"
         for variant in ("a", "ap"):
             batch_id = f"{pair}-{variant}"
-            if batch_id in state["completed_batches"] or \
-                    batch_already_done(args.base, batch_id):
+            if batch_id in state["completed_batches"] and batch_is_complete(
+                    campaign_dir / "batches" / f"batch-{batch_id}",
+                    batch_id, fingerprint):
                 print(f"[aa] {batch_id} already completed, skipping",
                       flush=True)
                 continue
-            ok = run_batch(args, args.base, batch_id)
+            ok = run_batch(campaign_dir, args, batch_id, fingerprint)
             if not ok:
-                state.setdefault("failed_batches", []).append(batch_id)
-                save_state(args.base, state)
-                print(f"[aa] stopping; rerun the same command to resume",
+                if batch_id not in state["failed_batches"]:
+                    state["failed_batches"].append(batch_id)
+                    atomic_write_json(state_path, state)
+                print("[aa] stopping; rerun the same command to resume",
                       flush=True)
                 return
-            state["completed_batches"].append(batch_id)
-            save_state(args.base, state)
-        if f"{pair}-delta" not in state.get("computed_deltas", []):
-            payload = pair_delta(args.base, pair_id)
-            state.setdefault("computed_deltas", []).append(f"{pair}-delta")
+            if batch_id not in state["completed_batches"]:
+                state["completed_batches"].append(batch_id)
+                atomic_write_json(state_path, state)
+        delta_id = f"{pair}-delta"
+        if delta_id in state["computed_deltas"]:
+            payload = state["pairs"][pair]
+        else:
+            payload = pair_delta(campaign_dir, args, pair_id, fingerprint)
             state["pairs"][pair] = payload
-            save_state(args.base, state)
+            state["computed_deltas"].append(delta_id)
+            atomic_write_json(state_path, state)
         deltas = [v["latency_change_pct"]
                   for v in payload["per_scenario"].values()]
-        print(f"[aa] {pair} deltas: {min(deltas):+.2f}% .. "
+        print(f"[aa] {pair} latency change: {min(deltas):+.2f}% .. "
               f"{max(deltas):+.2f}%", flush=True)
     print("[aa] all pairs complete", flush=True)
 
