@@ -5,16 +5,39 @@ timed region of benchmark_scheduler.py."""
 import hashlib
 import json
 import sys
+from pathlib import Path
 
 
 def _ensure_worktree(worktree):
+    """Import the pinned source FIRST while reusing the installed wheel's
+    native extensions and generated _version.py (scheduler_tests pattern)."""
+    import importlib.util
+    wheel_spec = importlib.util.find_spec("vllm")
+    wheel_dir = (Path(wheel_spec.origin).parent
+                 if wheel_spec and wheel_spec.origin else None)
+    if wheel_dir and "vllm._version" not in sys.modules \
+            and (wheel_dir / "_version.py").is_file():
+        spec = importlib.util.spec_from_file_location("vllm._version",
+                                                      wheel_dir / "_version.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        sys.modules["vllm._version"] = module
     if str(worktree) not in sys.path:
         sys.path.insert(0, str(worktree))
+    import vllm
+    if wheel_dir and str(wheel_dir) not in vllm.__path__:
+        vllm.__path__.append(str(wheel_dir))
+    from vllm.v1.core.sched import scheduler as sched_module
+    if not Path(sched_module.__file__).resolve().is_relative_to(
+            Path(worktree).resolve()):
+        raise RuntimeError("scheduler was imported from the installed wheel, "
+                           "not the pinned source")
+    return worktree
 
 
 def build_state(worktree, workload):
     """A fresh Scheduler pre-loaded with the scenario's queued requests."""
-    _ensure_worktree(str(worktree))
+    _ensure_worktree(Path(worktree).resolve())
     from tests.v1.core.utils import create_requests, create_scheduler
     scheduler = create_scheduler(
         max_num_seqs=workload["max_num_seqs"],
