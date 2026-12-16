@@ -2,7 +2,8 @@
   "model": "deepseek-flash",
   "base_url": "https://api.deepseek.com/v1",
   "temperature": 0.2,
-  "max_output_tokens": 1024,
+  "max_output_tokens": 4096,
   "timeout_seconds": 90,
-  "retry_limit": 4
+  "retry_limit": 4,
+  "json_mode": true
 }

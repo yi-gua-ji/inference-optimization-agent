@@ -209,4 +209,8 @@ python -m agent.controller --task "@experiments/agent/b6-02-task.txt" --task-id 
   --budget "experiments/agent/b6-02-budget.json" --memory-config "experiments/agent/b6-02-memory.json"
 ```
 
-结论与记录见 [Agent 验证](experiments/agent/RESULTS.md),轨迹归档 `records-2026-12-15-b6-02.zip`。下一步:B6-03(LLM 自主调用 GPU 复现基线)与 B6-04(根据不一致数据调整决策)。
+结论与记录见 [Agent 验证](experiments/agent/RESULTS.md),轨迹归档 `records-2026-12-15-b6-02.zip`。
+
+### B6-03/B6-04:自主 GPU 实验
+
+B6-03(DeepSeek Pro,程序化验收 100/100):Agent 仅凭自然语言任务自主选择配置、经 SSH worker 执行真实 GPU 基准(99.58 tok/s)、引用历史区间判定偏差 +0.30% 在容差内、并将 p50 TTFT 排除出验收依据;打分器 `experiments/agent/score_b6_03.py` 用真实产物核对每项得分,虚构数据一票否决。B6-04(A 输入不匹配/B 并发不匹配/C 候选 run 不存在):三种异常下 Agent 均拒绝编造、如实报告证据不足并给出可操作的后续建议;D/E 由故障注入单测覆盖。中间两次诚实失败(模型拒绝在没有测量数字时编造)推动了 `run_benchmark` 返回 median 指标的修复。归档 `records-2026-12-16-b6-03-04.zip`。

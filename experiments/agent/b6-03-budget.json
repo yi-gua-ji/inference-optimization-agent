@@ -1,0 +1,7 @@
+{
+  "max_llm_calls": 25,
+  "max_tool_calls": 20,
+  "max_benchmarks": 1,
+  "max_input_tokens": 150000,
+  "max_seconds": 2400
+}

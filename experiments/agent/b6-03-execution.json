@@ -1,0 +1,6 @@
+{
+  "backend": "ssh",
+  "host": "chunge",
+  "root": "~/experiments/inference-optimization-agent",
+  "timeout_seconds": 1500
+}

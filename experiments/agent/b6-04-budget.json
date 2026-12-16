@@ -1,0 +1,5 @@
+{
+  "max_llm_calls": 16,
+  "max_tool_calls": 10,
+  "max_seconds": 900
+}

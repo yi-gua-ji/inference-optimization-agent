@@ -87,18 +87,35 @@ class OpenAICompatibleClientTests(unittest.TestCase):
             client.generate([{"role": "user", "content": "x"}])
         self.assertEqual(len(self.sleeps), CONFIG.retry_limit)
 
-    def test_empty_content_raises(self):
-        urlopen = mock.Mock(return_value=api_response("  "))
+    def test_empty_content_is_retried_then_raises(self):
+        urlopen = mock.Mock(side_effect=[api_response("  "), api_response("  "),
+                                         api_response("  ")])
         client = self.client(urlopen)
         with self.assertRaises(LLMEmptyResponse):
             client.generate([{"role": "user", "content": "x"}])
+        self.assertEqual(len(self.sleeps), CONFIG.retry_limit)
 
-    def test_response_schema_requests_json_object(self):
+    def test_empty_content_is_recovered_by_retry(self):
+        urlopen = mock.Mock(side_effect=[api_response("  "), api_response("ok")])
+        client = self.client(urlopen)
+        self.assertEqual(client.generate([{"role": "user", "content": "x"}]).text, "ok")
+
+    def test_response_schema_requests_json_object_only_in_json_mode(self):
         urlopen = mock.Mock(return_value=api_response("{}"))
         client = self.client(urlopen)
         client.generate([{"role": "user", "content": "x"}],
                         response_schema={"type": "object"})
         sent = json.loads(urlopen.call_args[0][0].data.decode("utf-8"))
+        self.assertNotIn("response_format", sent)
+
+    def test_json_mode_config_sends_response_format(self):
+        config = LLMConfig.from_dict({"model": "m", "json_mode": True})
+        with mock.patch.dict("os.environ", {"LLM_API_KEY": "k"}):
+            client = OpenAICompatibleClient(
+                config, urlopen=mock.Mock(return_value=api_response("{}")))
+        client.generate([{"role": "user", "content": "x"}],
+                        response_schema={"type": "object"})
+        sent = json.loads(client.urlopen.call_args[0][0].data.decode("utf-8"))
         self.assertEqual(sent["response_format"], {"type": "json_object"})
 
 

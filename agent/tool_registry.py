@@ -147,7 +147,17 @@ def _run_benchmark(inputs, ctx):
                      gpu=inputs.get("gpu", 0),
                      timeout=inputs.get("timeout", 900))
     status, result, failure = run_benchmark(args, ctx.task_dir, ctx.trace)
-    return {"status": status, "result": result, "failure": failure}
+    payload = {"status": status, "result": result, "failure": failure}
+    # Return the measured medians with the run so the caller sees the real
+    # numbers instead of only an artifact path.
+    if status == "succeeded" and result:
+        candidate = ctx.task_dir / result
+        median_path = (candidate if candidate.suffix == ".json"
+                       else candidate / "median.json")
+        if median_path.is_file():
+            payload["median_metrics"] = json.loads(
+                median_path.read_text(encoding="utf-8"))
+    return payload
 
 
 def _run_profiler(inputs, ctx):

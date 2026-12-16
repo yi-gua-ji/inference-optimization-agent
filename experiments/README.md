@@ -22,6 +22,8 @@
 | 注册中心超时与清理（服务器） | [工具产物](../agent-runs/gpu-timeout-registry-01/run_benchmark.json) | timed_out 路径验证，无残留容器 |
 | 经验库导入与检索评测（双端） | [评测结果](agent/memory-eval.json) · [查询集](agent/memory-queries.json) | 12 条种子经验导入；Hit@1/Hit@3/MRR 均 1.0，负例全对 |
 | B6-02 首次真实 LLM 分析（DeepSeek） | [任务报告](../agent-runs/b6-02-analysis-05/report.json) · [轨迹](../agent-runs/b6-02-analysis-05/trace.jsonl) | 16 次决策自主完成分析，引用证据核实一致；失败尝试一并归档 |
+| B6-03 自主 GPU 基线复现（Pro） | [任务报告](../agent-runs/b6-03-baseline-pro-04/report.json) · [打分脚本](agent/score_b6_03.py) | 程序化验收 100/100，真实 GPU 基准 99.58 tok/s，偏差 +0.30% 在容差内 |
+| B6-04 异常反馈纠错（Flash，A/B/C） | [A 报告](../agent-runs/b6-04a-input-mismatch/report.json) · [B 报告](../agent-runs/b6-04b-concurrency-mismatch/report.json) · [C 报告](../agent-runs/b6-04c-missing-run/report.json) | 三种异常均正确拒绝编造、如实报告证据不足 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 

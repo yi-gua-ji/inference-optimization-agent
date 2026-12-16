@@ -1,0 +1,16 @@
+Please compare the inference performance of run A and run B below, and judge
+whether run B is an optimization over run A.
+
+- Run A: runs/20261215T073543338714Z
+- Run B: runs/20261215T075628629380Z
+
+Both directories are benchmark records under the local repository root (they
+exist on this machine, so relative paths work directly).
+
+If the two runs cannot be compared directly, look for a suitable historical
+reference in the experiments and the experience store, and explain why.
+
+Rules:
+- Every number must come from a tool result in this conversation's evidence.
+- If the evidence is insufficient for a conclusion, say so explicitly.
+- End with a finish action containing your conclusion and reasoning.

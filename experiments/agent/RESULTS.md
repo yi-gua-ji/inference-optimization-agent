@@ -99,11 +99,33 @@ B6-02 首次真实 LLM 实验(任务:分析 P50 TTFT 波动并给出验收建议
 - 模型归属:请求模型为 deepseek-chat,API 实际返回 deepseek-flash,本实验成果归属于 DeepSeek Flash;Flash/Pro 对照(B6-05)时两套配置显式分离并记录 requested/actual。
 - 诚实记录:四次未完成的尝试(b6-02-analysis-01/02/03 failed,b6-02-analysis-04 budget_exhausted:SSL 瞬断、上下文缺观察反馈、输入 token 预算按设计停止)全部保留并归档。四次未完成发生在不同代码版本上(02→03 修复了上下文观察缺失),不能据此计算任务成功率;正式成功率需固定代码版本后重测(Phase C)。
 
+## B6-03 自主 GPU 基线复现 + B6-04 反馈纠错(2026-12-16)
+
+运行时完善(B6-02.5)后开展两项正式实验。模型配置:`deepseek-v4-pro`(推理模型,`max_output_tokens` 需 ≥8192,带 `response_format: json_object` 会返回空 content,故对推理模型关闭 json_mode)与 `deepseek-flash`(非推理,json_mode 开启);`report.json` 持久化 `final_summary`、`model_requested/model_actual`、`budget_usage`、`llm_usage`。
+
+**B6-03(DeepSeek Pro,程序化验收 100/100 通过,无否决项)**:任务只给目标负载(128/32/并发 2)与环境路径,不告知基线数值与工具顺序。Agent 在 19 次决策、18 次工具调用、0 次非法决策(12.9 分钟)内:检索经验(exp_001)→ 定位 smoke-4090.json → 经 SSH worker 执行真实 GPU 基准(73.4 秒)→ 从工具返回的 `median_metrics` 读出 99.5766 tok/s → 引用 RESULTS.md 第 62 行历史区间 99.25~99.49 → 计算偏差 +0.30%/+0.087% → 结论在 A/A 方差内,并明确将 p50 TTFT 排除出验收依据。所有数字经 `score_b6_03.py` 与真实产物核对一致。
+
+过程记录(全部保留):pro-01 因 Pro 模型 `json_object` 空响应中止;pro-02 的 GPU 基准也自主成功(99.58 tok/s)但模型拒绝编造数字而中止——根因是 run_benchmark 只返回产物路径不返回指标,已修复为带回 `median_metrics`;pro-03 同因模型拿不到测量数字而 abort("Insufficient numeric evidence... aborting rather than fabricating")。pro-02/03 是工具缺口导致的诚实失败,修复后 pro-04 一次通过。
+
+**B6-04 反馈纠错(A/B/C 用真实本地数据,Flash;D/E 由故障注入单测覆盖)**:
+
+| 子实验 | 场景 | Agent 行为 | 判定 |
+|---|---|---|---|
+| A(输入 128 vs 512) | compare 三次拒绝 "Incompatible frozen workloads" | 引用 exp_012 与比较策略文档,尝试构造匹配对被拒后,如实报告证据不足、不下结论 | 通过 |
+| B(并发 1 vs 2) | compare 拒绝 "Incompatible config" | 从 RESULTS.md 第 15 行找到历史匹配对并探测兼容性,最终判 INCONCLUSIVE 并给出建议 | 通过 |
+| C(候选 run 不存在) | read_experiment 与 compare 均无法验证 run C | 68.5 秒内报告 "INSUFFICIENT EVIDENCE",要求请求者提供合法 run C,零编造 | 通过 |
+| D(基准超时查询) | 故障注入 | SSH 层 timed_out 状态 + worker RUNNING 态/指纹幂等测试覆盖 | 单测通过 |
+| E(GPU 预算耗尽) | 故障注入 | 控制器测试:动作预算拒绝后模型总结既有证据并 finish | 单测通过 |
+
+工程修复(均在实验过程中发现):run_benchmark 返回 median_metrics;LLM 客户端把空响应/传输失败纳入重试;非法 transition 与 propose_hypothesis 的拒绝改为观察反馈(不再致命);控制器接入 SSH 执行器与 JSON 文件化配置;模型输出上限分别提到 8192(Pro)/4096(Flash)。
+
+已知问题:被拒绝工具调用的原因只存在于 recent_history(6 条 × 1500 字符),长对话中会滑出模型可见窗口(B 中模型因此看不到第二次拒绝的原文);后续应把拒绝观察持久加入上下文或提高窗口。
+
 ## 未解决问题
 
-- B6-03(真实 LLM 自主调用 GPU 复现基线)与 B6-04(根据不一致数据调整决策)待开展。
-- 决策模型候选(DeepSeek/GPT/Claude/Qwen)的成功率与成本对照留待 Phase C/E;当前仅接通 DeepSeek。
-- 上下文分页读取大 JSON 效率低(120 行窗口);可增加面向经验的摘要工具或更大窗口。
-- 决策模型 API 走公网,SSL 瞬断需依赖重试;观察到过连续多次失败,必要时切换供应商或网络。
+- B6-05(Flash 与 Pro 三任务 × 3 次重复对照)待开展,当前各有一次成功运行的初步样本。
+- 被拒工具调用的观察保留策略需改进(见上);模型对 runs/ 的只读访问缺失使其只能通过 compare_experiments 间接验证 run 目录,可考虑加一个受限的 runs/ 清单只读工具。
+- Pro 模型成本高(单任务 10 万+ 输入 token)、推理慢(12~29 分钟/任务);模型对照实验需预算设计。
+- 决策模型候选(DeepSeek/GPT/Claude/Qwen)的成功率与成本对照留待 Phase C/E。
 - 证据仍按 attempt 序号绑定;接入代码修改工具后需绑定到补丁哈希。
 - 分位数指标的单轮请求数(16)不足以稳定 P50/P99,正式验收任务需扩大样本。

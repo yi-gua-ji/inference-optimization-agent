@@ -168,12 +168,20 @@ class AgentController:
             return compact_result(orch.evidence.get(state, {}).get(name))
         if action == "transition":
             state = decision["state"]
-            orch.guard.check_transition(orch.machine, state, orch.evidence)
-            orch.machine.transition(state)
+            try:
+                orch.guard.check_transition(orch.machine, state, orch.evidence)
+                orch.machine.transition(state)
+            except Exception as exc:
+                # Illegal transitions are observations the model must react
+                # to, not fatal errors.
+                return f"rejected: {type(exc).__name__}: {exc}"
             return f"state is now {state}"
         if action == "propose_hypothesis":
-            if orch.machine.state != "Hypothesis" and orch.machine.can("Hypothesis"):
-                orch.machine.transition("Hypothesis")
+            try:
+                if orch.machine.state != "Hypothesis" and orch.machine.can("Hypothesis"):
+                    orch.machine.transition("Hypothesis")
+            except Exception as exc:
+                return f"rejected: {type(exc).__name__}: {exc}"
             orch._decision(orch.machine.state, "step", decision["hypothesis"])
             return "hypothesis recorded"
         if action == "request_evaluation":
@@ -209,7 +217,13 @@ def compact_result(value, limit=1500):
 
 def main():
     import argparse
+    import sys
     from uuid import uuid4
+
+    # Model output may contain characters the console codec cannot encode.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
     from agent.llm.client import OpenAICompatibleClient
     from agent.llm.config import LLMConfig

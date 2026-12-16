@@ -36,7 +36,7 @@ class OpenAICompatibleClient(LLMClient):
             "temperature": self.config.temperature if temperature is None else temperature,
             "max_tokens": self.config.max_output_tokens if max_tokens is None else max_tokens,
         }
-        if response_schema is not None:
+        if response_schema is not None and self.config.json_mode:
             payload["response_format"] = {"type": "json_object"}
         request = urllib.request.Request(
             self.config.base_url.rstrip("/") + "/chat/completions",
@@ -67,6 +67,10 @@ class OpenAICompatibleClient(LLMClient):
                     last_error = LLMServerError(f"HTTP {exc.code} from provider")
                 else:
                     raise LLMAuthError(f"provider rejected the request: HTTP {exc.code}") from None
+            except LLMEmptyResponse as exc:
+                # Providers occasionally return an empty body under load;
+                # treat it like any other transient failure.
+                last_error = exc
             except (http.client.IncompleteRead, TimeoutError,
                     urllib.error.URLError) as exc:
                 # Transport-level failures (DNS, SSL resets, incomplete reads,

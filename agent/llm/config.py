@@ -6,7 +6,7 @@ is never written to Git, logs, the experience database or the GPU server.
 from dataclasses import dataclass, fields
 
 KNOWN_KEYS = ("provider", "model", "base_url", "temperature", "max_output_tokens",
-              "timeout_seconds", "retry_limit", "api_key_env")
+              "timeout_seconds", "retry_limit", "api_key_env", "json_mode")
 
 
 @dataclass(frozen=True)
@@ -19,6 +19,9 @@ class LLMConfig:
     timeout_seconds: int = 60
     retry_limit: int = 2
     api_key_env: str = "LLM_API_KEY"
+    # Some reasoning models return empty content when response_format is
+    # forced; keep json_mode off for them and rely on parse_structured.
+    json_mode: bool = False
 
     @classmethod
     def from_dict(cls, values):
