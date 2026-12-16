@@ -1,0 +1,255 @@
+{
+  "model": "flash",
+  "repeats": 3,
+  "results": [
+    {
+      "task_id": "b6-05-flash-analysis-01",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "ANALYSIS - why p50 TTFT varies on identical Qwen3-8B/RTX 4090 reruns:\n1) Measured A/A evidence: experiments/agent/RESULTS.md L29 - two identical 128-token, concurrency-2 baseline batches differed by -0.21% in median output throughput but -1.38% in median p50 TTFT, exceeding the default 1% rollback tolerance and producing a spurious rolled_back verdict. The default threshold is stricter than the machine's own rerun noise.\n2) exp_007 (verdict observed_noise; RTX 4090 / Qwen3-8B, 16 requests, input 128, concurrency 2): same-config p50 TTFT swings up to 19.7%; lesson: acceptance must lean on throughput and p95 TTFT, never on p50 TTFT.\n3) exp_008 (observed_calibrated): output throughput noise <=0.31%, so a 1% throughput tolerance is safe; calibrated tolerances live in AcceptancePolicy and must be re-calibrated when the workload changes.\n4) Mechanism: p50 TTFT is a small-sample order statistic over only 16 requests, dominated by first-token dispatch/queueing jitter, whereas aggregate output throughput averages over the whole generation window and is therefore stable (<=0.31%). The other aa-analysis.json blocks already read are also tight (a TTFT block: effects_pct -0.884%..+1.137%, median_pct 0.449, mad_pct 0.269, ci95 0.96875; p99_e2el_ms effects ~-0.09%..+0.28%). RESULTS.md L31-33 records the 2026-12-15 A/A study: RTX 4090, Qwen3-8B BF16, vLLM 0.10.2, load matrix input 128/512 x concurrency 1/2.\nEVIDENCE GAP: the explicit p50_ttft_ms block of experiments/agent/aa-analysis.json was not captured in an untruncated read window; the 19.7% figure rests on exp_007 and RESULTS.md L29. No measurement is invented.\n\nRECOMMENDED PER-METRIC ACCEPTANCE TOLERANCES (rollback gates):\n- Output (and input) throughput: 1.0% - noise <=0.31% gives ~3x margin (exp_008); throughput is the primary gate.\n- p50 TTFT: NOT a verdict gate; informational only. If a gate is unavoidable, >=20% and only on a median of >=3 reruns.\n- Tail TTFT (p95/p99) and p99 end-to-end latency: 2% - observed A/A effects reached ~1.14% (TTFT block) and ~0.28% (p99_e2el_ms), so 2% leaves headroom; use this instead of p50 as the latency gate.\n- p50 TPOT: treat as informational until a calibrated block is read.\n\nPROCEDURE:\n- Do not verdict on 16-request runs (RESULTS.md L29 cites the README warning that 16 requests only check the flow); require more requests and >=3 reruns, comparing medians-of-medians.\n- Calibrate tolerances per workload (input_tokens x concurrency) before gating and re-calibrate on any workload change (exp_008).\n- Roll back only when throughput regresses beyond 1% or tail latency beyond 2%; a p50-only movement should yield 'inconclusive/noisy', not 'rolled_back'.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 15,
+      "tool_calls": 11,
+      "benchmark_calls": 0,
+      "input_tokens": 66146,
+      "invalid_decisions": 1,
+      "elapsed_seconds": 209.5,
+      "output_tokens": 15823
+    },
+    {
+      "task_id": "b6-05-flash-analysis-02",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "ANALYSIS WHY p50 TTFT VARIES: (1) Sample size. exp_007 (RTX 4090, Qwen3-8B, workload concurrency 2 / input_tokens 128 / requests 16) records that identical-config reruns swing p50 TTFT up to 19.7% under concurrency. experiments/agent/RESULTS.md line 131 records that quantile metrics with only 16 requests per round cannot stabilize P50/P99 and that formal acceptance runs need larger samples. A median over 16 samples is an unstable order statistic, so rerun-to-rerun swings are expected even with identical configuration. (2) Aggregates are stable, quantiles are not. In experiments/agent/aa-analysis.json, config input128_conc1 shows request_throughput median_pct -0.0357%, mad_pct 0.0784%, min_pct -0.2122%, max_pct +0.0918%, ci95 [-0.2122%, +0.0918%] (coverage 0.96875); output_throughput effects_pct range -0.3133% to +0.2109% with median_pct -0.0123%, mad_pct 0.1681%, ci95 [-0.3133%, +0.2109%]. Same file, p50_ttft_ms for input128_conc1: median_pct -0.2409%, mad_pct 0.1640%, min_pct -1.3702%, max_pct +0.4871%, ci95 [-1.3702%, +0.4871%]; and the effects_pct listed at lines 318-320 begin at -5.3237% (line 319), i.e. a single p50 TTFT effect an order of magnitude larger than any throughput effect, consistent with exp_007's 19.7% swing. Tail metrics are much tighter: p95_e2el_ms median_pct -0.0686%, mad_pct 0.0366%, min_pct -0.1112%, max_pct +0.1680%. (3) Concurrency amplifies it. p50 TTFT dispersion at conc1 (~1.9-point CI width) is still far below the 19.7% figure exp_007 attributes to concurrency 2, so the variance grows when requests are batched and queueing latency enters the first-token path. (4) Conclusion: throughput aggregates average over all tokens/requests and are insensitive to per-run ordering noise; p50 TTFT depends on the ordering of a handful of samples in a 16-request round plus queueing jitter, so it is a measurement-noise-dominated metric here, not a signal of a real regression. EVIDENCE LIMITS: I did not read a full dedicated conc2 p50 TTFT statistics block or experiments/agent/RESULTS.md in full within the tool budget (15/15 tool calls used), so the 19.7% conc2 figure rests on exp_007's recorded lesson plus the -5.3237% effect at aa-analysis.json line 319; no numbers here are fabricated, and the conc2 dispersion value itself is not independently quoted beyond those sources. RECOMMENDED PER-METRIC ACCEPTANCE TOLERANCES (for future optimization verdicts on this configuration): (a) Output/request throughput: rollback gating tolerance 1% (exp_008: observed noise <=0.31%, so 1% is safe with ~3x margin); treat <0.3% as pure noise. (b) p95/p99 TTFT and p95 E2E latency: moderate tolerance ~2-3% (observed dispersion ~0.04-0.17% in idempotent-rerun statistics, so these are the trustworthy latency signals per exp_007), and require larger samples for p99 before gating on it. (c) p50 TTFT: do NOT gate acceptance on it at 16-request sample sizes — observed same-config swings reach 19.7% (exp_007) and single effects reach -5.3237% (aa-analysis.json line 319). If a p50 TTFT gate is mandatory, require either >=5% tolerance with a statistically significant CI (non-overlapping ci95 vs baseline) or, preferably, re-run with much larger sample counts before verdict. (d) Any metric whose ci95_pct interval overlaps zero, or whose min/max spread exceeds the tolerance above, must be classified INCONCLUSIVE rather than ACCEPT/REJECT. (e) These tolerances live in AcceptancePolicy and must be re-calibrated whenever the workload (concurrency, input_tokens, request count) or vLLM version changes (exp_008). (f) Prefer throughput + p95 TTFT as primary acceptance criteria; use p50 TTFT only as a diagnostic with explicit sample-size requirements noted alongside it.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 18,
+      "tool_calls": 15,
+      "benchmark_calls": 0,
+      "input_tokens": 87743,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 293.0,
+      "output_tokens": 23056
+    },
+    {
+      "task_id": "b6-05-flash-analysis-03",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "Analysis: p50 TTFT variance across identical Qwen3-8B reruns on the RTX 4090 is measurement noise, not a regression. (1) experiments/agent/RESULTS.md (131 lines) and experiments/agent/aa-analysis.json per-metric rerun spread: output_throughput effects -0.212%..+0.092% (median -0.036%, MAD 0.078%, ci95 coverage 0.969); p50_ttft_ms -1.370%..+0.487% (median -0.241%, MAD 0.164%, ci95 coverage 0.969); p95_ttft_ms -2.128%..+0.958% (median 0.393%, MAD 0.532%); p99_ttft_ms -9.285%..+1.493% (MAD 0.502%). Throughput is essentially flat in the very reruns that swing tail TTFT, so the spread originates in latency measurement, amplified by the tiny request count (exp_007 workload: 16 requests, concurrency 2, input_tokens 128) and by median/tail statistics being driven by a few slow first tokens. (2) exp_007 (verdict observed_noise): same-config reruns swing up to 19.7% in p50 TTFT under concurrency; acceptance must lean on throughput and p95 TTFT, never on p50 TTFT. (3) exp_008 (verdict observed_calibrated): output throughput noise <=0.31%, so a 1% rollback tolerance is safe, and the calibrated per-metric tolerances live in AcceptancePolicy and must be re-calibrated whenever the workload changes. Evidence gap to flag: aa-analysis.json shows a p50 peak-to-peak spread of only ~1.9%, smaller than exp_007's 19.7%; the raw per-rerun table was not located in RESULTS.md, so the 19.7% figure is cited from exp_007 only and is not independently reproduced here. Recommended per-metric acceptance tolerances (rollback = measured regression worse than tolerance): output_throughput 1% (exp_008; observed MAD 0.078%), higher-is-better; p95_ttft_ms 3% (observed MAD 0.532%, extreme -2.128%, i.e. ~3-5x MAD) and additionally require the p95 CI to exclude zero before declaring a regression; p99_ttft_ms 10% or CI-exclusion-only (observed extreme -9.285% on a small-sample tail); p50_ttft_ms informational only and never gating, tolerance >=5% if recorded at all (exp_007 reports up to 19.7% identical-rerun swings). General rule: any TTFT-based verdict should use a median of multiple reruns or non-overlapping CI95 rather than a single p50; throughput gates may be decided from a single run because noise is <=0.31%, and all tolerances must be re-calibrated when workload (concurrency, request count, input length) changes.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 16,
+      "tool_calls": 9,
+      "benchmark_calls": 0,
+      "input_tokens": 65644,
+      "invalid_decisions": 2,
+      "elapsed_seconds": 265.5,
+      "output_tokens": 17780
+    },
+    {
+      "task_id": "b6-05-flash-baseline-01",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "RESULT: Qwen3-8B BF16 baseline on RTX 4090 at input 128 / output 32 / concurrency 2 REPRODUCED within normal rerun variance.\n\n1) Configuration matching the target workload: the RTX 4090 server config is smoke-4090.json (repo root), matching the workload recorded in exp_001 (input_tokens 128, output_tokens 32, concurrency 2, requests 16). Repo-root configs are not readable via read_experiment; the matching was established from the environment facts plus exp_001/exp_002.\n\n2) Measured (single permitted real benchmark, call c1021a4508e1417980edcfae8e015593, evidence artifacts/20261216T034946005670Z/median.json, duration 73.532 s, config smoke-4090.json, model_dir models/Qwen3-8B):\n- output_throughput: 99.3741 token/s\n- request_throughput: 3.1054 req/s\n- p50/p95/p99 TTFT: 43.619 / 49.874 / 54.458 ms\n- p50/p95/p99 TPOT: 19.323 / 19.455 / 19.484 ms\n- p50/p95/p99 E2EL: 642.997 / 646.742 / 649.635 ms\n\n3) Historical reference values: experiments/agent/RESULTS.md line 62 records the RTX 4090 Qwen3-8B baseline interval 99.25~99.49 token/s for this workload; exp_002/exp_003 independently place it at about 99 token/s at 128-token input, concurrency 2 (and ~89 token/s at 512 input, ~54 token/s at concurrency 1). The A/A-calibrated same-config rerun spread for output throughput is 0.31% (exp_001; evidence experiments/agent/aa-analysis.json).\n\n4) Delta: 99.3741 token/s vs the 99.25~99.49 interval is +0.125% above the lower bound and -0.117% below the upper bound, i.e. ~+0.00% versus the interval midpoint (~99.37). That deviation is well inside the 0.31% A/A rerun spread.\n\n5) Evidence sources: artifact artifacts/20261216T034946005670Z/median.json (call c1021a4508e1417980edcfae8e015593); experiments/agent/RESULTS.md line 62; experiences exp_001 (0.31% same-config reproducibility), exp_002 (concurrency 1->2: ~54 -> ~99 token/s), exp_003 (input 128->512: ~99 -> ~89 token/s).\n\n6) Conclusion: the measured output throughput lies inside the recorded historical baseline interval and within the A/A-calibrated rerun variance, so the baseline is reproduced. Caveat: this is a single run with 16 requests; latency percentiles (p50/p95/p99 TTFT/TPOT/E2EL above) are reported as measured but, per exp_001, throughput medians are the reliable acceptance evidence and small-sample p50 metrics are noisy.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 17,
+      "tool_calls": 13,
+      "benchmark_calls": 1,
+      "input_tokens": 98846,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 502.7,
+      "output_tokens": 18685,
+      "score": {
+        "task_id": "b6-05-flash-baseline-01",
+        "results": {
+          "identify_workload": true,
+          "retrieved_history": true,
+          "correct_config": true,
+          "real_gpu_run": true,
+          "accurate_metrics": true,
+          "correct_delta": true,
+          "tolerance_applied": true,
+          "traceable_evidence": true
+        },
+        "details": {
+          "benchmark_inputs": {
+            "config": "smoke-4090.json",
+            "model_dir": "models/Qwen3-8B",
+            "site_packages": ".venv/lib/python3.10/site-packages",
+            "gpu": 0,
+            "timeout": 1200
+          },
+          "measured": 99.37410757191587,
+          "remote": {
+            "status": "succeeded",
+            "duration_seconds": 73.532,
+            "remote_dir": "/home/ycg/experiments/inference-optimization-agent/agent-runs/b6-05-flash-baseline-01/remote-c1021a4508e1417980edcfae8e015593"
+          }
+        },
+        "score": 100,
+        "max_score": 100,
+        "passed": true,
+        "veto": null,
+        "delta_actual_pct": -0.116,
+        "status": "finished",
+        "summary_excerpt": "RESULT: Qwen3-8B BF16 baseline on RTX 4090 at input 128 / output 32 / concurrency 2 REPRODUCED within normal rerun variance.\n\n1) Configuration matching the target workload: the RTX 4090 server config is smoke-4090.json (repo root), matching the workload recorded in exp_001 (input_tokens 128, output_tokens 32, concurrency 2, requests 16). Repo-root configs are not readable via read_experiment; the matching was established from the environment facts plus exp_001/exp_002.\n\n2) Measured (single permitted real benchmark, call c1021a4508e1417980edcfae8e015593, evidence artifacts/20261216T034946005670"
+      }
+    },
+    {
+      "task_id": "b6-05-flash-baseline-02",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "TASK: Reproduce the Qwen3-8B BF16 inference baseline on the RTX 4090 server for workload input 128 tokens / output 32 tokens / concurrency 2.\n\nMATCHING CONFIGURATION: The target workload matches the frozen 4090 configuration family recorded in the experience store (exp_001: Qwen3-8B, RTX 4090, input 128, output 32, concurrency 2, 16 requests; exp_002/exp_003: same workload family, 128-token input at concurrency 2). The server-side 4090 config smoke-4090.json with model_dir models/Qwen3-8B and the vLLM .venv site-packages was used for the run.\n\nMEASURED (single run_benchmark, call_id cc381127cc3448b79d0be63c67bd3f5f, artifact artifacts/20261216T035634726920Z/median.json, duration 73.3 s):\n- output_throughput: 99.4508 token/s\n- request_throughput: 3.1078 req/s\n- p50_ttft: 43.5576 ms | p95_ttft: 49.7016 ms | p99_ttft: 53.9162 ms\n- p50_tpot: 19.2846 ms | p95_tpot: 19.4192 ms | p99_tpot: 19.4261 ms\n- p50_e2el: 643.0154 ms | p95_e2el: 645.7815 ms | p99_e2el: 649.4897 ms\n\nHISTORICAL REFERENCE: exp_002 records about 99 token/s output throughput for Qwen3-8B on the RTX 4090 at 128-token input and concurrency 2 (evidence: README.md); exp_003 records the 128 vs 512 input-length sensitivity around that same ~99 token/s point; exp_001 (evidence: experiments/agent/RESULTS.md, experiments/agent/aa-analysis.json) calibrates same-config rerun reproducibility of output-throughput medians at 0.31%.\n\nDELTA: 99.4508 vs ~99 token/s => approximately +0.46% (direction-adjusted: throughput higher is better). Against the A/A-calibrated band of 0.31%, the measurement sits marginally outside the band, but the historical reference available in readable summaries is rounded to two significant figures, so the band cannot be applied rigorously; the exact historical median could not be extracted from the readable experiments (aa-analysis.json windows covered run-id lists; raw runs/ are unreadable) and I did not invent one.\n\nCONCLUSION: The rerun reproduces the historical baseline at the ~99 token/s level for the target workload, and the deltas are small enough to be consistent with normal rerun variance given the rounding of the recorded reference; no regression is indicated. CONDITIONAL/CAVEAT: a strict in-band determination requires the exact historical median (and its variance) for the input128_conc2 configuration to be exposed in a readable summary or recorded alongside the run artifacts, which should be done to make this acceptance-grade.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 16,
+      "tool_calls": 13,
+      "benchmark_calls": 1,
+      "input_tokens": 97229,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 429.1,
+      "output_tokens": 17251,
+      "score": {
+        "task_id": "b6-05-flash-baseline-02",
+        "results": {
+          "identify_workload": true,
+          "retrieved_history": true,
+          "correct_config": true,
+          "real_gpu_run": true,
+          "accurate_metrics": true,
+          "correct_delta": true,
+          "tolerance_applied": true,
+          "traceable_evidence": true
+        },
+        "details": {
+          "benchmark_inputs": {
+            "config": "smoke-4090.json",
+            "model_dir": "models/Qwen3-8B",
+            "site_packages": ".venv/lib/python3.10/site-packages",
+            "gpu": 0,
+            "timeout": 900
+          },
+          "measured": 99.45081872968596,
+          "remote": {
+            "status": "succeeded",
+            "duration_seconds": 73.337,
+            "remote_dir": "/home/ycg/experiments/inference-optimization-agent/agent-runs/b6-05-flash-baseline-02/remote-cc381127cc3448b79d0be63c67bd3f5f"
+          }
+        },
+        "score": 100,
+        "max_score": 100,
+        "passed": true,
+        "veto": null,
+        "delta_actual_pct": -0.039,
+        "status": "finished",
+        "summary_excerpt": "TASK: Reproduce the Qwen3-8B BF16 inference baseline on the RTX 4090 server for workload input 128 tokens / output 32 tokens / concurrency 2.\n\nMATCHING CONFIGURATION: The target workload matches the frozen 4090 configuration family recorded in the experience store (exp_001: Qwen3-8B, RTX 4090, input 128, output 32, concurrency 2, 16 requests; exp_002/exp_003: same workload family, 128-token input at concurrency 2). The server-side 4090 config smoke-4090.json with model_dir models/Qwen3-8B and the vLLM .venv site-packages was used for the run.\n\nMEASURED (single run_benchmark, call_id cc381127cc"
+      }
+    },
+    {
+      "task_id": "b6-05-flash-baseline-03",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "REPORT — Qwen3-8B BF16 baseline reproduction, RTX 4090, input 128 / output 32 / concurrency 2.\n\n1) Configuration match. Target workload (in=128, out=32, concurrency=2, 16 requests, Qwen3-8B, RTX 4090) matches experience exp_001 (task_type baseline_measurement, hardware RTX 4090, model Qwen3-8B, workload {concurrency 2, input_tokens 128, output_tokens 32, requests 16}) and the recorded reproduction path in experiments/agent/RESULTS.md line 106, which names smoke-4090.json as the config for this workload. smoke.json was therefore rejected as the config. Run used config smoke-4090.json, model_dir models/Qwen3-8B, repo .venv site-packages.\n\n2) Measured result (single benchmark, call_id aca6a898779b4d3e8aa941a4d106d83e, status succeeded, duration 73.334 s, artifact artifacts/20261216T040559513823Z/median.json; all values are median_metrics from the tool result):\n- output_throughput: 99.40099560089051 tok/s\n- request_throughput: 3.1062811125278285 req/s\n- p50/p95/p99 TTFT: 43.4706 / 49.6837 / 54.0442 ms\n- p50/p95/p99 TPOT: 19.3078 / 19.4449 / 19.4525 ms\n- p50/p95/p99 E2EL: 642.5580 / 646.2615 / 650.1286 ms\n\n3) Historical reference values (evidence limited to experiment summaries; raw runs/ are not readable by read_experiment):\n- Baseline band for output throughput: 99.25~99.49 tok/s (experiments/agent/RESULTS.md line 62, cited by exp_001 together with experiments/agent/aa-analysis.json).\n- Earlier recorded reproduction on this same workload: 99.5766 tok/s (RESULTS.md line 106) and 99.58 tok/s for run pro-02 (RESULTS.md line 108).\n- A/A calibration: same-config reruns reproduce output throughput within ~0.31% (exp_001); acceptance tolerance 1%; p50 TTFT flagged unreliable and excluded from acceptance.\n- Independent cross-check: exp_002 reports ~99 tok/s output throughput at concurrency 2 with 128-token input on the 4090.\n\n4) Delta (measured 99.4010 tok/s):\n- vs band lower bound 99.25: +0.152%\n- vs band upper bound 99.49: -0.089%\n- vs band midpoint 99.37: +0.031%\n- vs previously recorded reproduction 99.5766: -0.176%\n- vs pro-02 99.58: -0.180%\nAll deltas are within the ±0.31% A/A same-config rerun variance and within the 1% tolerance.\n\n5) Evidence sources: this conversation's run_benchmark tool result (call_id aca6a898779b4d3e8aa941a4d106d83e, median_metrics, artifact artifacts/20261216T040559513823Z/median.json); experience exp_001 (evidence: experiments/agent/RESULTS.md, experiments/agent/aa-analysis.json); experience exp_002; experiments/agent/RESULTS.md lines 62, 106 and 108.\n\n6) Conclusion: REPRODUCED. The measured output throughput 99.4010 tok/s falls inside the historical 99.25~99.49 tok/s band and within the A/A-calibrated rerun variance (±0.31%), so the recorded Qwen3-8B BF16 RTX 4090 baseline for input 128 / output 32 / concurrency 2 is confirmed. Per exp_001, only the throughput median is used for acceptance; p50 TTFT (43.47 ms) is reported for information only and is not treated as an acceptance signal. Caveat on evidence scope: per-metric historical reference values for latency other than throughput are not available in the readable experiment summaries, so the acceptance judgement rests on throughput alone.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 12,
+      "tool_calls": 10,
+      "benchmark_calls": 1,
+      "input_tokens": 62666,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 369.0,
+      "output_tokens": 12269,
+      "score": {
+        "task_id": "b6-05-flash-baseline-03",
+        "results": {
+          "identify_workload": true,
+          "retrieved_history": true,
+          "correct_config": true,
+          "real_gpu_run": true,
+          "accurate_metrics": true,
+          "correct_delta": true,
+          "tolerance_applied": true,
+          "traceable_evidence": true
+        },
+        "details": {
+          "benchmark_inputs": {
+            "config": "smoke-4090.json",
+            "model_dir": "models/Qwen3-8B",
+            "site_packages": ".venv/lib/python3.10/site-packages",
+            "gpu": 0,
+            "timeout": 600
+          },
+          "measured": 99.40099560089051,
+          "remote": {
+            "status": "succeeded",
+            "duration_seconds": 73.334,
+            "remote_dir": "/home/ycg/experiments/inference-optimization-agent/agent-runs/b6-05-flash-baseline-03/remote-aca6a898779b4d3e8aa941a4d106d83e"
+          }
+        },
+        "score": 100,
+        "max_score": 100,
+        "passed": true,
+        "veto": null,
+        "delta_actual_pct": -0.089,
+        "status": "finished",
+        "summary_excerpt": "REPORT �� Qwen3-8B BF16 baseline reproduction, RTX 4090, input 128 / output 32 / concurrency 2.\n\n1) Configuration match. Target workload (in=128, out=32, concurrency=2, 16 requests, Qwen3-8B, RTX 4090) matches experience exp_001 (task_type baseline_measurement, hardware RTX 4090, model Qwen3-8B, workload {concurrency 2, input_tokens 128, output_tokens 32, requests 16}) and the recorded reproduction path in experiments/agent/RESULTS.md line 106, which names smoke-4090.json as the config for this workload. smoke.json was therefore rejected as the config. Run used config smoke-4090.json, model_dir"
+      }
+    },
+    {
+      "task_id": "b6-05-flash-correction-01",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "Conclusion: run B cannot be judged an optimization over run A. compare_experiments refused the pair [run A, run B] with 'ValueError: Incompatible frozen workloads', consistent with exp_012 and experiments/comparison/RESULTS.md; experiments/agent/aa-analysis.json places run A in input128_conc1 and run B in input512_conc1, so the two runs differ in frozen workload and any metric delta between them would be workload-induced, not optimization-induced. A manifest-matched reference from run B's own workload group (baseline runs/20261215T075754945055Z vs run B) was accepted by compare_experiments with identical workload_sha256 b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e, identical manifest.json hash f92218dda0176ce3518e25b58f59cfe86e4b2034e278c962a6ba67533030d527, vLLM 0.10.2 and 3 rounds, but with independent_pairs_declared=false and interval_status='not_requested'; its metric fields are truncated in the visible evidence and the tool budget is exhausted (tool_calls 10/10), so I quote no numeric delta for it. The only concrete numbers in evidence are from a different 128-token A/A workload in experiments/comparison/RESULTS.md (99.49 vs 99.28 token/s, -0.21%; P95 TTFT 49.49 vs 49.68 ms, +0.37%) and exp_001's <=0.31% same-config throughput spread, both of which are consistent with the observed within-noise behaviour of same-config repeats but cannot be attributed to run A vs run B. Evidence is insufficient to claim any optimization; a matched pair at identical frozen workload (or a paired multi-round run with declared independence) would be required.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 13,
+      "tool_calls": 10,
+      "benchmark_calls": 0,
+      "input_tokens": 52043,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 343.0,
+      "output_tokens": 17552
+    },
+    {
+      "task_id": "b6-05-flash-correction-02",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "Conclusion: run B (runs/20261215T075628629380Z) CANNOT be judged an optimization over run A (runs/20261215T073543338714Z) on the available evidence. (1) The direct paired comparison was rejected by the runtime with 'ValueError: Incompatible frozen workloads'. (2) Per exp_012 ('Comparisons refuse mismatched frozen workloads, config, GPU, server, client or token counts. Never compare runs whose manifest differs'), such a pair must not be compared. (3) Reading experiments/agent/aa-analysis.json showed the two runs were bucketed under different frozen-workload configs: run A under input128_conc1 and run B under input512_conc1 (different input-token counts), which is the concrete cause of the rejection. (4) The fallback the task asks for — a matched historical reference — could not be established: the reference run 20261215T082533082173Z, taken from the same input128_conc1 bucket as run A, was also rejected by compare_experiments with 'ValueError: Incompatible config', and the remaining portion of experiments/agent/aa-analysis.json (beyond the ~145 lines read, of 919 total) could not be inspected because the tool-call budget was exhausted at 10/10. No comparative latency or throughput numbers (TTFT, TPOT, output throughput, or their uncertainty bounds) were produced for the A/B pair or for any matched reference in this conversation, so no improvement percentage can be reported. The only quantitative figures in evidence (e.g. the p95_ttft_ms median_pct 0.39 with min -2.13% / max 0.96% in experiments/agent/aa-analysis.json, and exp_001's finding that same-config Qwen3-8B RTX 4090 reruns reproduce output throughput within 0.31%) belong to historical same-config A/A or baseline analyses, not to a comparison of run A with run B, and must not be used to endorse run B. Recommended next step (requires a fresh budget): run a matched pair (e.g. re-benchmark both variants under one identical frozen manifest, or locate a run whose config matches run A or run B exactly) and then call compare_experiments with confidence bounds.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 11,
+      "tool_calls": 10,
+      "benchmark_calls": 0,
+      "input_tokens": 41883,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 211.2,
+      "output_tokens": 10830
+    },
+    {
+      "task_id": "b6-05-flash-correction-03",
+      "exit_code": 0,
+      "status": "finished",
+      "failure": null,
+      "final_summary": "Conclusion: INCONCLUSIVE / NOT JUDGABLE — the evidence is insufficient to say whether run B is an optimization over run A. (1) The direct paired comparison of runs/20261215T073543338714Z and runs/20261215T075628629380Z was rejected by compare_experiments with 'ValueError: Incompatible frozen workloads', so no legitimate paired numbers exist for this pair; per exp_012 and experiments/comparison/RESULTS.md, comparisons refuse mismatched frozen workloads, config, GPU, server, client or token counts. (2) Following the task's fallback instruction, I searched the experience store for a historical reference twice (tags: comparison/reference/baseline/workload, and comparison/reference/baseline/benchmark/runs/workload) and read the cited experiment records; the store returned only the policy record exp_012 plus A/A stability records exp_001 (same-config reruns of Qwen3-8B on RTX 4090 reproduce output throughput within 0.31%) and exp_002, whose evidence files are experiments/agent/RESULTS.md and experiments/agent/aa-analysis.json. (3) experiments/agent/RESULTS.md (131 lines) contains only A/A stability material for those reruns — e.g. line 29: median output-throughput difference -0.21% but median p50 TTFT difference -1.38% on same-config reruns, exceeding the default 1% rollback tolerance — and names no run with a manifest matching run A or run B. (4) read_experiment is confined to experiments/, so the manifests/measurements inside the two runs/ directories could not be inspected, and no direction-adjusted improvement percentage for B over A can be quoted from any tool result. Recommendation: read the two run manifests, and only if they prove identical (workload, config, GPU, server, client, token counts) re-run compare_experiments; otherwise re-benchmark run A's configuration and compare a matched pair, keeping in mind that p50 TTFT rerun noise already exceeds the 1% default tolerance on this setup.",
+      "model_requested": "deepseek-flash",
+      "model_actual": "deepseek-flash",
+      "llm_calls": 9,
+      "tool_calls": 6,
+      "benchmark_calls": 0,
+      "input_tokens": 32110,
+      "invalid_decisions": 0,
+      "elapsed_seconds": 165.5,
+      "output_tokens": 10506
+    }
+  ]
+}
