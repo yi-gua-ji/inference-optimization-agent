@@ -1,41 +1,48 @@
 {
   "pair": "pair01",
-  "note": "A and A-prime are identical frozen versions; deltas measure pure noise",
   "per_scenario": {
     "S1": {
       "median_a_ns": 78400.0,
       "median_ap_ns": 76121.0,
-      "delta_pct": -2.907
+      "latency_change_pct": -2.907,
+      "improvement_pct": 2.907,
+      "better": "lower"
     },
     "S2": {
       "median_a_ns": 171883.5,
       "median_ap_ns": 174324.0,
-      "delta_pct": 1.42
+      "latency_change_pct": 1.42,
+      "improvement_pct": -1.42,
+      "better": "lower"
     },
     "S3": {
       "median_a_ns": 433246.5,
       "median_ap_ns": 441558.5,
-      "delta_pct": 1.919
+      "latency_change_pct": 1.919,
+      "improvement_pct": -1.919,
+      "better": "lower"
     },
     "S4": {
       "median_a_ns": 768851.0,
       "median_ap_ns": 795459.5,
-      "delta_pct": 3.461
+      "latency_change_pct": 3.461,
+      "improvement_pct": -3.461,
+      "better": "lower"
     },
     "S5": {
       "median_a_ns": 773746.0,
       "median_ap_ns": 797418.5,
-      "delta_pct": 3.059
+      "latency_change_pct": 3.059,
+      "improvement_pct": -3.059,
+      "better": "lower"
     },
     "S6": {
       "median_a_ns": 345251.5,
       "median_ap_ns": 352109.0,
-      "delta_pct": 1.986
+      "latency_change_pct": 1.986,
+      "improvement_pct": -1.986,
+      "better": "lower"
     }
   },
-  "valid": true,
-  "delta_range_pct": [
-    -2.907,
-    3.461
-  ]
+  "note": "A/A of the same frozen version: deltas measure noise"
 }
