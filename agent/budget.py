@@ -1,10 +1,20 @@
 """Dual budget for one agent task: LLM calls and GPU experiments are counted
-separately so neither cost can run away unnoticed."""
+separately so neither cost can run away unnoticed.
+
+Semantics:
+- Task-terminating limits (LLM calls, input tokens, wall clock) raise
+  BudgetExhausted from check_global: without model decisions the task cannot
+  continue.
+- Action limits (tool calls, benchmark runs) only forbid the next action:
+  reserve_tool pre-charges a call before execution (failed or retried calls
+  cannot bypass the limit) and returns False when exhausted, leaving the
+  agent free to analyse the recorded evidence and finish its report.
+"""
 import time
 
 
 class BudgetExhausted(RuntimeError):
-    """One of the configured budgets ran out."""
+    """A task-terminating budget ran out."""
 
     def __init__(self, limit, message):
         super().__init__(message)
@@ -30,10 +40,20 @@ class Budget:
         self.llm_calls += 1
         self.input_tokens += max(0, int(input_tokens))
 
-    def note_tool(self, name):
+    def reserve_tool(self, name):
+        """Pre-charge one tool call before execution.
+
+        Returns False when the action budget forbids the call; the caller
+        turns that into a rejection observation for the model.
+        """
+        if name == "run_benchmark" and self.benchmark_calls >= self.max_benchmarks:
+            return False
+        if self.tool_calls >= self.max_tool_calls:
+            return False
         self.tool_calls += 1
         if name == "run_benchmark":
             self.benchmark_calls += 1
+        return True
 
     def note_invalid(self):
         self.invalid_decisions += 1
@@ -41,14 +61,10 @@ class Budget:
     def elapsed_seconds(self):
         return round(time.monotonic() - self.started, 1)
 
-    def check(self):
-        """Raise BudgetExhausted as soon as any limit is hit."""
+    def check_global(self):
+        """Raise BudgetExhausted as soon as a task-terminating limit is hit."""
         if self.llm_calls >= self.max_llm_calls:
             raise BudgetExhausted("llm_calls", "LLM call budget exhausted")
-        if self.tool_calls >= self.max_tool_calls:
-            raise BudgetExhausted("tool_calls", "tool call budget exhausted")
-        if self.benchmark_calls >= self.max_benchmarks:
-            raise BudgetExhausted("benchmarks", "benchmark budget exhausted")
         if self.input_tokens >= self.max_input_tokens:
             raise BudgetExhausted("input_tokens", "input token budget exhausted")
         if self.elapsed_seconds() >= self.max_seconds:

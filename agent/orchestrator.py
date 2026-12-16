@@ -264,7 +264,7 @@ class Orchestrator:
             status, failure = "failed", f"{type(exc).__name__}: {exc}"
         return self.finalize(task, status, failure)
 
-    def finalize(self, task, status, failure=None):
+    def finalize(self, task, status, failure=None, extras=None):
         """Record the final verdict, persist report.json and archive hashes."""
         self._save_memory(status, failure)
         if self.machine.state != "Report":
@@ -280,6 +280,8 @@ class Orchestrator:
                                          in sorted(self.evidence_attempts.items())},
                    "memory": {"retrieved": len(self.retrieved_experiences),
                               "saved": self.saved_experiences}}
+        if extras:
+            summary.update(extras)
         self.trace.record("Report", "finished", status=status, failure=failure,
                           iterations=self.machine.iteration)
         path = self.task_dir / "report.json"

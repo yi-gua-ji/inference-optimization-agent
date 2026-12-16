@@ -96,7 +96,8 @@ B6-02 首次真实 LLM 实验(任务:分析 P50 TTFT 波动并给出验收建议
 - 引用核实:模型引用的 RESULTS.md 48~52 行内容与原文完全一致,无捏造数据。
 - 过程自纠:一次 read_experiment 因缺 `start/count` 被拒,模型在收到拒绝观察后修正参数——验证了"根据工具反馈调整行为"。
 - 用量:16 次 LLM 调用、输出 5143 token(输入约 5 万 token 量级,费用未配置价格表,标记未知)。
-- 诚实记录:三次未完成的尝试(b6-02-analysis-01/02/04,SSL 瞬断、上下文缺观察反馈、输入 token 预算耗尽)全部保留并归档;预算机制在 04 中按设计停止了超支任务。
+- 模型归属:请求模型为 deepseek-chat,API 实际返回 deepseek-flash,本实验成果归属于 DeepSeek Flash;Flash/Pro 对照(B6-05)时两套配置显式分离并记录 requested/actual。
+- 诚实记录:四次未完成的尝试(b6-02-analysis-01/02/03 failed,b6-02-analysis-04 budget_exhausted:SSL 瞬断、上下文缺观察反馈、输入 token 预算按设计停止)全部保留并归档。四次未完成发生在不同代码版本上(02→03 修复了上下文观察缺失),不能据此计算任务成功率;正式成功率需固定代码版本后重测(Phase C)。
 
 ## 未解决问题
 

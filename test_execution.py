@@ -131,6 +131,46 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(payload, json.loads(
             (result_dir / "c4.result.json").read_text(encoding="utf-8")))
 
+    def _fingerprint_path(self, tool, inputs, call_id, result_dir):
+        import hashlib
+        digest = hashlib.sha256(json.dumps(
+            {"tool": tool, "inputs": inputs}, sort_keys=True,
+            ensure_ascii=False).encode("utf-8")).hexdigest()
+        path = result_dir / f"fp-{digest}.json"
+        path.write_text(json.dumps({"fingerprint": digest, "call_id": call_id}),
+                        encoding="utf-8")
+        return path
+
+    def test_worker_reports_already_running_for_identical_content(self):
+        result_dir = self.task_dir / "remote-jobs"
+        result_dir.mkdir()
+        inputs = {"config": "smoke.json"}
+        self._fingerprint_path("run_benchmark", inputs, "c5", result_dir)
+        (result_dir / "c5.state.json").write_text(
+            json.dumps({"call_id": "c5", "status": "running"}), encoding="utf-8")
+        job = self.task_dir / "job.json"
+        job.write_text(json.dumps({"call_id": "c6", "tool": "run_benchmark",
+                                   "inputs": inputs}), encoding="utf-8")
+        payload = run_job(job, self.task_dir)
+        self.assertEqual(payload["status"], "already_running")
+        self.assertEqual(payload["first_call_id"], "c5")
+        self.assertFalse((result_dir / "c6.result.json").exists())
+
+    def test_worker_reuses_result_of_identical_content(self):
+        result_dir = self.task_dir / "remote-jobs"
+        result_dir.mkdir()
+        inputs = {"config": "smoke.json"}
+        self._fingerprint_path("run_benchmark", inputs, "c7", result_dir)
+        (result_dir / "c7.result.json").write_text(
+            json.dumps({"call_id": "c7", "status": "succeeded", "result": {"n": 1}}),
+            encoding="utf-8")
+        job = self.task_dir / "job.json"
+        job.write_text(json.dumps({"call_id": "c8", "tool": "run_benchmark",
+                                   "inputs": inputs}), encoding="utf-8")
+        payload = run_job(job, self.task_dir)
+        self.assertEqual(payload["call_id"], "c7")
+        self.assertEqual(payload["result"], {"n": 1})
+
     def test_remote_policy_covers_gpu_tools(self):
         for name in ("run_tests", "run_benchmark", "run_profiler",
                      "run_correctness_collect"):

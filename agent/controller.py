@@ -24,7 +24,8 @@ TRANSPORT_RETRY_PAUSE = 5
 class AgentController:
     def __init__(self, registry, task_dir, llm, task_text, *, allowed_tools=None,
                  guard=None, max_iterations=3, memory=None, executor=None,
-                 budget=None, invalid_limit=2, context_builder=None):
+                 budget=None, invalid_limit=2, context_builder=None,
+                 usage=None, model_requested=None):
         self.registry = registry
         self.orchestrator = Orchestrator(registry, task_dir, guard=guard,
                                          max_iterations=max_iterations,
@@ -37,6 +38,10 @@ class AgentController:
         self.budget = budget or Budget()
         self.invalid_limit = invalid_limit
         self.context_builder = context_builder or ContextBuilder()
+        self.usage = usage
+        self.model_requested = model_requested
+        self.model_actual = None
+        self.final_summary = None
         self.history = []
         self.status = None
         self.failure = None
@@ -52,7 +57,7 @@ class AgentController:
         consecutive_invalid = 0
         try:
             while True:
-                self.budget.check()
+                self.budget.check_global()
                 messages = self.context_builder.build(
                     self.task_text, orch, self.allowed_tools, self.budget,
                     history=self.history, registry=self.registry)
@@ -80,6 +85,7 @@ class AgentController:
                     continue
                 self._transport_failures = 0
                 self.budget.note_llm(response.input_tokens)
+                self.model_actual = response.model
                 orch.trace.record("Decision", "llm_response", model=response.model,
                                   text=response.text[:800],
                                   output_tokens=response.output_tokens)
@@ -113,7 +119,14 @@ class AgentController:
                               budget=self.budget.to_dict())
         except Exception as exc:
             self.status, self.failure = "failed", f"{type(exc).__name__}: {exc}"
-        return orch.finalize(self.task_text, self.status or "failed", self.failure)
+        extras = {"final_summary": self.final_summary,
+                  "model_requested": self.model_requested,
+                  "model_actual": self.model_actual,
+                  "budget_usage": self.budget.to_dict(),
+                  "llm_usage": (self.usage.to_dict() if self.usage else None)}
+        return orch.finalize(self.task_text, self.status or "failed", self.failure,
+                             extras={key: value for key, value in extras.items()
+                                     if value is not None})
 
     def _reject(self, reason, consecutive_invalid):
         """Record a rejected decision; returns None when the limit is spent."""
@@ -135,6 +148,13 @@ class AgentController:
             name = decision["tool"]
             if self.allowed_tools is not None and name not in self.allowed_tools:
                 raise DecisionError(f"tool {name!r} is not allowed for this task")
+            # Pre-charge the action budget before execution so failed or
+            # retried calls cannot bypass the limit.
+            if not self.budget.reserve_tool(name):
+                orch.trace.record("Decision", "budget_denied", tool=name,
+                                  budget=self.budget.to_dict())
+                return (f"rejected: tool budget exhausted for {name!r}; work with "
+                        "the recorded evidence and finish instead")
             step = {"state": decision.get("state") or orch.machine.state,
                     "tool": name, "inputs": decision["inputs"],
                     "rationale": decision.get("rationale")}
@@ -144,7 +164,6 @@ class AgentController:
                 # Tool failures and guard rejections are observations the model
                 # must react to, not fatal errors.
                 return f"rejected: {type(exc).__name__}: {exc}"
-            self.budget.note_tool(name)
             state = step["state"]
             return compact_result(orch.evidence.get(state, {}).get(name))
         if action == "transition":
@@ -165,10 +184,15 @@ class AgentController:
                     orch.machine.transition("Memory")
             elif verdict["decision"] == "rollback":
                 self.status = "rolled_back"
+            elif verdict["decision"] == "iterate":
+                # Same isolation as the static loop: the next attempt starts
+                # without the previous candidate evidence.
+                orch._begin_iteration(orch.attempt_index + 1)
             return verdict
         if action == "finish":
             self.status = "finished"
-            return decision.get("summary") or "task finished"
+            self.final_summary = decision.get("summary") or "task finished"
+            return self.final_summary
         if action == "abort":
             self.status = "aborted"
             self.failure = decision.get("reason")
@@ -209,6 +233,9 @@ def main():
     parser.add_argument("--max-iterations", type=int, default=3)
     parser.add_argument("--budget", default="{}", help="JSON budget overrides")
     parser.add_argument("--memory-config", default="{}", help="JSON memory config")
+    parser.add_argument("--execution-config", default="{}",
+                        help="JSON execution config; backend=ssh delegates GPU "
+                        "tools to the remote worker")
     args = parser.parse_args()
     task_text = (Path(args.task[1:]).read_text(encoding="utf-8-sig")
                  if args.task.startswith("@") else args.task)
@@ -224,15 +251,21 @@ def main():
         llm = OpenAICompatibleClient(config, usage=usage)
     registry = default_registry()
     allowed = args.tools.split(",") if args.tools else None
+
     def _json_arg(raw):
         path = Path(raw)
         text = path.read_text(encoding="utf-8-sig") if path.is_file() else raw
         return json.loads(text)
 
     budget = Budget(**_json_arg(args.budget))
-    raw_memory = Path(args.memory_config)
-    memory_cfg = json.loads(raw_memory.read_text(encoding="utf-8-sig")
-                            if raw_memory.is_file() else args.memory_config)
+    memory_cfg = _json_arg(args.memory_config)
+    executor = None
+    execution_cfg = _json_arg(args.execution_config)
+    if execution_cfg.get("backend") == "ssh":
+        from agent.execution.ssh_executor import SshExecutor
+        executor = SshExecutor(registry, host=execution_cfg["host"],
+                               root=execution_cfg["root"],
+                               timeout_seconds=execution_cfg.get("timeout_seconds"))
     folder = args.output.resolve() / (args.task_id or uuid4().hex)
     folder.mkdir(parents=True, exist_ok=True)
     print(folder, flush=True)
@@ -240,11 +273,11 @@ def main():
     controller = AgentController(registry, folder, llm, task_text,
                                  allowed_tools=allowed,
                                  max_iterations=args.max_iterations,
-                                 memory=memory_cfg, budget=budget)
+                                 memory=memory_cfg, budget=budget,
+                                 executor=executor, usage=usage,
+                                 model_requested=config.model)
     controller.orchestrator.bind(trace)
     report = controller.run()
-    if usage is not None:
-        report = {**report, "llm_usage": usage.to_dict()}
     print(json.dumps(report, ensure_ascii=False))
     return 0 if report["status"] in ("accepted", "finished") else 1
 

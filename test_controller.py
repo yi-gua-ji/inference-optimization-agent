@@ -104,16 +104,66 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["status"], "budget_exhausted")
         self.assertEqual(controller.budget.llm_calls, 2)
 
-    def test_tool_budget_exhaustion_stops_the_loop(self):
+    def test_tool_budget_only_denies_and_lets_the_model_finish(self):
         script = [
             decision(action="call_tool", state="Inspect", tool="run_tests",
                      inputs={"gain": 1.0}),
-            decision(action="finish", summary="done"),
+            decision(action="call_tool", state="Inspect", tool="run_tests",
+                     inputs={"gain": 1.0}),
+            decision(action="finish", summary="reporting with existing evidence"),
         ]
         controller = self.build(script, budget=Budget(max_tool_calls=1))
         report = controller.run()
-        self.assertEqual(report["status"], "budget_exhausted")
+        self.assertEqual(report["status"], "finished")
         self.assertEqual(controller.budget.tool_calls, 1)
+        self.assertIn("tool budget exhausted", controller.history[-2]["observation"])
+
+    def test_report_persists_summary_usage_and_models(self):
+        from agent.llm.usage import UsageTracker
+        script = [decision(action="finish", summary="all done")]
+        task_dir = Path(self.tmp.name) / "persist-task"
+        task_dir.mkdir()
+        usage = UsageTracker()
+        controller = AgentController(self.registry, task_dir,
+                                     MockClient(script=script, usage=usage),
+                                     "stub task", guard=SafetyGuard(AcceptancePolicy()),
+                                     memory={"enabled": False}, usage=usage,
+                                     model_requested="mock-model")
+        controller.orchestrator.bind(TaskTrace(task_dir))
+        report = controller.run()
+        self.assertEqual(report["status"], "finished")
+        self.assertEqual(report["final_summary"], "all done")
+        self.assertEqual(report["model_requested"], "mock-model")
+        self.assertEqual(report["model_actual"], "mock-model")
+        self.assertEqual(report["llm_usage"]["llm_calls"], 1)
+        self.assertIn("budget_usage", report)
+        stored = json.loads((task_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored["final_summary"], "all done")
+
+    def test_iterate_isolates_candidate_evidence_between_attempts(self):
+        script = [
+            decision(action="call_tool", state="Inspect", tool="run_tests", inputs={}),
+            decision(action="transition", state="Baseline"),
+            decision(action="propose_hypothesis", hypothesis="first"),
+            decision(action="call_tool", state="Test", tool="run_tests", inputs={}),
+            decision(action="call_tool", state="Correctness", tool="run_correctness",
+                     inputs={}),
+            decision(action="call_tool", state="Benchmark",
+                     tool="compare_experiments", inputs={"gain": -0.5}),
+            decision(action="request_evaluation"),
+            decision(action="propose_hypothesis", hypothesis="second"),
+            decision(action="call_tool", state="Test", tool="run_tests", inputs={}),
+            decision(action="call_tool", state="Correctness", tool="run_correctness",
+                     inputs={}),
+            decision(action="call_tool", state="Benchmark",
+                     tool="compare_experiments", inputs={"gain": 5.0}),
+            decision(action="request_evaluation"),
+            decision(action="finish", summary="accepted on second attempt"),
+        ]
+        controller, report = self.execute(script)
+        self.assertEqual(report["status"], "accepted")
+        self.assertEqual(report["attempts_run"], 2)
+        self.assertEqual(report["evidence_attempts"]["Benchmark/compare_experiments"], 1)
 
     def test_abort_action_ends_the_task(self):
         script = [decision(action="abort", reason="cannot proceed safely")]
