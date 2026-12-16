@@ -4,6 +4,7 @@
   "workloads": {
     "input128_output32_concurrency2": {
       "config": "smoke-4090.json",
+      "expect": {"input_len": 128, "output_len": 32, "concurrency": 2},
       "model_dir": "models/Qwen3-8B",
       "site_packages": ".venv/lib/python3.10/site-packages",
       "historical_output_throughput": [99.25, 99.28, 99.49],
@@ -11,10 +12,10 @@
       "tolerance_pct": 1.0
     },
     "input512_output32_concurrency2": {
-      "config": "smoke-4090.json",
+      "config": "bench-512-c2.json",
+      "expect": {"input_len": 512, "output_len": 32, "concurrency": 2},
       "model_dir": "models/Qwen3-8B",
       "site_packages": ".venv/lib/python3.10/site-packages",
-      "expect": {"input_len": 512, "output_len": 32, "concurrency": 2},
       "reference_artifact": "runs/20261215T033428716270Z/median.json",
       "tolerance_pct": 1.0
     }

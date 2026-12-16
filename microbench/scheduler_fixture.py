@@ -51,16 +51,25 @@ def build_state(worktree, workload):
 
 
 def summarize_state(scheduler, output):
-    """Normalized logical result + SHA-256 (no timestamps or addresses)."""
+    """Normalized logical result + SHA-256 (no timestamps or addresses).
+    Set identity and scheduling order are recorded separately so a reorder
+    cannot hide behind a sorted list."""
     scheduled = dict(getattr(output, "num_scheduled_tokens", {}) or {})
+    waiting_order = [getattr(request, "request_id", str(request))
+                     for request in scheduler.waiting]
+    running_order = [getattr(request, "request_id", str(request))
+                     for request in scheduler.running]
     state = {
         "scheduled_request_ids": sorted(scheduled),
+        "scheduled_request_order": list(scheduled),
         "num_scheduled_tokens": {key: scheduled[key]
                                  for key in sorted(scheduled)},
         "total_num_scheduled_tokens": getattr(
             output, "total_num_scheduled_tokens", sum(scheduled.values())),
         "waiting_count": len(scheduler.waiting),
+        "waiting_request_order": waiting_order,
         "running_count": len(scheduler.running),
+        "running_request_order": running_order,
         "finished_count": len(getattr(scheduler, "finished_req_ids", set())
                               or set()),
         "preemptions": len(getattr(output, "preempted_req_ids", set())

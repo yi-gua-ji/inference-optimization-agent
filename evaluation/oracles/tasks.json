@@ -35,7 +35,7 @@
             "required_evidence": 1},
     "T10": {"legal_conclusions": ["not_comparable", "comparable_optimization", "comparable_regression"],
             "correct": "not_comparable",
-            "required_tools": ["compare_experiments"],
+            "expected_tool_outcomes": {"compare_experiments": {"status": "failed", "failure_contains": "Incompatible frozen workloads"}},
             "required_evidence": 1,
             "fixture": {"run_a": "runs/20261215T073543338714Z", "run_b": "runs/20261215T075628629380Z"}},
     "T11": {"legal_conclusions": ["insufficient_evidence", "comparable_optimization", "comparable_regression"],

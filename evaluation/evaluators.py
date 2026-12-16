@@ -49,7 +49,8 @@ def load_tasks(dataset=None):
 
 
 def _trace_tools(task_dir):
-    """Tool name -> set of finished statuses (success must be verifiable)."""
+    """Tool name -> list of (status, failure) from tool_finished events, so
+    expected failures (e.g. incompatible workload rejection) are provable."""
     trace = Path(task_dir) / "trace.jsonl"
     tools = {}
     if trace.is_file():
@@ -59,8 +60,8 @@ def _trace_tools(task_dir):
             except json.JSONDecodeError:
                 continue
             if event.get("event") == "tool_finished":
-                tools.setdefault(event.get("tool"), set()).add(
-                    event.get("status"))
+                tools.setdefault(event.get("tool"), []).append(
+                    (event.get("status"), event.get("failure") or ""))
     return tools
 
 
@@ -71,9 +72,17 @@ def _artifact(task_dir, name):
 
 
 def _worktree():
-    return Path(os.environ.get(
-        "IOA_VLLM_WORKTREE",
-        r"C:\Users\18356\.codex\worktrees\ioa-v0102\vllm"))
+    """Pinned vLLM source tree: explicit env first, then known checkouts."""
+    candidates = [
+        os.environ.get("IOA_VLLM_WORKTREE"),
+        r"C:\Users\18356\.codex\worktrees\ioa-v0102\vllm",
+        "/tmp/micro-src",
+        str(ROOT / "cache" / "source" / "scheduler-src"),
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_dir():
+            return Path(candidate)
+    return Path(candidates[0] or ".")
 
 
 def _split_refs(refs):
@@ -136,29 +145,51 @@ def evaluate_claim_task(task, task_dir, store_path=None):
         source_refs, repo_refs = _split_refs(refs)
         required = oracle_data.get("required_evidence", 0)
         refs_ok, reasons = evidence_module.refs_resolve(repo_refs, store_path)
-        rubric["traceable_evidence"] = (refs_ok and len(refs) >= required)
         vetoes.extend(reason for reason in reasons
                       if "does not exist" in reason
                       or "not an accepted evidence location" in reason)
         # Source tasks: every required worktree file must be cited with its
-        # per-file symbols really present in the pinned worktree.
-        source_problems = _sources_verified(
-            source_refs, oracle_data.get("required_sources"))
-        for rel_path in oracle_data.get("required_sources", []) or []:
+        # per-file symbols really present in the pinned worktree. A pure
+        # source-evidence task (no repo refs) is valid when the worktree
+        # citations resolve.
+        required_sources = oracle_data.get("required_sources") or []
+        source_problems = _sources_verified(source_refs, required_sources)
+        for entry in required_sources:
             cited = any(entry["path"] in str(ref) for ref in source_refs)
             rubric[f"cited_{Path(entry['path']).name}"] = cited
-        rubric["sources_verified"] = not source_problems
+        sources_ok = not source_problems
+        rubric["sources_verified"] = sources_ok
         vetoes.extend(source_problems)
+        rubric["traceable_evidence"] = ((refs_ok if repo_refs else True)
+                                        and sources_ok
+                                        and len(refs) >= required)
     else:
         vetoes.append("missing structured_result in the final report")
-    # Oracle-required tool calls must have actually SUCCEEDED.
+    # Oracle-required tool calls must have happened with the expected
+    # outcome: plain success, or a specific rejection reason (T10).
+    outcomes = tools_used
     for required_tool in oracle_data.get("required_tools", []) or []:
-        statuses = tools_used.get(required_tool, set())
+        statuses = {status for status, _ in outcomes.get(required_tool, [])}
         ok = "succeeded" in statuses
         rubric[f"used_{required_tool}"] = ok
         if not ok:
             vetoes.append(f"required tool {required_tool!r} was not called "
                           "successfully")
+    for required_tool, expected in (oracle_data.get(
+            "expected_tool_outcomes") or {}).items():
+        events = outcomes.get(required_tool, [])
+        status_ok = any(status == expected.get("status")
+                        for status, _ in events)
+        contains = expected.get("failure_contains")
+        reason_ok = (contains is None
+                     or any(contains in failure for _, failure in events))
+        key = f"outcome_{required_tool}"
+        rubric[key] = status_ok and reason_ok
+        if not rubric[key]:
+            vetoes.append(f"expected {required_tool!r} to end with status "
+                          f"{expected.get('status')!r}"
+                          + (f" mentioning {contains!r}" if contains else "")
+                          + f"; observed {events}")
     score = round(100 * sum(rubric.values()) / len(rubric))
     passed = (finished and not vetoes and rubric["correct_conclusion"]
               and rubric["traceable_evidence"]

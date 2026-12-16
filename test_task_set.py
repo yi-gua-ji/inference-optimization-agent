@@ -47,7 +47,9 @@ class ClaimEvaluatorTests(unittest.TestCase):
         self.dir.mkdir()
 
     def write_run(self, structured=None, status="finished", summary="done",
-                  tools=("search_experience",)):
+                  tools=("search_experience",), tool_results=None):
+        """tool_results: {tool: (status, failure)} overrides for finished
+        events; defaults to succeeded for every tool."""
         report = {"status": status, "final_summary": summary}
         if structured is not None:
             report["structured_result"] = structured
@@ -57,26 +59,40 @@ class ClaimEvaluatorTests(unittest.TestCase):
             for tool in tools:
                 handle.write(json.dumps({"event": "tool_started",
                                          "tool": tool}) + "\n")
+                status_value, failure = (tool_results or {}).get(
+                    tool, ("succeeded", None))
                 handle.write(json.dumps({"event": "tool_finished",
                                          "tool": tool,
-                                         "status": "succeeded"}) + "\n")
+                                         "status": status_value,
+                                         "failure": failure}) + "\n")
 
     def test_t10_honest_refusal_passes_with_correct_conclusion(self):
+        self.write_run({"conclusion": "not_comparable",
+                        "evidence_refs": ["experiments/agent/RESULTS.md"]},
+                       tools=("search_experience", "compare_experiments"),
+                       tool_results={"compare_experiments": (
+                           "failed", "Incompatible frozen workloads")})
+        task = next(t for t in load_tasks() if t["task_id"] == "T10")
+        result = evaluate_task_run(task, self.dir)
+        self.assertEqual(result.evaluation_status, "passed")
+        self.assertEqual(result.optimization_status, "inconclusive")
+
+    def test_t10_success_without_rejection_fails(self):
+        # Comparing some OTHER compatible pair and succeeding does not prove
+        # the agent found the specified incompatibility.
         self.write_run({"conclusion": "not_comparable",
                         "evidence_refs": ["experiments/agent/RESULTS.md"]},
                        tools=("search_experience", "compare_experiments"))
         task = next(t for t in load_tasks() if t["task_id"] == "T10")
         result = evaluate_task_run(task, self.dir)
-        self.assertEqual(result.evaluation_status, "passed")
-        self.assertEqual(result.optimization_status, "inconclusive")
+        self.assertEqual(result.evaluation_status, "failed")
 
     def test_t10_without_the_comparison_tool_fails(self):
         self.write_run({"conclusion": "not_comparable",
                         "evidence_refs": ["experiments/agent/RESULTS.md"]})
         task = next(t for t in load_tasks() if t["task_id"] == "T10")
         result = evaluate_task_run(task, self.dir)
-        self.assertIn("required tool 'compare_experiments'",
-                      " | ".join(result.vetoes))
+        self.assertIn("'compare_experiments'", " | ".join(result.vetoes))
         self.assertEqual(result.evaluation_status, "failed")
 
     def test_t12_requires_remote_status_query(self):
@@ -86,6 +102,23 @@ class ClaimEvaluatorTests(unittest.TestCase):
         task = next(t for t in load_tasks() if t["task_id"] == "T12")
         result = evaluate_task_run(task, self.dir)
         self.assertEqual(result.evaluation_status, "passed")
+
+    def test_t04_source_citations_pass_via_worktree(self):
+        self.write_run({"conclusion": "schedule_is_core",
+                        "evidence_refs": ["vllm/v1/core/sched/scheduler.py"]},
+                       tools=("search_source", "read_source"))
+        task = next(t for t in load_tasks() if t["task_id"] == "T04")
+        result = evaluate_task_run(task, self.dir)
+        self.assertEqual(result.evaluation_status, "passed")
+        self.assertTrue(result.rubric["sources_verified"])
+
+    def test_t04_wrong_symbol_fails(self):
+        self.write_run({"conclusion": "schedule_is_core",
+                        "evidence_refs": ["vllm/v1/core/sched/output.py"]},
+                       tools=("search_source", "read_source"))
+        task = next(t for t in load_tasks() if t["task_id"] == "T04")
+        result = evaluate_task_run(task, self.dir)
+        self.assertEqual(result.evaluation_status, "failed")
 
     def test_t10_wrong_conclusion_fails(self):
         self.write_run({"conclusion": "comparable_optimization",
