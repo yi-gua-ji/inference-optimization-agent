@@ -1,0 +1,8 @@
+{
+  "cpu_model": "13th Gen Intel i9-13900K",
+  "nproc": 32,
+  "governor": "powersave",
+  "python": "3.10.12",
+  "affinity_note": "not pinned; recorded only",
+  "gc": "default"
+}

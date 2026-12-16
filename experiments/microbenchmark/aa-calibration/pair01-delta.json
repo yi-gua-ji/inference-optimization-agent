@@ -1,0 +1,41 @@
+{
+  "pair": "pair01",
+  "note": "A and A-prime are identical frozen versions; deltas measure pure noise",
+  "per_scenario": {
+    "S1": {
+      "median_a_ns": 78400.0,
+      "median_ap_ns": 76121.0,
+      "delta_pct": -2.907
+    },
+    "S2": {
+      "median_a_ns": 171883.5,
+      "median_ap_ns": 174324.0,
+      "delta_pct": 1.42
+    },
+    "S3": {
+      "median_a_ns": 433246.5,
+      "median_ap_ns": 441558.5,
+      "delta_pct": 1.919
+    },
+    "S4": {
+      "median_a_ns": 768851.0,
+      "median_ap_ns": 795459.5,
+      "delta_pct": 3.461
+    },
+    "S5": {
+      "median_a_ns": 773746.0,
+      "median_ap_ns": 797418.5,
+      "delta_pct": 3.059
+    },
+    "S6": {
+      "median_a_ns": 345251.5,
+      "median_ap_ns": 352109.0,
+      "delta_pct": 1.986
+    }
+  },
+  "valid": true,
+  "delta_range_pct": [
+    -2.907,
+    3.461
+  ]
+}

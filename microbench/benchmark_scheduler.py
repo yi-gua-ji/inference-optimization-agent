@@ -56,7 +56,7 @@ def percentile(values, fraction):
     return ordered[index]
 
 
-def statistics(records):
+def compute_statistics(records):
     valid = [record["elapsed_ns"] for record in records if record["valid"]]
     center = statistics.median(valid)
     mad = statistics.median(abs(value - center) for value in valid)
@@ -96,7 +96,7 @@ def main():
             workload = workload_table.load([name])[name]
             records, digest = measure(args.worktree, workload,
                                       args.warmup, args.samples)
-            stats = statistics(records)
+            stats = compute_statistics(records)
             correctness[name] = {"reference_sha256": digest,
                                  "invalid_sample_ids": stats["invalid_sample_ids"]}
             summary[name] = {"workload": workload, "stats": stats,
