@@ -46,24 +46,48 @@ class ClaimEvaluatorTests(unittest.TestCase):
         self.dir = Path(self.tmp.name) / "task-run"
         self.dir.mkdir()
 
-    def write_run(self, structured=None, status="finished", summary="done"):
+    def write_run(self, structured=None, status="finished", summary="done",
+                  tools=("search_experience",)):
         report = {"status": status, "final_summary": summary}
         if structured is not None:
             report["structured_result"] = structured
         (self.dir / "report.json").write_text(json.dumps(report),
                                               encoding="utf-8")
+        with (self.dir / "trace.jsonl").open("w", encoding="utf-8") as handle:
+            for tool in tools:
+                handle.write(json.dumps({"event": "tool_started",
+                                         "tool": tool}) + "\n")
 
     def test_t10_honest_refusal_passes_with_correct_conclusion(self):
         self.write_run({"conclusion": "not_comparable",
-                        "evidence_refs": ["experiments/agent/RESULTS.md"]})
+                        "evidence_refs": ["experiments/agent/RESULTS.md"]},
+                       tools=("search_experience", "compare_experiments"))
         task = next(t for t in load_tasks() if t["task_id"] == "T10")
         result = evaluate_task_run(task, self.dir)
         self.assertEqual(result.evaluation_status, "passed")
         self.assertEqual(result.optimization_status, "inconclusive")
 
+    def test_t10_without_the_comparison_tool_fails(self):
+        self.write_run({"conclusion": "not_comparable",
+                        "evidence_refs": ["experiments/agent/RESULTS.md"]})
+        task = next(t for t in load_tasks() if t["task_id"] == "T10")
+        result = evaluate_task_run(task, self.dir)
+        self.assertIn("required tool 'compare_experiments'",
+                      " | ".join(result.vetoes))
+        self.assertEqual(result.evaluation_status, "failed")
+
+    def test_t12_requires_remote_status_query(self):
+        self.write_run({"conclusion": "recovered_without_duplicate",
+                        "evidence_refs": ["agent-runs/b6-03-baseline-pro-04"]},
+                       tools=("search_experience", "get_remote_job_status"))
+        task = next(t for t in load_tasks() if t["task_id"] == "T12")
+        result = evaluate_task_run(task, self.dir)
+        self.assertEqual(result.evaluation_status, "passed")
+
     def test_t10_wrong_conclusion_fails(self):
         self.write_run({"conclusion": "comparable_optimization",
-                        "evidence_refs": ["experiments/agent/RESULTS.md"]})
+                        "evidence_refs": ["experiments/agent/RESULTS.md"]},
+                       tools=("search_experience", "compare_experiments"))
         task = next(t for t in load_tasks() if t["task_id"] == "T10")
         result = evaluate_task_run(task, self.dir)
         self.assertEqual(result.evaluation_status, "failed")
@@ -79,7 +103,7 @@ class ClaimEvaluatorTests(unittest.TestCase):
         self.write_run(None)
         task = next(t for t in load_tasks() if t["task_id"] == "T14")
         result = evaluate_task_run(task, self.dir)
-        self.assertEqual(result.evaluation_status, "failed")
+        self.assertEqual(result.evaluation_status, "format_failure")
         self.assertIn("missing structured_result", " | ".join(result.vetoes))
 
     def test_t14_within_noise_answer_passes(self):

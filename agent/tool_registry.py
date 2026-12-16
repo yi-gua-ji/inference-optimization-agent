@@ -148,15 +148,21 @@ def _run_benchmark(inputs, ctx):
                      timeout=inputs.get("timeout", 900))
     status, result, failure = run_benchmark(args, ctx.task_dir, ctx.trace)
     payload = {"status": status, "result": result, "failure": failure}
-    # Return the measured medians with the run so the caller sees the real
-    # numbers instead of only an artifact path.
+    # Return the measured medians and the run manifest with the run so the
+    # caller sees real numbers and the workload identity.
     if status == "succeeded" and result:
-        candidate = ctx.task_dir / result
-        median_path = (candidate if candidate.suffix == ".json"
-                       else candidate / "median.json")
+        artifact_dir = ctx.task_dir / Path(result).parent
+        manifest_path = artifact_dir / "manifest.json"
+        median_path = ctx.task_dir / result
+        if median_path.suffix != ".json":
+            median_path = median_path / "median.json"
+            manifest_path = median_path.parent / "manifest.json"
         if median_path.is_file():
             payload["median_metrics"] = json.loads(
                 median_path.read_text(encoding="utf-8"))
+        if manifest_path.is_file():
+            payload["manifest"] = json.loads(
+                manifest_path.read_text(encoding="utf-8"))
     return payload
 
 
@@ -183,6 +189,25 @@ def _compare_experiments(inputs, ctx):
     return compare_experiments(pairs,
                                independent_pairs=inputs.get("independent_pairs", False),
                                confidence=inputs.get("confidence", 0.95))
+
+
+def _get_remote_job_status(inputs, ctx):
+    """Read-only status of remote jobs (call_id filter optional)."""
+    from agent_runtime import ROOT
+    jobs_dir = ROOT / "remote-jobs"
+    if not jobs_dir.is_dir():
+        return {"jobs": []}
+    call_id = inputs.get("call_id")
+    pattern = f"{call_id}*.state.json" if call_id else "*.state.json"
+    jobs = []
+    for path in sorted(jobs_dir.glob(pattern), reverse=True):
+        try:
+            jobs.append(json.loads(path.read_text(encoding="utf-8")))
+        except json.JSONDecodeError:
+            continue
+        if len(jobs) >= int(inputs.get("limit", 10)):
+            break
+    return {"jobs": jobs}
 
 
 def _list_runs(inputs, ctx):
@@ -322,6 +347,13 @@ TOOL_SPECS = (
                         "confidence": NUM_SCHEMA},
          "required": ["pairs"]}, 120),
      _compare_experiments),
+    (ToolSpec(
+        "get_remote_job_status",
+        "Read remote job states (PENDING/RUNNING/succeeded/failed) for recovery",
+        {"type": "object",
+         "properties": {"call_id": {"type": "string"},
+                        "limit": INT_SCHEMA}}, 30),
+     _get_remote_job_status),
     (ToolSpec(
         "list_runs", "List recorded benchmark runs under runs/ with workload summaries",
         {"type": "object",

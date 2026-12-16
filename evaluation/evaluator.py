@@ -74,7 +74,8 @@ def _load_run_artifacts(task_dir):
         duration = remote.get("duration_seconds") or 0
         remote_info = {"duration_seconds": duration,
                        "remote_dir": remote.get("remote_dir"),
-                       "status": remote.get("status")}
+                       "status": remote.get("status"),
+                       "manifest": remote.get("manifest") or {}}
         if not (remote.get("status") == "succeeded" and duration > 30
                 and metrics.get("output_throughput")):
             metrics = None
@@ -113,11 +114,28 @@ def near(value, reference, tol):
             and abs(value - reference) / abs(reference) <= tol)
 
 
-def evaluate_baseline_report(task_dir, store_path=None, require_structured=False):
+def evaluate_baseline_report(task_dir, store_path=None, require_structured=False,
+                             expected_workload_key=None):
     task_dir = Path(task_dir).resolve()
     report, inputs, metrics, remote_info, searched = _load_run_artifacts(task_dir)
     workload_key, frozen = None, None
-    if inputs and inputs.get("config"):
+    if expected_workload_key:
+        # Task-bound evaluation: T08 etc. must judge against THEIR workload,
+        # even though the config file name is shared with T07.
+        workload_key = expected_workload_key
+        frozen = oracle.workload(workload_key)
+        expect = frozen.get("expect")
+        manifest = (report.get("run_manifest")
+                    or (remote_info or {}).get("manifest") or {})
+        mismatched = [key for key, value in (expect or {}).items()
+                      if manifest.get(key) is not None
+                      and manifest[key] != value]
+        if manifest and mismatched:
+            vetoes_pending = (f"run manifest does not match the task's frozen "
+                              f"workload: {mismatched}")
+        else:
+            vetoes_pending = None
+    elif inputs and inputs.get("config"):
         try:
             workload_key, frozen = oracle.workload_for_config(inputs["config"])
         except KeyError:
@@ -136,11 +154,14 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
         vetoes.append("no real GPU benchmark executed")
     if inputs and workload_key is None:
         vetoes.append("benchmark inputs do not match any frozen workload")
+    if expected_workload_key and vetoes_pending:
+        vetoes.append(vetoes_pending)
     real_ot = (metrics or {}).get("output_throughput")
     details = {"mode": None, "measured_metrics": metrics, "remote": remote_info,
                "benchmark_inputs": inputs,
                "final_summary": report.get("final_summary")}
     budget = report.get("budget_usage") or {}
+    usage = report.get("llm_usage") or {}
     details["metrics"] = {
         "status": report.get("status"),
         "failure_category": classify_failure(report),
@@ -148,8 +169,8 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
         "tool_calls": budget.get("tool_calls"),
         "benchmark_calls": budget.get("benchmark_calls"),
         "invalid_decisions": budget.get("invalid_decisions"),
-        "input_tokens": budget.get("input_tokens"),
-        "output_tokens": budget.get("output_tokens"),
+        "input_tokens": budget.get("input_tokens") or usage.get("input_tokens"),
+        "output_tokens": budget.get("output_tokens") or usage.get("output_tokens"),
         "elapsed_seconds": budget.get("elapsed_seconds")}
 
     source, mode = _structured_source(report, require_structured)

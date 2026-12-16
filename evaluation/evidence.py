@@ -44,7 +44,7 @@ def ref_resolves(ref, store_path=None):
     normalized = ref.replace("\\", "/")
     if not normalized.startswith(RELEVANT_ROOTS):
         return False, f"not an accepted evidence location: {ref}"
-    if (ROOT / ref).resolve().is_file():
+    if (ROOT / ref).resolve().exists():
         return True, None
     return False, f"evidence path does not exist: {ref}"
 

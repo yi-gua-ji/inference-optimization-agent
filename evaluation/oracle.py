@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 GROUND_TRUTH_PATH = Path(__file__).resolve().parent / "ground_truth.json"
+ROOT = Path(__file__).resolve().parents[1]
 
 _CACHE = None
 
@@ -32,7 +33,16 @@ def workload_for_config(config_name):
 
 
 def historical_references(key):
-    return tuple(workload(key)["historical_output_throughput"])
+    record = workload(key)
+    if "historical_output_throughput" in record:
+        return tuple(record["historical_output_throughput"])
+    if "reference_artifact" in record:
+        artifact = ROOT / record["reference_artifact"]
+        if artifact.is_file():
+            data = json.loads(artifact.read_text(encoding="utf-8"))
+            return (float(data["output_throughput"]),)
+        return ()
+    return ()
 
 
 def tolerance_pct(key):
