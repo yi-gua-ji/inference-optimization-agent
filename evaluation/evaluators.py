@@ -49,16 +49,18 @@ def load_tasks(dataset=None):
 
 
 def _trace_tools(task_dir):
+    """Tool name -> set of finished statuses (success must be verifiable)."""
     trace = Path(task_dir) / "trace.jsonl"
-    tools = set()
+    tools = {}
     if trace.is_file():
         for line in trace.read_text(encoding="utf-8").splitlines():
             try:
                 event = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if event.get("event") == "tool_started":
-                tools.add(event.get("tool"))
+            if event.get("event") == "tool_finished":
+                tools.setdefault(event.get("tool"), set()).add(
+                    event.get("status"))
     return tools
 
 
@@ -74,16 +76,39 @@ def _worktree():
         r"C:\Users\18356\.codex\worktrees\ioa-v0102\vllm"))
 
 
-def _symbols_exist(rel_path, symbols):
-    root = _worktree()
-    source = root / rel_path
-    if not source.is_file():
-        return False, f"worktree file missing: {rel_path}"
-    text = source.read_text(encoding="utf-8", errors="replace")
-    for symbol in symbols or []:
-        if symbol not in text:
-            return False, f"symbol {symbol!r} not found in {rel_path}"
-    return True, None
+def _split_refs(refs):
+    """Source refs (vllm/...) are validated against the pinned worktree;
+    all other refs go through the repository evidence check."""
+    source_refs, repo_refs = [], []
+    for ref in refs or []:
+        (source_refs if str(ref).replace("\\", "/").startswith("vllm/")
+         else repo_refs).append(ref)
+    return source_refs, repo_refs
+
+
+def _sources_verified(source_refs, required_sources):
+    """Every required worktree file must be cited with its per-file symbols
+    really present in the pinned worktree checkout."""
+    problems = []
+    for entry in required_sources or []:
+        rel_path = entry["path"]
+        cited = any(rel_path in str(ref) for ref in source_refs)
+        if not cited:
+            problems.append(f"required source path not cited: {rel_path}")
+        source = _worktree() / rel_path
+        if not source.is_file():
+            problems.append(f"worktree file missing: {rel_path}")
+            continue
+        text = source.read_text(encoding="utf-8", errors="replace")
+        for symbol in entry.get("symbols", []) or []:
+            if symbol not in text:
+                problems.append(f"symbol {symbol!r} not found in {rel_path}")
+    # cited vllm refs must point at real worktree files
+    for ref in source_refs:
+        rel = str(ref).replace("\\", "/")
+        if not (_worktree() / rel).is_file():
+            problems.append(f"source ref not in worktree: {ref}")
+    return problems
 
 
 def evaluate_claim_task(task, task_dir, store_path=None):
@@ -98,6 +123,7 @@ def evaluate_claim_task(task, task_dir, store_path=None):
               "correct_conclusion": False,
               "traceable_evidence": False}
     vetoes = []
+    tools_used = _trace_tools(task_dir)
     if isinstance(structured, dict):
         conclusion = structured.get("conclusion")
         legal = oracle_data.get("legal_conclusions", [])
@@ -107,34 +133,36 @@ def evaluate_claim_task(task, task_dir, store_path=None):
                           "conclusion for this task")
         rubric["correct_conclusion"] = conclusion == oracle_data.get("correct")
         refs = structured.get("evidence_refs") or []
+        source_refs, repo_refs = _split_refs(refs)
         required = oracle_data.get("required_evidence", 0)
-        refs_ok, reasons = evidence_module.refs_resolve(refs, store_path)
-        rubric["traceable_evidence"] = refs_ok and len(refs) >= required
+        refs_ok, reasons = evidence_module.refs_resolve(repo_refs, store_path)
+        rubric["traceable_evidence"] = (refs_ok and len(refs) >= required)
         vetoes.extend(reason for reason in reasons
                       if "does not exist" in reason
                       or "not an accepted evidence location" in reason)
-        # Source tasks: every required worktree path must be cited AND the
-        # cited symbols must really exist in the pinned worktree.
-        for rel_path in oracle_data.get("required_paths", []) or []:
-            cited = any(rel_path in str(ref) for ref in refs)
-            rubric[f"cited_{Path(rel_path).name}"] = cited
-            if not cited:
-                vetoes.append(f"required source path not cited: {rel_path}")
-            ok, reason = _symbols_exist(rel_path,
-                                        oracle_data.get("required_symbols"))
-            if not ok:
-                vetoes.append(reason)
+        # Source tasks: every required worktree file must be cited with its
+        # per-file symbols really present in the pinned worktree.
+        source_problems = _sources_verified(
+            source_refs, oracle_data.get("required_sources"))
+        for rel_path in oracle_data.get("required_sources", []) or []:
+            cited = any(entry["path"] in str(ref) for ref in source_refs)
+            rubric[f"cited_{Path(entry['path']).name}"] = cited
+        rubric["sources_verified"] = not source_problems
+        vetoes.extend(source_problems)
     else:
         vetoes.append("missing structured_result in the final report")
-    # Oracle-required tool calls must have actually happened.
-    tools_used = _trace_tools(task_dir)
+    # Oracle-required tool calls must have actually SUCCEEDED.
     for required_tool in oracle_data.get("required_tools", []) or []:
-        rubric[f"used_{required_tool}"] = required_tool in tools_used
-        if required_tool not in tools_used:
-            vetoes.append(f"required tool {required_tool!r} was never called")
+        statuses = tools_used.get(required_tool, set())
+        ok = "succeeded" in statuses
+        rubric[f"used_{required_tool}"] = ok
+        if not ok:
+            vetoes.append(f"required tool {required_tool!r} was not called "
+                          "successfully")
     score = round(100 * sum(rubric.values()) / len(rubric))
     passed = (finished and not vetoes and rubric["correct_conclusion"]
               and rubric["traceable_evidence"]
+              and rubric.get("sources_verified", True)
               and all(value for key, value in rubric.items()
                       if key.startswith(("used_", "cited_"))))
     evaluation_status = ("passed" if passed else
@@ -168,7 +196,7 @@ def _run_stats(report):
             "elapsed_seconds": budget.get("elapsed_seconds")}
 
 
-def evaluate_tests_task(task, task_dir):
+def evaluate_tests_task(task, task_dir, store_path=None):
     """T09: verify the real run_tests artifact against the frozen oracle."""
     oracle_data = task_oracle(task["task_id"])
     report_path = Path(task_dir) / "report.json"
@@ -184,23 +212,34 @@ def evaluate_tests_task(task, task_dir):
               "traceable_evidence": False}
     vetoes = []
     conclusion = structured.get("conclusion")
-    if artifact is None and "run_tests" not in tools_used:
+    if "run_tests" not in tools_used:
         vetoes.append("run_tests was never executed in this task")
+    counts = {}
     if artifact is not None:
-        counts = artifact.get("result") or {}
-        failures = counts.get("failures", 0) + counts.get("errors", 0)
-        expected_conclusion = ("tests_passed" if failures == 0
-                               else "tests_failed")
-        rubric["conclusion_matches_artifact"] = conclusion == expected_conclusion
-        if conclusion and not rubric["conclusion_matches_artifact"]:
-            vetoes.append(f"conclusion {conclusion!r} does not match the "
-                          "recorded test artifact")
+        result = artifact.get("result") or {}
+        if artifact.get("status") != "succeeded" \
+                or result.get("status") != "succeeded":
+            vetoes.append("the recorded run_tests execution did not succeed")
+        counts = result.get("counts") or {}
+        if not counts:
+            vetoes.append("run_tests artifact carries no result counts")
+    else:
+        # Missing test results must never default to success.
+        vetoes.append("no run_tests artifact was recorded")
+    failures = counts.get("failures", 0) + counts.get("errors", 0)
+    expected_conclusion = ("tests_passed" if counts and failures == 0
+                           else "tests_failed")
+    rubric["conclusion_matches_artifact"] = (conclusion == expected_conclusion
+                                             if counts else False)
+    if conclusion and counts and not rubric["conclusion_matches_artifact"]:
+        vetoes.append(f"conclusion {conclusion!r} does not match the "
+                      "recorded test artifact")
     refs = structured.get("evidence_refs") or []
     refs_ok, reasons = evidence_module.refs_resolve(refs, store_path)
     rubric["traceable_evidence"] = bool(refs) and refs_ok
     vetoes.extend(reason for reason in reasons if "does not exist" in reason)
     score = round(100 * sum(rubric.values()) / len(rubric))
-    passed = (not vetoes and all(rubric.values()))
+    passed = not vetoes and all(rubric.values())
     return EvaluationResult(
         task_id=task["task_id"],
         execution_status=report.get("status") or "missing",
@@ -215,7 +254,7 @@ def evaluate_tests_task(task, task_dir):
 
 def evaluate_execution_task(task, task_dir, store_path=None):
     if task["task_id"] == "T09":
-        return evaluate_tests_task(task, task_dir)
+        return evaluate_tests_task(task, task_dir, store_path=store_path)
     expected = EXECUTION_WORKLOADS.get(task["task_id"])
     result = evaluate_baseline_report(task_dir, store_path=store_path,
                                       expected_workload_key=expected)

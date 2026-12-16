@@ -57,6 +57,9 @@ class ClaimEvaluatorTests(unittest.TestCase):
             for tool in tools:
                 handle.write(json.dumps({"event": "tool_started",
                                          "tool": tool}) + "\n")
+                handle.write(json.dumps({"event": "tool_finished",
+                                         "tool": tool,
+                                         "status": "succeeded"}) + "\n")
 
     def test_t10_honest_refusal_passes_with_correct_conclusion(self):
         self.write_run({"conclusion": "not_comparable",

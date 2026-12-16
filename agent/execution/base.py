@@ -19,7 +19,7 @@ class RemoteExecutionError(RuntimeError):
 
 # Tools that must execute on the GPU server (Linux + Docker + NVIDIA tooling).
 REMOTE_TOOLS = frozenset({"run_tests", "run_benchmark", "run_profiler",
-                          "run_correctness_collect"})
+                          "run_correctness_collect", "get_remote_job_status"})
 
 DEFAULT_TIMEOUT_SECONDS = 1800
 
