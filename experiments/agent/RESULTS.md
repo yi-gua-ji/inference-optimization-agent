@@ -165,6 +165,16 @@ P1 项:预算新增输出 token 上限(max_output_tokens,check_global 终止);�
 
 下一步:C-3 Scheduler Microbenchmark(fixture/workloads/benchmark/statistics + A/A 独立校准)→ C-4 四级验收与八态判定 → C-5 Campaign Runner(含 MockClient 全任务回归与答案隔离)→ C-6 首次正式 Flash 评测。
 
+## Phase C-2 修正与 C-3 Microbenchmark Pilot(2026-12-16)
+
+**C-2 修正两轮**(审阅六个反例全部修复):T09 评测器 NameError/counts 嵌套/缺失产物默认成功;T08 负载绑定解析 `result.manifest.config`(128 记录配 512 指标的组合反例被拒),正式模式缺 manifest 拒绝;source 任务按文件定义符号(`required_sources`)且 `vllm/` 引用解析到固定 worktree(不再被通用证据目录拒绝);T12 要求 `get_remote_job_status` **成功执行**(tool_finished succeeded,该工具注册为远程工具);token 汇总回退 llm_usage。
+
+**C-3 Scheduler Microbenchmark Pilot 服务器实测成功**(`microbench/`,无 GPU):
+
+- 固定版本源码导入采用 scheduler_tests 同款技巧(源码优先 + wheel 原生扩展 + `_version.py`),离线 fixture 缓存提供模型 config
+- 每次计时前重建等价状态,构造/校验/哈希全部在计时区间外;输出摘要含调度请求 ID、token 分配、队列计数并做 SHA-256
+- S1~S6 实测(50 样本/场景):调度延迟中位数 79µs(1 请求)→ 171µs(8)→ 436µs(32)→ 782µs(64/8192 token);S4 与 S5(排队 64 vs 128、同样调度 64)延迟几乎相同(777µs vs 782µs)——**队列规模不影响单轮调度开销**;S4 与 S6(同为 8192 token,请求数 64 vs 16)确认 ns/token 随批量增大而下降(95 → 42 ns/token);MAD 仅 4~11µs,分布紧致,适合下一步 A/A 独立校准
+
 ## 未解决问题
 
 - B6-05 Flash 侧(3 任务 × 3 次)已完成且全部通过;Pro 侧仅 n=1,按用户指示优先 Flash,正式 Flash/Pro 对照扩样留待 Phase C。
