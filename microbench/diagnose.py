@@ -88,7 +88,9 @@ def measure(worktree, workload, warmup, samples, golden_digest,
             records.append({
                 "sample_id": sample_id, "wall_start_ns": wall_start,
                 "wall_end_ns": wall_start + elapsed, "elapsed_ns": elapsed,
-                "thread_cpu_ns": cpu, "gc_overlap_ns": gc_overlap,
+                "thread_cpu_ns": cpu,
+                "gc_overlap_ns": (sum(overlap.values())
+                                  if overlap is not None else None),
                 "gc_overlap_by_generation": overlap,
                 "output_sha256": digest,
                 "matches_golden": digest == golden_digest,

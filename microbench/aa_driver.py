@@ -78,6 +78,13 @@ def pair_delta(base, pair_id):
     return payload
 
 
+def batch_already_done(base, batch_id):
+    """A batch with a persisted summary counts as completed even when the
+    state file was lost - this is what makes interrupted runs resumable."""
+    return (Path(base) / f"batch-{batch_id}" /
+            f"summary-{batch_id}.json").is_file()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worktree", required=True)
@@ -94,7 +101,8 @@ def main():
         pair = f"pair{pair_id:02d}"
         for variant in ("a", "ap"):
             batch_id = f"{pair}-{variant}"
-            if batch_id in state["completed_batches"]:
+            if batch_id in state["completed_batches"] or \
+                    batch_already_done(args.base, batch_id):
                 print(f"[aa] {batch_id} already completed, skipping",
                       flush=True)
                 continue
