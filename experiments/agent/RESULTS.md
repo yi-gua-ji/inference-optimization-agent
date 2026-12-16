@@ -157,6 +157,14 @@ P1 项:预算新增输出 token 上限(max_output_tokens,check_global 终止);�
 
 135 项测试双端通过。下一步:C-2 任务集(15 任务)→ C-3/C-4 四级优化验收与八态判定 → C-5 Campaign Runner → C-6 首次正式 Flash 评测。
 
+## Phase C-1.5 + C-2 评测边界修复与任务集(2026-12-16)
+
+**C-1.5**(审阅四个新反例全部修复):delta/verdict 改由**真实产物 + 冻结最近参考**计算,模型舍入不再能翻转验收判定(100.50 真实 vs 100.46 报告反例 → ABOVE_TOLERANCE);基线复现与优化语义分离——复现判定为方向感知的 WITHIN/ABOVE/BELOW_TOLERANCE,`optimization_status` 在无候选修改时恒为 inconclusive;正式模式只接受 `structured_result` 字段(summary_json 兼容路径在正式模式判 format_failure),字符串/非有限数值判 format_failure,证据引用限定 experiments/runs/agent-runs 三个目录(.gitignore 拒绝),未收录近似参考值 99.57 拒绝(0.05% 匹配);policies 死函数修复;token 数据接入评测结果供成本汇总。
+
+**C-2 任务集**:`evaluation/tasks.json` 15 个任务(T01~T15,五类 × 3:性能分析/源码理解/实验执行/异常恢复/证据推理,含难度与工具预算),**开发集 10 + 保留集 5**(每类各留一个 held-out:T03/T06/T08/T11/T15);`evaluation/oracles/tasks.json` 独立参考答案(合法结论集合 + 正确结论 + 必要证据数,T07 绑定冻结 workload,T08/T09 冻结说明);`evaluation/evaluators.py` 分类评测器——claim 类(analysis/source/recovery/reasoning)校验结论合法性、正确性与证据可解析性(含 worktree 路径引用),execution 类接入基线评测器。诚实拒判(如 T10 判 not_comparable)即可通过。
+
+下一步:C-3 Scheduler Microbenchmark(fixture/workloads/benchmark/statistics + A/A 独立校准)→ C-4 四级验收与八态判定 → C-5 Campaign Runner(含 MockClient 全任务回归与答案隔离)→ C-6 首次正式 Flash 评测。
+
 ## 未解决问题
 
 - B6-05 Flash 侧(3 任务 × 3 次)已完成且全部通过;Pro 侧仅 n=1,按用户指示优先 Flash,正式 Flash/Pro 对照扩样留待 Phase C。
