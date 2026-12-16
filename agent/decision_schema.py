@@ -4,7 +4,12 @@ The model proposes one action at a time; the deterministic runtime validates
 the action against the state machine, the tool registry and the acceptance
 policy. Thresholds, iteration limits, resource limits and the final ACCEPT
 verdict are never decided by the model.
+
+finish actions may additionally carry a machine-checkable
+"structured_result" object (measured values, references, verdict) that the
+independent evaluator validates against real artifacts.
 """
+import json
 
 DECISION_ACTIONS = ("call_tool", "transition", "propose_hypothesis",
                     "request_evaluation", "finish", "abort")
@@ -21,6 +26,7 @@ DECISION_SCHEMA = {
         "rationale": {"type": "string"},
         "experience_refs": {"type": "array"},
         "summary": {"type": "string"},
+        "structured_result": {"type": "object"},
         "reason": {"type": "string"},
     },
 }
@@ -56,6 +62,13 @@ def validate_decision(payload):
     if not isinstance(refs, list) or any(not isinstance(r, str) for r in refs):
         raise DecisionError("experience_refs must be a list of strings")
     decision["experience_refs"] = refs
+    structured_result = payload.get("structured_result")
+    if structured_result is not None:
+        if not isinstance(structured_result, dict):
+            raise DecisionError("structured_result must be an object")
+        if len(json.dumps(structured_result, ensure_ascii=False)) > 20000:
+            raise DecisionError("structured_result exceeds 20000 characters")
+        decision["structured_result"] = structured_result
     if action == "call_tool" and not decision.get("tool"):
         raise DecisionError("call_tool requires a tool name")
     if action == "transition" and not decision.get("state"):

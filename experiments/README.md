@@ -26,6 +26,7 @@
 | B6-04 异常反馈纠错（Flash，A/B/C） | [A 报告](../agent-runs/b6-04a-input-mismatch/report.json) · [B 报告](../agent-runs/b6-04b-concurrency-mismatch/report.json) · [C 报告](../agent-runs/b6-04c-missing-run/report.json) | 三种异常均正确拒绝编造、如实报告证据不足 |
 | B6-05 Flash 3任务×3次对照 | [汇总](agent/b6-05-flash-results.json) · [驱动脚本](agent/run_b6_05.py) | 9/9 finished；基线 3×100 分，0 编造；与 Pro 质量持平、输出 token 约 1/3 |
 | B6-04.5 评测可靠性完善 | [打分器 v2](agent/score_b6_03.py) · [重评记录](agent/b6-03-rescored-v2.json) | 反例测试锁定编造否决；指纹作用域修复；v2 重评 4 运行维持 100 分 |
+| Phase C-1 独立评测层 | [评测器](../evaluation/evaluator.py) · [冻结事实](../evaluation/ground_truth.json) · [重评](agent/b6-03-rescored.json) | 事实与模型分离：oracle 基线/容差/verdict 独立裁决；三态结果；反例 A/B 均被否决 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 

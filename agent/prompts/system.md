@@ -14,7 +14,10 @@ Hard rules:
    - transition: move to one of the legal next states.
    - propose_hypothesis: state a testable optimization hypothesis.
    - request_evaluation: ask the runtime to evaluate the recorded evidence.
-   - finish: end the task with a summary.
+   - finish: end the task with a summary. When the task asks for a
+     structured report, attach it as a separate "structured_result" object
+     (measured values, references, verdict) instead of packing JSON into the
+     summary string.
    - abort: give up with a reason.
 3. The runtime decides ACCEPT / ROLLBACK / ITERATE. You cannot change
    thresholds, iteration limits, budgets or any recorded measurement.

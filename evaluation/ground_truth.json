@@ -1,0 +1,14 @@
+{
+  "frozen_at": "2026-12-16",
+  "provenance": "A/A calibration (experiments/agent/aa-analysis.json) and the recorded Qwen3-8B BF16 smoke-4090.json baselines in experiments/agent/RESULTS.md; values are frozen here so the evaluator never reads them from the model or from mutable docs",
+  "workloads": {
+    "input128_output32_concurrency2": {
+      "config": "smoke-4090.json",
+      "model_dir": "models/Qwen3-8B",
+      "site_packages": ".venv/lib/python3.10/site-packages",
+      "historical_output_throughput": [99.25, 99.28, 99.49],
+      "band": [99.25, 99.49],
+      "tolerance_pct": 1.0
+    }
+  }
+}

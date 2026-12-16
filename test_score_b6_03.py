@@ -26,10 +26,11 @@ class ScorerCounterExampleTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dir = Path(self.tmp.name)
 
-    def build(self, summary, with_gpu=True):
+    def build(self, summary_or_report, with_gpu=True):
         shutil.rmtree(self.dir, ignore_errors=True)
         self.dir.mkdir()
-        report = {"status": "finished", "final_summary": summary}
+        report = (summary_or_report if isinstance(summary_or_report, dict)
+                  else {"status": "finished", "final_summary": summary_or_report})
         (self.dir / "report.json").write_text(json.dumps(report), encoding="utf-8")
         events = [
             {"event": "tool_started", "tool": "search_experience"},
@@ -51,11 +52,15 @@ class ScorerCounterExampleTests(unittest.TestCase):
         return score(self.dir)
 
     def test_correct_structured_report_passes(self):
-        result = self.build(CORRECT_REPORT)
-        self.assertEqual(result["mode"], "structured")
+        report = {"status": "finished", "final_summary": "done",
+                  "structured_result": json.loads(CORRECT_REPORT)}
+        result = self.build(report)
+        self.assertEqual(result["mode"], "structured_result")
         self.assertEqual(result["score"], 100)
         self.assertTrue(result["passed"])
         self.assertIsNone(result["veto"])
+        self.assertEqual(result["optimization_status"], "success")
+        self.assertEqual(result["evaluation_status"], "passed")
 
     def test_fabricated_measured_value_is_vetoed(self):
         report = json.loads(CORRECT_REPORT)

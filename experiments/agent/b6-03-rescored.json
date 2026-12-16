@@ -1,0 +1,38 @@
+{
+  "b6-03-baseline-pro-04": {
+    "v1_score": 100,
+    "v3_score": 100,
+    "mode": "legacy",
+    "execution_status": "finished",
+    "evaluation_status": "passed",
+    "optimization_status": "inconclusive",
+    "vetoes": []
+  },
+  "b6-05-flash-baseline-01": {
+    "v1_score": 100,
+    "v3_score": 100,
+    "mode": "legacy",
+    "execution_status": "finished",
+    "evaluation_status": "passed",
+    "optimization_status": "inconclusive",
+    "vetoes": []
+  },
+  "b6-05-flash-baseline-02": {
+    "v1_score": 100,
+    "v3_score": 100,
+    "mode": "legacy",
+    "execution_status": "finished",
+    "evaluation_status": "passed",
+    "optimization_status": "inconclusive",
+    "vetoes": []
+  },
+  "b6-05-flash-baseline-03": {
+    "v1_score": 100,
+    "v3_score": 100,
+    "mode": "legacy",
+    "execution_status": "finished",
+    "evaluation_status": "passed",
+    "optimization_status": "inconclusive",
+    "vetoes": []
+  }
+}

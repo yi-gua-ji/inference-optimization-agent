@@ -145,6 +145,18 @@ P1 项:预算新增输出 token 上限(max_output_tokens,check_global 终止);�
 
 **离线重评**:v2 打分器对 4 个既有基线运行(pro-04 + Flash ×3)重评,全部维持 100/100(legacy 模式)——原分数经更严检查后不变,新旧分数存档于 `b6-03-rescored-v2.json`。正式 B6-05 18 次对照(统一 8192 上限、交替顺序、结构化报告)将在该版本代码上运行;此前 Flash 3×3 扫描降级为开发实验。
 
+## Phase C-1 统一评测协议与独立参考答案(2026-12-16)
+
+审阅确认 v2 打分器仍有两个反例:模型自报 reference=80/容差 30/伪 exp 编号可得 100 分(评测器采信了模型的事实),0.5pp 容差掩盖 −0.087% 的符号错误。据此建立独立评测层,评测事实与模型输出彻底分离:
+
+- **`evaluation/` 包**:oracle(冻结 ground_truth.json:历史基线 99.25/99.28/99.49、容差 1%、合法配置)、policies(评测器自行计算 verdict,模型声明的容差不参与判定)、evidence(证据引用必须解析到真实文件或**经验库中真实存在的 exp 编号**——exp_999999 直接否决)、result_schema(三态结果)、evaluator、metrics(失败分类:LLM 响应/非法决策/工具失败/预算耗尽/基础设施)、task_schema。
+- **三态结果**:`execution_status`(任务是否正常结束)/ `evaluation_status`(passed/failed/format_failure/insufficient_evidence)/ `optimization_status`(success/performance_regression/inconclusive)——"诚实拒判"可同时是执行正常、评测通过、优化证据不足。
+- **反例修复**:reference 必须命中冻结历史记录否则否决;容差必须等于冻结值否则否决;verdict 由评测器按冻结容差计算,模型声明必须一致;delta 符号错误直接否决(容差收紧到 0.1pp);实测值容差 0.05%。
+- **`structured_result` 协议**:finish 动作新增独立 `structured_result` 对象(summary 保持人类可读),控制器持久化进 report.json;`--require-structured` 正式模式下缺失即 format failure。诚实拒判(未声称测量值即 finish)判 insufficient_evidence 而非 failed。
+- **离线重评**:v3 评测器对 4 个基线运行重评全部 100/100 且 evaluation=passed,但 **optimization_status=inconclusive**(legacy 自由文本无法独立核验 verdict)——即历史成绩成立、但正式的优化确认必须使用结构化报告,下一轮运行起生效。
+
+135 项测试双端通过。下一步:C-2 任务集(15 任务)→ C-3/C-4 四级优化验收与八态判定 → C-5 Campaign Runner → C-6 首次正式 Flash 评测。
+
 ## 未解决问题
 
 - B6-05 Flash 侧(3 任务 × 3 次)已完成且全部通过;Pro 侧仅 n=1,按用户指示优先 Flash,正式 Flash/Pro 对照扩样留待 Phase C。

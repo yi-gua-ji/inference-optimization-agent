@@ -42,6 +42,7 @@ class AgentController:
         self.model_requested = model_requested
         self.model_actual = None
         self.final_summary = None
+        self.final_structured = None
         self.history = []
         self.status = None
         self.failure = None
@@ -121,6 +122,7 @@ class AgentController:
         except Exception as exc:
             self.status, self.failure = "failed", f"{type(exc).__name__}: {exc}"
         extras = {"final_summary": self.final_summary,
+                  "structured_result": self.final_structured,
                   "model_requested": self.model_requested,
                   "model_actual": self.model_actual,
                   "budget_usage": self.budget.to_dict(),
@@ -201,6 +203,7 @@ class AgentController:
         if action == "finish":
             self.status = "finished"
             self.final_summary = decision.get("summary") or "task finished"
+            self.final_structured = decision.get("structured_result")
             return self.final_summary
         if action == "abort":
             self.status = "aborted"
