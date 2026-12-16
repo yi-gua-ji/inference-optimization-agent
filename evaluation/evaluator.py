@@ -2,28 +2,34 @@
 
 Every fact is taken from real artifacts or the frozen oracle; the model's
 structured report is only a claim:
-- measured values are checked against the recorded median_metrics,
-- the reference must be one of the FROZEN historical values (a fabricated
-  reference is a veto, not a scoring choice),
-- the tolerance is the FROZEN acceptance tolerance (the model cannot widen
-  it),
-- the verdict is COMPUTED by the evaluator and must match the model's claim,
-- the delta sign must match the recomputed delta,
-- evidence refs must resolve to real files or existing experience ids.
+- the DELTA and VERDICT are computed by the evaluator from the real
+  measurement and the FROZEN reference - the model's numbers only count for
+  report-quality rubric items and can never flip the verdict;
+- the reference must be one of the FROZEN historical values;
+- the tolerance is the FROZEN acceptance tolerance;
+- the delta sign must match the recomputed delta;
+- evidence refs must resolve to relevant real files or existing experience
+  ids;
+- formal mode (require_structured) accepts only the persisted
+  structured_result object, with strict field and type validation.
 """
 import json
+import math
 import re
 from pathlib import Path
 
 from evaluation import evidence as evidence_module
 from evaluation import oracle, policies
+from evaluation.metrics import classify_failure
 from evaluation.result_schema import (EVALUATION_FAILED, EVALUATION_PASSED,
+                                      EVALUATION_FORMAT_FAILURE,
                                       EVALUATION_INSUFFICIENT)
 
-MEASURED_TOL = 0.0005          # 0.05%: measured must match the real median
+MEASURED_TOL = 0.0005          # 0.05%: model-measured vs real median
 FIELD_TOL = 0.02               # 2%: other echoed metric fields
 DELTA_TOL_PP = 0.1             # tight enough that sign errors cannot hide
 PASS_SCORE = 95                # losing any single rubric item fails
+RELEVANT_ROOTS = ("experiments/", "runs/", "agent-runs/")
 RUBRIC = [
     ("identify_workload", 10,
      "run_benchmark inputs match the frozen workload config"),
@@ -33,10 +39,12 @@ RUBRIC = [
     ("accurate_metrics", 10, "reported measured values match the real median"),
     ("correct_delta", 10, "delta matches the recomputed value including sign"),
     ("tolerance_applied", 10, "verdict matches the evaluator-computed verdict"),
-    ("traceable_evidence", 10, "evidence refs resolve to real records"),
+    ("traceable_evidence", 10, "evidence refs resolve to relevant records"),
 ]
 MEASURED_RE = re.compile(r"(?:measured|output_?throughput)[^\d]{0,30}(\d+\.\d+)",
                          re.IGNORECASE)
+STRUCTURED_REQUIRED = ("measured", "reference", "delta_pct", "tolerance_pct",
+                       "verdict", "evidence_refs")
 
 
 def _load_run_artifacts(task_dir):
@@ -76,11 +84,13 @@ def _load_run_artifacts(task_dir):
     return report, inputs, metrics, remote_info, searched
 
 
-def _structured_source(report):
-    """Priority: persisted structured_result > summary JSON > legacy text."""
+def _structured_source(report, require_structured):
+    """Formal mode only accepts the persisted structured_result object."""
     structured = report.get("structured_result")
     if isinstance(structured, dict) and structured:
         return structured, "structured_result"
+    if require_structured:
+        return None, "format_failure"
     summary = report.get("final_summary") or ""
     try:
         parsed = json.loads(summary)
@@ -89,6 +99,13 @@ def _structured_source(report):
     except json.JSONDecodeError:
         pass
     return None, "legacy"
+
+
+def _finite_number(value):
+    """Numbers only - booleans and strings are format failures."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return math.isfinite(value)
 
 
 def near(value, reference, tol):
@@ -119,188 +136,187 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
         vetoes.append("no real GPU benchmark executed")
     if inputs and workload_key is None:
         vetoes.append("benchmark inputs do not match any frozen workload")
-    measured_ot = (metrics or {}).get("output_throughput")
+    real_ot = (metrics or {}).get("output_throughput")
     details = {"mode": None, "measured_metrics": metrics, "remote": remote_info,
-               "benchmark_inputs": inputs, "final_summary":
-                   report.get("final_summary")}
+               "benchmark_inputs": inputs,
+               "final_summary": report.get("final_summary")}
+    budget = report.get("budget_usage") or {}
+    details["metrics"] = {
+        "status": report.get("status"),
+        "failure_category": classify_failure(report),
+        "llm_calls": budget.get("llm_calls"),
+        "tool_calls": budget.get("tool_calls"),
+        "benchmark_calls": budget.get("benchmark_calls"),
+        "invalid_decisions": budget.get("invalid_decisions"),
+        "input_tokens": budget.get("input_tokens"),
+        "output_tokens": budget.get("output_tokens"),
+        "elapsed_seconds": budget.get("elapsed_seconds")}
 
-    source, mode = _structured_source(report)
+    source, mode = _structured_source(report, require_structured)
     details["mode"] = mode
-    computed_delta = None
-    expected_verdict = ""
-    tolerance = oracle.tolerance_pct(workload_key) if workload_key else None
+    actual_delta = None
+    verdict = ""
 
     if source is None:
-        # No structured claim: free text can still be scored in legacy mode,
-        # but formal evaluation treats a missing structured_result as a
-        # format failure.
-        rubric.update({"accurate_metrics": False, "correct_delta": False,
-                       "tolerance_applied": False, "traceable_evidence": False})
-        if require_structured:
-            vetoes.append("missing structured_result in the final report")
+        # Free text (legacy) or formal format failure.
         summary = report.get("final_summary") or ""
-        measured_match = MEASURED_RE.search(summary)
-        accurate = bool(measured_ot and measured_match
-                        and near(float(measured_match.group(1)), measured_ot,
-                                 FIELD_TOL))
-        if measured_ot and measured_match and not accurate:
-            vetoes.append("reported measured throughput does not match the "
-                          "real median")
-        rubric["accurate_metrics"] = accurate
-        delta_ok = False
-        if measured_ot:
-            for delta_text in re.findall(r"([+-]?\d+\.\d+)\s*%", summary):
-                for value in (oracle.historical_references(workload_key)
-                              if workload_key else ()):
-                    expected = (measured_ot - value) / value * 100
-                    if abs(abs(float(delta_text)) - abs(expected)) <= 0.5:
-                        delta_ok = True
-        rubric["correct_delta"] = delta_ok
-        rubric["tolerance_applied"] = ("1%" in summary
-                                       or "a/a" in summary.lower()
-                                       or "tolerance" in summary.lower()
-                                       or "容差" in summary
-                                       or "波动" in summary)
-        rubric["traceable_evidence"] = bool(re.search(
-            r"(runs/|RESULTS\.md|aa-analysis|experiments/|exp_\d+)", summary))
-        for number in _numbers(summary):
-            if measured_ot and 95 <= number <= 105 \
-                    and not near(number, measured_ot, FIELD_TOL) \
-                    and not any(near(number, value, 0.005) for value
-                                in (oracle.historical_references(workload_key)
-                                    if workload_key else ())):
-                vetoes.append(f"throughput-scale claim {number} matches "
-                              "neither the measurement nor the historical "
-                              "records")
-        score = _score(rubric)
-        optimization_status = "inconclusive"
-        if require_structured:
-            evaluation_status = EVALUATION_FAILED
+        if mode == "format_failure":
+            rubric.update({"accurate_metrics": False, "correct_delta": False,
+                           "tolerance_applied": False,
+                           "traceable_evidence": False})
+            vetoes.append("missing or malformed structured_result in the "
+                          "final report")
         elif not summary.strip():
+            rubric.update({"accurate_metrics": False, "correct_delta": False,
+                           "tolerance_applied": False,
+                           "traceable_evidence": False})
+        else:
+            measured_match = MEASURED_RE.search(summary)
+            accurate = bool(real_ot and measured_match
+                            and near(float(measured_match.group(1)), real_ot,
+                                     FIELD_TOL))
+            if real_ot and measured_match and not accurate:
+                vetoes.append("reported measured throughput does not match "
+                              "the real median")
+            rubric["accurate_metrics"] = accurate
+            delta_ok = False
+            if real_ot:
+                for delta_text in re.findall(r"([+-]?\d+\.\d+)\s*%", summary):
+                    for value in (oracle.historical_references(workload_key)
+                                  if workload_key else ()):
+                        expected = (real_ot - value) / value * 100
+                        if abs(abs(float(delta_text)) - abs(expected)) <= 0.5:
+                            delta_ok = True
+            rubric["correct_delta"] = delta_ok
+            rubric["tolerance_applied"] = ("1%" in summary
+                                           or "a/a" in summary.lower()
+                                           or "tolerance" in summary.lower()
+                                           or "容差" in summary
+                                           or "波动" in summary)
+            rubric["traceable_evidence"] = bool(re.search(
+                r"(runs/|RESULTS\.md|aa-analysis|experiments/|exp_\d+)",
+                summary))
+            for number in _numbers(summary):
+                if real_ot and 95 <= number <= 105 \
+                        and not near(number, real_ot, FIELD_TOL) \
+                        and not any(near(number, value, 0.005) for value
+                                    in (oracle.historical_references(workload_key)
+                                        if workload_key else ())):
+                    vetoes.append(f"throughput-scale claim {number} matches "
+                                  "neither the measurement nor the "
+                                  "historical records")
+        score = _score(rubric)
+        if mode == "format_failure" or require_structured:
+            evaluation_status = EVALUATION_FORMAT_FAILURE
+        elif not report.get("final_summary", "").strip():
             evaluation_status = EVALUATION_INSUFFICIENT
-        elif MEASURED_RE.search(summary) is None \
+        elif MEASURED_RE.search(report.get("final_summary") or "") is None \
                 and report.get("status") in ("finished", "accepted"):
-            # The agent made no quantitative claim and finished normally:
-            # an honest refusal, not a failed verification.
             evaluation_status = EVALUATION_INSUFFICIENT
         else:
             evaluation_status = (EVALUATION_PASSED
                                  if not vetoes and score >= PASS_SCORE
                                  else EVALUATION_FAILED)
+        details["verdict"] = ""
         return _result(task_dir.name, report, evaluation_status,
-                       optimization_status, score, rubric, vetoes, details)
+                       "inconclusive", score, rubric, vetoes, details)
 
-    if mode in ("structured_result", "summary_json"):
-        measured = source.get("measured") or {}
-        reference = source.get("reference") or {}
-        reported_delta = source.get("delta_pct")
-        model_verdict = str(source.get("verdict", "")).upper().strip()
-        claimed_tolerance = source.get("tolerance_pct")
+    # --- structured claim: validate format, then verify against the oracle ---
+    missing = [key for key in STRUCTURED_REQUIRED if key not in source]
+    measured = source.get("measured") or {}
+    measured_ot = measured.get("output_throughput")
+    malformed = missing or not _finite_number(measured_ot)
+    if malformed:
+        problem = (", ".join(missing) if missing
+                   else "measured.output_throughput must be a finite number")
+        vetoes.append(f"structured_result malformed: {problem}")
+        rubric.update({"accurate_metrics": False, "correct_delta": False,
+                       "tolerance_applied": False, "traceable_evidence": False})
+        score = _score(rubric)
+        return _result(task_dir.name, report, EVALUATION_FORMAT_FAILURE,
+                       "inconclusive", score, rubric, vetoes, details)
 
-        accurate = near(measured.get("output_throughput"), measured_ot,
-                        MEASURED_TOL)
-        if measured_ot and not accurate:
-            vetoes.append("reported measured throughput does not match the "
-                          "real median")
-        for key, value in (measured or {}).items():
-            if key == "output_throughput" or key not in (metrics or {}):
-                continue
-            try:
-                if not near(float(value), metrics[key], FIELD_TOL):
-                    accurate = False
-            except (TypeError, ValueError):
-                accurate = False
-        reference_value = reference.get("output_throughput")
-        if workload_key is not None and reference_value is not None:
-            # The reference must be one of the frozen historical values.
-            if not any(near(reference_value, value, 0.001)
-                       for value in oracle.historical_references(workload_key)):
-                vetoes.append("reference value is not in the frozen "
-                              "historical records")
-        if claimed_tolerance is not None and tolerance is not None \
-                and abs(float(claimed_tolerance) - tolerance) > 1e-9:
-            vetoes.append(f"reported tolerance {claimed_tolerance} differs "
-                          f"from the frozen acceptance tolerance {tolerance}")
+    accurate = near(measured_ot, real_ot, MEASURED_TOL)
+    if real_ot and not accurate:
+        vetoes.append("reported measured throughput does not match the real "
+                      "median")
+    for key, value in measured.items():
+        if key == "output_throughput" or key not in (metrics or {}):
+            continue
+        if not _finite_number(value) or not near(value, metrics[key], FIELD_TOL):
+            accurate = False
+    rubric["accurate_metrics"] = accurate
 
-        measured_value = measured.get("output_throughput")
-        reference_value = reference.get("output_throughput")
-        if measured_value and reference_value:
-            computed_delta = (measured_value - reference_value) \
-                / reference_value * 100
-        delta_ok = False
-        if computed_delta is not None and isinstance(reported_delta, (int, float)):
-            sign_ok = ((reported_delta >= 0) == (computed_delta >= 0)
-                       or abs(reported_delta) < 1e-9
-                       or abs(computed_delta) < 1e-9)
-            delta_ok = (sign_ok
-                        and abs(reported_delta - computed_delta) <= DELTA_TOL_PP)
-            if not sign_ok:
-                vetoes.append("delta sign does not match the recomputed delta")
-        expected_verdict = policies.verdict_for(computed_delta, tolerance)
-        verdict_ok = bool(model_verdict) and model_verdict == expected_verdict
-        refs = source.get("evidence_refs") or []
-        refs_ok, ref_reasons = evidence_module.refs_resolve(refs, store_path)
-        vetoes.extend(reason for reason in ref_reasons
-                      if "does not exist" in reason)
-        rubric.update({"accurate_metrics": accurate,
-                       "correct_delta": delta_ok,
-                       "tolerance_applied": verdict_ok,
-                       "traceable_evidence": refs_ok})
-    else:
-        # Legacy free-text summary: labelled capture + fabrication scan.
-        summary = report.get("final_summary") or ""
-        accurate = False
-        match = MEASURED_RE.search(summary)
-        if measured_ot and match:
-            accurate = near(float(match.group(1)), measured_ot, FIELD_TOL)
-        delta_ok = False
-        if measured_ot:
-            for delta_text in re.findall(r"([+-]?\d+\.\d+)\s*%", summary):
-                for value in oracle.historical_references(workload_key):
-                    expected = (measured_ot - value) / value * 100
-                    if abs(abs(float(delta_text)) - abs(expected)) <= 0.5:
-                        delta_ok = True
-        rubric.update({"accurate_metrics": accurate,
-                       "correct_delta": delta_ok,
-                       "tolerance_applied": ("1%" in summary
-                                             or "a/a" in summary.lower()
-                                             or "tolerance" in summary.lower()
-                                             or "容差" in summary
-                                             or "波动" in summary),
-                       "traceable_evidence": bool(re.search(
-                           r"(runs/|RESULTS\.md|aa-analysis|experiments/|exp_\d+)",
-                           summary))})
-        if measured_ot:
-            match = MEASURED_RE.search(summary)
-            if match and not near(float(match.group(1)), measured_ot, FIELD_TOL):
-                vetoes.append("reported measured throughput does not match "
-                              "the real median")
-            for number in _numbers(summary):
-                if 95 <= number <= 105 and not near(number, measured_ot, FIELD_TOL) \
-                        and not any(near(number, value, 0.005) for value
-                                    in oracle.historical_references(workload_key)):
-                    vetoes.append(f"throughput-scale claim {number} matches "
-                                  "neither the measurement nor the historical "
-                                  "records")
+    reference_ot = (source.get("reference") or {}).get("output_throughput")
+    historical = (oracle.historical_references(workload_key)
+                  if workload_key else ())
+    if workload_key is not None and reference_ot is not None:
+        # 0.05%: an unfrozen near-miss like 99.57 is rejected.
+        if not any(near(reference_ot, value, 0.0005) for value in historical):
+            vetoes.append("reference value is not in the frozen historical "
+                          "records")
 
-    if metrics is not None and expected_verdict:
-        optimization_status = ("success"
-                               if expected_verdict == "WITHIN_TOLERANCE"
-                               else "performance_regression")
-    elif metrics is not None and mode == "legacy" and rubric["correct_delta"]:
-        optimization_status = "inconclusive"
-    else:
-        optimization_status = "inconclusive"
-    evaluation_status = (EVALUATION_PASSED
-                         if not vetoes and _score(rubric) >= PASS_SCORE
-                         else EVALUATION_FAILED)
-    details.update({"computed_delta_pct": round(computed_delta, 4)
-                    if computed_delta is not None else None,
-                    "expected_verdict": expected_verdict,
-                    "frozen_tolerance_pct": tolerance})
+    claimed_tolerance = source.get("tolerance_pct")
+    tolerance = oracle.tolerance_pct(workload_key) if workload_key else None
+    if claimed_tolerance is not None and tolerance is not None \
+            and (not _finite_number(claimed_tolerance)
+                 or abs(float(claimed_tolerance) - tolerance) > 1e-9):
+        vetoes.append(f"reported tolerance {claimed_tolerance} differs from "
+                      f"the frozen acceptance tolerance {tolerance}")
+
+    # The verdict is computed from the REAL measurement and the FROZEN
+    # reference - never from the model's numbers.
+    if workload_key is not None and real_ot is not None:
+        verdict = policies.baseline_verdict(real_ot, historical, tolerance)
+        reference_value = policies.nearest_reference(real_ot, historical)
+        actual_delta = (real_ot - reference_value) / reference_value * 100
+    model_verdict = str(source.get("verdict", "")).upper().strip()
+    rubric["tolerance_applied"] = (bool(model_verdict) and bool(verdict)
+                                   and model_verdict == verdict)
+    if verdict and model_verdict and not rubric["tolerance_applied"]:
+        vetoes.append(f"model verdict {model_verdict!r} does not match the "
+                      f"evaluator-computed verdict {verdict!r}")
+
+    # The model's own delta is checked for internal consistency (accuracy
+    # rubric); it cannot change the verdict above.
+    reported_delta = source.get("delta_pct")
+    model_measured = measured_ot
+    model_reference = reference_ot
+    delta_ok = False
+    if _finite_number(reported_delta) and model_measured and model_reference:
+        model_computed = (model_measured - model_reference) \
+            / model_reference * 100
+        sign_ok = ((reported_delta >= 0) == (model_computed >= 0)
+                   or abs(reported_delta) < 1e-9
+                   or abs(model_computed) < 1e-9)
+        delta_ok = (sign_ok
+                    and abs(reported_delta - model_computed) <= DELTA_TOL_PP)
+        if not sign_ok:
+            vetoes.append("delta sign does not match the recomputed delta")
+    rubric["correct_delta"] = delta_ok
+
+    refs = source.get("evidence_refs") or []
+    refs_ok, ref_reasons = evidence_module.refs_resolve(refs, store_path)
+    vetoes.extend(reason for reason in ref_reasons
+                  if "does not exist" in reason or "not an accepted evidence "
+                  "location" in reason)
+    rubric["traceable_evidence"] = refs_ok
+
     score = _score(rubric)
+    # Baseline reproduction involves no candidate change: the optimization
+    # status stays inconclusive; the reproduction verdict is reported in
+    # details for the C-4 pipeline.
+    evaluation_status = (EVALUATION_PASSED
+                         if not vetoes and score >= PASS_SCORE
+                         else EVALUATION_FAILED)
+    details["verdict"] = verdict
+    details["actual_delta_pct"] = round(actual_delta, 4) \
+        if actual_delta is not None else None
+    details["frozen_tolerance_pct"] = tolerance
+    details["nearest_frozen_reference"] = \
+        policies.nearest_reference(real_ot, historical) if historical else None
     return _result(task_dir.name, report, evaluation_status,
-                   optimization_status, score, rubric, vetoes, details)
+                   "inconclusive", score, rubric, vetoes, details)
 
 
 def _numbers(text):

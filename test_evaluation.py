@@ -31,6 +31,15 @@ class EvaluationLayerTests(unittest.TestCase):
         self.assertEqual(oracle.historical_references(key),
                          (99.25, 99.28, 99.49))
 
+    def test_baseline_verdicts_are_direction_aware(self):
+        historical = (99.25, 99.28, 99.49)
+        self.assertEqual(policies.baseline_verdict(99.5766, historical, 1.0),
+                         "WITHIN_TOLERANCE")
+        self.assertEqual(policies.baseline_verdict(100.50, historical, 1.0),
+                         "ABOVE_TOLERANCE")
+        self.assertEqual(policies.baseline_verdict(97.0, historical, 1.0),
+                         "BELOW_TOLERANCE")
+
     def test_policies_compute_verdicts_independently(self):
         self.assertEqual(policies.verdict_for(0.2987, 1.0), "WITHIN_TOLERANCE")
         self.assertEqual(policies.verdict_for(-5.0, 1.0),
@@ -65,7 +74,7 @@ class EvaluatorCounterExampleTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.dir = Path(self.tmp.name)
 
-    def build(self, report):
+    def build(self, report, require_structured=False, metrics=None):
         shutil.rmtree(self.dir, ignore_errors=True)
         self.dir.mkdir()
         (self.dir / "report.json").write_text(json.dumps(report),
@@ -83,19 +92,62 @@ class EvaluatorCounterExampleTests(unittest.TestCase):
         payload = {"status": "succeeded", "duration_seconds": 73.0,
                    "remote_dir": "/remote/run",
                    "result": {"status": "succeeded",
-                              "median_metrics": dict(METRICS)}}
+                              "median_metrics": dict(metrics or METRICS)}}
         (self.dir / "run_benchmark.json").write_text(json.dumps(payload),
                                                      encoding="utf-8")
-        return evaluate_baseline_report(self.dir)
+        return evaluate_baseline_report(self.dir,
+                                        require_structured=require_structured)
 
-    def test_correct_structured_result_passes_with_three_statuses(self):
+    def test_correct_structured_report_passes_with_three_statuses(self):
         result = self.build({"status": "finished", "final_summary": "done",
                              "structured_result": structured_report()})
         self.assertEqual(result.execution_status, "finished")
         self.assertEqual(result.evaluation_status, "passed")
-        self.assertEqual(result.optimization_status, "success")
+        # Baseline reproduction: no candidate change, so the optimization
+        # status stays inconclusive; the reproduction verdict is separate.
+        self.assertEqual(result.optimization_status, "inconclusive")
+        self.assertEqual(result.details["verdict"], "WITHIN_TOLERANCE")
         self.assertEqual(result.score, 100)
         self.assertEqual(result.vetoes, [])
+        self.assertIn("input_tokens", result.details["metrics"])
+
+    def test_verdict_computed_from_real_measurement_not_model_claim(self):
+        # Advisor's boundary counter-example: real 100.50 (outside tolerance),
+        # model reports 100.46 (inside) - rounding must not flip the verdict.
+        real = {"output_throughput": 100.50, "p95_ttft_ms": 49.473,
+                "p50_tpot_ms": 19.255}
+        result = self.build({"status": "finished",
+                             "structured_result": structured_report(
+                                 measured_ot=100.46, delta_pct=0.975)},
+                            metrics=real)
+        self.assertEqual(result.details["verdict"], "ABOVE_TOLERANCE")
+        self.assertEqual(result.evaluation_status, "failed")
+        self.assertTrue(result.vetoes)
+        self.assertFalse(result.rubric["tolerance_applied"])
+
+    def test_formal_mode_rejects_summary_json_and_string_values(self):
+        result = self.build({"status": "finished",
+                             "final_summary": json.dumps(
+                                 structured_report())},
+                            require_structured=True)
+        self.assertEqual(result.evaluation_status, "format_failure")
+        report = {"status": "finished",
+                  "structured_result": structured_report()}
+        report["structured_result"]["measured"]["output_throughput"] = "99.5766"
+        result = self.build(report, require_structured=True)
+        self.assertEqual(result.evaluation_status, "format_failure")
+
+    def test_evidence_relevance_and_unfrozen_reference_are_rejected(self):
+        result = self.build({"status": "finished",
+                             "structured_result": structured_report(
+                                 refs=(".gitignore",))})
+        self.assertIn("not an accepted evidence location",
+                      " | ".join(result.vetoes))
+        result = self.build({"status": "finished",
+                             "structured_result": structured_report(
+                                 reference_ot=99.57)})
+        self.assertIn("not in the frozen historical records",
+                      " | ".join(result.vetoes))
 
     def test_counter_example_fabricated_reference_and_tolerance(self):
         # Advisor's counter-example A: real measurement, invented baseline 80,
@@ -110,10 +162,9 @@ class EvaluatorCounterExampleTests(unittest.TestCase):
         self.assertIn("not in the frozen historical records", joined)
         self.assertIn("frozen acceptance tolerance", joined)
         self.assertIn("exp_999999 does not exist", joined)
-        # the verdict is computed from the FROZEN tolerance, not the claimed one
-        self.assertEqual(result.details["expected_verdict"],
-                         "OUTSIDE_TOLERANCE")
-        self.assertFalse(result.rubric["tolerance_applied"])
+        # the verdict is computed from the REAL measurement: 99.5766 is
+        # WITHIN the frozen band, regardless of the model's claims
+        self.assertEqual(result.details["verdict"], "WITHIN_TOLERANCE")
 
     def test_counter_example_sign_flip_is_vetoed(self):
         # Advisor's counter-example B: real delta +0.087% reported as -0.087%.
@@ -135,7 +186,8 @@ class EvaluatorCounterExampleTests(unittest.TestCase):
 
     def test_require_structured_mode_flags_missing_report(self):
         result = evaluate_baseline_report(self.dir, require_structured=True)
-        self.assertIn("missing structured_result", " | ".join(result.vetoes))
+        self.assertIn("missing or malformed structured_result",
+                      " | ".join(result.vetoes))
 
 
 class MetricsTests(unittest.TestCase):

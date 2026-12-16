@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STORE = ROOT / "data" / "memory" / "experiences.sqlite3"
 EXP_ID_RE = re.compile(r"exp_\d+")
+RELEVANT_ROOTS = ("experiments/", "runs/", "agent-runs/")
 
 
 def exp_id_exists(experience_id, store_path=None):
@@ -29,7 +30,9 @@ def exp_id_exists(experience_id, store_path=None):
 
 
 def ref_resolves(ref, store_path=None):
-    """Return (ok, reason). Paths must exist; exp ids must be in the store."""
+    """Return (ok, reason). Paths must exist AND sit in an accepted evidence
+    location (experiments/, runs/, agent-runs/); exp ids must exist in the
+    store. Root-level files like .gitignore are not experiment evidence."""
     if not isinstance(ref, str) or not ref.strip():
         return False, "empty reference"
     ref = ref.strip()
@@ -38,6 +41,9 @@ def ref_resolves(ref, store_path=None):
         if not ok:
             return False, reason or f"experience id {ref} does not exist"
         return True, None
+    normalized = ref.replace("\\", "/")
+    if not normalized.startswith(RELEVANT_ROOTS):
+        return False, f"not an accepted evidence location: {ref}"
     if (ROOT / ref).resolve().is_file():
         return True, None
     return False, f"evidence path does not exist: {ref}"

@@ -59,8 +59,8 @@ class ScorerCounterExampleTests(unittest.TestCase):
         self.assertEqual(result["score"], 100)
         self.assertTrue(result["passed"])
         self.assertIsNone(result["veto"])
-        self.assertEqual(result["optimization_status"], "success")
-        self.assertEqual(result["evaluation_status"], "passed")
+        self.assertEqual(result["optimization_status"], "inconclusive")
+        self.assertEqual(result["details"]["verdict"], "WITHIN_TOLERANCE")
 
     def test_fabricated_measured_value_is_vetoed(self):
         report = json.loads(CORRECT_REPORT)
