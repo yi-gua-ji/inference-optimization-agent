@@ -44,11 +44,21 @@ def main():
                                       "no_preemption": True,
                                       "non_empty": True}
         print(name, digest, flush=True)
+    import hashlib
     import subprocess
     revision = subprocess.run(
         ["git", "-C", args.worktree, "rev-parse", "HEAD"],
         capture_output=True, text=True).stdout.strip()
     manifest["source_commit"] = revision or "unknown (git archive)"
+    manifest["provenance"] = {
+        "scheduler_py_sha256": hashlib.sha256(
+            (Path(args.worktree) / "vllm/v1/core/sched/scheduler.py")
+            .read_bytes()).hexdigest(),
+        "utils_py_sha256": hashlib.sha256(
+            (Path(args.worktree) / "tests/v1/core/utils.py")
+            .read_bytes()).hexdigest(),
+        "workload_table_sha256": workload_table.fingerprint(),
+        "tool_version": "microbench.freeze_golden 1.0"}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
                                        encoding="utf-8")
     print("frozen to", out, flush=True)

@@ -19,6 +19,8 @@ from microbench.scheduler_fixture import build_state, summarize_state
 
 
 class GcRecorder:
+    """Records gen0/1/2 events with absolute monotonic timestamps."""
+
     def __init__(self):
         self.events = []
         self._open = None
@@ -43,14 +45,14 @@ class GcRecorder:
                 "uncollectable": info.get("uncollectable", 0)})
             self._open = None
 
-    def overlap_ns(self, start_ns, end_ns):
-        total = 0
+    def overlap_by_generation(self, start_ns, end_ns):
+        overlap = {0: 0, 1: 0, 2: 0}
         for event in self.events:
             low = max(event["start_ns"], start_ns)
             high = min(event["end_ns"], end_ns)
             if high > low:
-                total += high - low
-        return total
+                overlap[event["generation"]] += high - low
+        return overlap
 
 
 def measure(worktree, workload, warmup, samples, golden_digest,
@@ -58,6 +60,7 @@ def measure(worktree, workload, warmup, samples, golden_digest,
     recorder = GcRecorder() if diagnose else None
     if recorder:
         recorder.start()
+    gc_was_enabled = gc.isenabled()
     records = []
     try:
         for _ in range(warmup):
@@ -68,20 +71,25 @@ def measure(worktree, workload, warmup, samples, golden_digest,
             scheduler = build_state(worktree, workload)
             if gc_policy == "off_timed":
                 gc.disable()
-            wall_start = time.perf_counter_ns()
-            cpu_start = time.thread_time_ns()
-            output = scheduler.schedule()
-            elapsed = time.perf_counter_ns() - wall_start
-            cpu = time.thread_time_ns() - cpu_start
-            if gc_policy == "off_timed":
-                gc.enable()
+            try:
+                wall_start = time.perf_counter_ns()
+                cpu_start = time.thread_time_ns()
+                output = scheduler.schedule()
+                elapsed = time.perf_counter_ns() - wall_start
+                cpu = time.thread_time_ns() - cpu_start
+            finally:
+                if gc_policy == "off_timed":
+                    gc.enable()
             state, digest = summarize_state(scheduler, output)
             del output, scheduler
-            gc_overlap = (recorder.overlap_ns(wall_start, wall_start + elapsed)
-                          if recorder else None)
+            overlap = (recorder.overlap_by_generation(wall_start,
+                                                      wall_start + elapsed)
+                       if recorder else None)
             records.append({
-                "sample_id": sample_id, "elapsed_ns": elapsed,
+                "sample_id": sample_id, "wall_start_ns": wall_start,
+                "wall_end_ns": wall_start + elapsed, "elapsed_ns": elapsed,
                 "thread_cpu_ns": cpu, "gc_overlap_ns": gc_overlap,
+                "gc_overlap_by_generation": overlap,
                 "output_sha256": digest,
                 "matches_golden": digest == golden_digest,
                 "valid": digest == golden_digest,
@@ -89,6 +97,8 @@ def measure(worktree, workload, warmup, samples, golden_digest,
     finally:
         if recorder:
             recorder.stop()
+        if gc_was_enabled and not gc.isenabled():
+            gc.enable()
     return records, recorder
 
 
@@ -105,42 +115,51 @@ def main():
     parser.add_argument("--batch-id", required=True)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
-    golden = json.loads((Path(args.golden) / "manifest.json")
-                        .read_text(encoding="utf-8"))
+    scenarios = json.loads((Path(args.golden) / "manifest.json")
+                           .read_text(encoding="utf-8"))["scenarios"]
     out_dir = Path(args.output)
     if out_dir.exists() and any(out_dir.iterdir()):
         raise SystemExit(f"refusing to touch existing batch dir: {out_dir}")
     out_dir.mkdir(parents=True)
     all_records = []
+    summary = {}
     for name in args.scenarios:
         workload = workload_table.load([name])[name]
         records, recorder = measure(
             args.worktree, workload, args.warmup, args.samples,
-            golden["scenarios"][name]["output_sha256"], args.gc_policy,
-            diagnose=True)
+            scenarios[name]["output_sha256"], args.gc_policy, diagnose=True)
         valid = [r["elapsed_ns"] for r in records if r["valid"]]
+        center = statistics.median(valid)
         spikes = [{"sample_id": r["sample_id"], "elapsed_ns": r["elapsed_ns"],
                    "thread_cpu_ns": r["thread_cpu_ns"],
-                   "gc_overlap_ns": r["gc_overlap_ns"]}
-                  for r in records
-                  if r["elapsed_ns"] > 5 * statistics.median(valid)]
+                   "gc_overlap_ns": sum((r.get("gc_overlap_by_generation")
+                                         or {}).values())}
+                  for r in records if r["elapsed_ns"] > 5 * center]
         print(name, json.dumps({
-            "median_ns": statistics.median(valid),
-            "mad_ns": statistics.median(abs(v - statistics.median(valid))
-                                        for v in valid),
-            "spikes": len(spikes), "spike_ids": [s["sample_id"]
-                                                 for s in spikes]}), flush=True)
+            "median_ns": center,
+            "mad_ns": statistics.median(abs(v - center) for v in valid),
+            "spikes": len(spikes),
+            "spike_ids": [s["sample_id"] for s in spikes]}), flush=True)
+        summary[name] = {"median_ns": center, "spikes": len(spikes),
+                         "spike_ids": [s["sample_id"] for s in spikes]}
         all_records.extend(dict(record, batch_id=args.batch_id,
                                 scenario=name) for record in records)
+        # Per-scenario artifacts: GC events and spikes never overwrite
+        # another scenario's (D3.5 fix).
+        scenario_dir = out_dir / name
+        scenario_dir.mkdir()
+        if recorder:
+            (scenario_dir / "gc-events.jsonl").write_text(
+                "".join(json.dumps(event) + "\n" for event in
+                        recorder.events), encoding="utf-8")
         if spikes:
-            (out_dir / f"spikes-{name}.json").write_text(
+            (scenario_dir / "spikes.json").write_text(
                 json.dumps(spikes, indent=2) + "\n", encoding="utf-8")
     (out_dir / "samples.jsonl").write_text(
         "".join(json.dumps(r) + "\n" for r in all_records), encoding="utf-8")
-    if all(r.get("gc_overlap_ns") is not None for r in all_records):
-        (out_dir / "gc-events.json").write_text(json.dumps(
-            recorder.events if recorder else [], indent=2) + "\n",
-            encoding="utf-8")
+    (out_dir / "summary.json").write_text(json.dumps(
+        {"batch_id": args.batch_id, "gc_policy": args.gc_policy,
+         "results": summary}, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
