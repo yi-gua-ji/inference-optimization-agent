@@ -27,6 +27,8 @@ import time
 from pathlib import Path
 
 from microbench import workloads as workload_table
+from microbench.benchmark_scheduler import config_fingerprint as \
+    runner_config_fingerprint
 
 ENV = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
        "OPENBLAS_NUM_THREADS": "1", "PYTHONHASHSEED": "42",
@@ -48,7 +50,8 @@ def load_state(state_path):
 
 
 def batch_is_complete(batch_dir, batch_id, expected_sha):
-    """Identity-checked completion: summary + fingerprint + zero invalids."""
+    """Identity-checked completion: summary + runner fingerprint + zero
+    invalid samples."""
     summary_path = batch_dir / f"summary-{batch_id}.json"
     if not summary_path.is_file():
         return False
@@ -57,6 +60,14 @@ def batch_is_complete(batch_dir, batch_id, expected_sha):
         return False
     return all(not record["invalid_sample_ids"]
                for record in summary.get("correctness", {}).values())
+
+
+def runner_fingerprint(args, golden_manifest_sha):
+    """The fingerprint the runner stamps into every summary; the driver
+    verifies batches against THIS, not against the campaign identity."""
+    return runner_config_fingerprint(
+        args.samples, args.warmup, args.scenarios.split(","),
+        args.gc_policy, golden_manifest_sha)["config_sha256"]
 
 
 def run_batch(campaign_dir, args, batch_id, expected_sha):
@@ -135,16 +146,18 @@ def main():
     (campaign_dir / "pairs").mkdir(exist_ok=True)
     golden_manifest_sha = hashlib.sha256(
         (Path(args.golden) / "manifest.json").read_bytes()).hexdigest()
+    runner_sha = runner_fingerprint(args, golden_manifest_sha)
     fingerprint = hashlib.sha256(json.dumps({
         "campaign_id": args.campaign, "cpu_affinity": [args.cpu],
         "gc_policy": args.gc_policy, "warmup": args.warmup,
         "samples": args.samples, "pairs": args.pairs,
         "scenarios": args.scenarios.split(","),
+        "runner_config_sha256": runner_sha,
         "golden_manifest_sha256": golden_manifest_sha,
         "workload_table_sha256": workload_table.fingerprint(),
-        "runner_sha256": hashlib.sha256(
-            Path(__file__).with_name("benchmark_scheduler.py")
-            .read_bytes()).hexdigest()}, sort_keys=True).encode()).hexdigest()
+        "driver_sha256": hashlib.sha256(
+            Path(__file__).read_bytes()).hexdigest()},
+        sort_keys=True).encode()).hexdigest()
     campaign_json = campaign_dir / "campaign.json"
     if campaign_json.is_file():
         existing = json.loads(campaign_json.read_text(encoding="utf-8"))
@@ -170,11 +183,11 @@ def main():
             batch_id = f"{pair}-{variant}"
             if batch_id in state["completed_batches"] and batch_is_complete(
                     campaign_dir / "batches" / f"batch-{batch_id}",
-                    batch_id, fingerprint):
+                    batch_id, runner_sha):
                 print(f"[aa] {batch_id} already completed, skipping",
                       flush=True)
                 continue
-            ok = run_batch(campaign_dir, args, batch_id, fingerprint)
+            ok = run_batch(campaign_dir, args, batch_id, runner_sha)
             if not ok:
                 if batch_id not in state["failed_batches"]:
                     state["failed_batches"].append(batch_id)
@@ -189,7 +202,7 @@ def main():
         if delta_id in state["computed_deltas"]:
             payload = state["pairs"][pair]
         else:
-            payload = pair_delta(campaign_dir, args, pair_id, fingerprint)
+            payload = pair_delta(campaign_dir, args, pair_id, runner_sha)
             state["pairs"][pair] = payload
             state["computed_deltas"].append(delta_id)
             atomic_write_json(state_path, state)
