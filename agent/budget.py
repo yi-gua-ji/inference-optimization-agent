@@ -23,22 +23,26 @@ class BudgetExhausted(RuntimeError):
 
 class Budget:
     def __init__(self, *, max_llm_calls=20, max_tool_calls=30, max_benchmarks=4,
-                 max_input_tokens=50000, max_seconds=3600):
+                 max_input_tokens=50000, max_output_tokens=100000,
+                 max_seconds=3600):
         self.max_llm_calls = max_llm_calls
         self.max_tool_calls = max_tool_calls
         self.max_benchmarks = max_benchmarks
         self.max_input_tokens = max_input_tokens
+        self.max_output_tokens = max_output_tokens
         self.max_seconds = max_seconds
         self.llm_calls = 0
         self.tool_calls = 0
         self.benchmark_calls = 0
         self.input_tokens = 0
+        self.output_tokens = 0
         self.invalid_decisions = 0
         self.started = time.monotonic()
 
-    def note_llm(self, input_tokens=0):
+    def note_llm(self, input_tokens=0, output_tokens=0):
         self.llm_calls += 1
         self.input_tokens += max(0, int(input_tokens))
+        self.output_tokens += max(0, int(output_tokens))
 
     def reserve_tool(self, name):
         """Pre-charge one tool call before execution.
@@ -67,6 +71,8 @@ class Budget:
             raise BudgetExhausted("llm_calls", "LLM call budget exhausted")
         if self.input_tokens >= self.max_input_tokens:
             raise BudgetExhausted("input_tokens", "input token budget exhausted")
+        if self.output_tokens >= self.max_output_tokens:
+            raise BudgetExhausted("output_tokens", "output token budget exhausted")
         if self.elapsed_seconds() >= self.max_seconds:
             raise BudgetExhausted("seconds", "wall-clock budget exhausted")
 
@@ -76,5 +82,6 @@ class Budget:
                 "benchmark_calls": self.benchmark_calls,
                 "max_benchmarks": self.max_benchmarks,
                 "input_tokens": self.input_tokens,
+                "output_tokens": self.output_tokens,
                 "invalid_decisions": self.invalid_decisions,
                 "elapsed_seconds": self.elapsed_seconds()}

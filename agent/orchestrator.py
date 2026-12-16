@@ -59,7 +59,8 @@ class Orchestrator:
 
     def _dispatch(self, name, inputs, state):
         return self.executor.execute(name, inputs, task_dir=self.task_dir,
-                                     trace=self.trace, state=state)
+                                     trace=self.trace, state=state,
+                                     attempt=self.attempt_index)
 
     def bind(self, trace):
         self.trace = trace

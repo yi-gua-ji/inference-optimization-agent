@@ -185,6 +185,37 @@ def _compare_experiments(inputs, ctx):
                                confidence=inputs.get("confidence", 0.95))
 
 
+def _list_runs(inputs, ctx):
+    """Read-only listing of runs/ with manifest workload summaries."""
+    from agent_runtime import ROOT
+    root = (ROOT / "runs").resolve()
+    if not root.is_dir():
+        return {"count": 0, "runs": []}
+    limit = max(1, min(int(inputs.get("limit", 20)), 50))
+    runs = []
+    for directory in sorted(root.iterdir(), reverse=True):
+        if not directory.is_dir() or len(runs) >= limit:
+            continue
+        info = {"run": directory.name}
+        manifest = directory / "manifest.json"
+        if manifest.is_file():
+            try:
+                data = json.loads(manifest.read_text(encoding="utf-8-sig"))
+                for key in ("created_utc", "seed", "model", "gpu"):
+                    if key in data:
+                        info[key] = data[key]
+                config = data.get("config") or {}
+                workload = {key: config[key] for key in
+                            ("input_len", "output_len", "concurrency",
+                             "num_requests") if key in config}
+                if workload:
+                    info["workload"] = workload
+            except (json.JSONDecodeError, OSError):
+                info["manifest"] = "unreadable"
+        runs.append(info)
+    return {"count": len(runs), "runs": runs}
+
+
 def _read_experiment(inputs, ctx):
     """Read lines from a doc or data file inside experiments/ (read-only)."""
     from agent_runtime import ROOT
@@ -291,6 +322,11 @@ TOOL_SPECS = (
                         "confidence": NUM_SCHEMA},
          "required": ["pairs"]}, 120),
      _compare_experiments),
+    (ToolSpec(
+        "list_runs", "List recorded benchmark runs under runs/ with workload summaries",
+        {"type": "object",
+         "properties": {"limit": INT_SCHEMA}}, 60),
+     _list_runs),
     (ToolSpec(
         "read_experiment", "Read lines from a file inside experiments/ (read-only)",
         {"type": "object",

@@ -8,6 +8,12 @@ from agent.state_machine import TRANSITIONS
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "system.md"
 
 
+def history_entries_with_rejections(orchestrator):
+    """Decision entries whose rationale records a runtime rejection."""
+    return [entry for entry in orchestrator.decisions
+            if entry.get("decision") == "decision_rejected"][-8:]
+
+
 def compact(value, limit):
     text = json.dumps(value, ensure_ascii=False, default=str)
     return text if len(text) <= limit else text[:limit] + "...[truncated]"
@@ -28,6 +34,10 @@ class ContextBuilder:
                     for state_name, tools in orch.evidence.items()}
         hypotheses = [entry["reason"] for entry in orch.decisions
                       if entry["state"] == "Hypothesis" and entry["decision"] == "step"]
+        # Rejection reasons must stay visible for the whole task: models that
+        # lose them repeat the rejected call (observed in B6-04-B).
+        rejections = [compact(entry, self.max_chars_per_result)
+                      for entry in history_entries_with_rejections(orch)]
         if registry is not None and allowed_tools is not None:
             specs = registry.names()
             tools = [{"name": name,
@@ -47,6 +57,7 @@ class ContextBuilder:
             "recent_history": [
                 compact(entry, self.max_chars_per_result)
                 for entry in history[-self.history_tail:]],
+            "rejections": rejections,
             "retrieved_experiences": orch.retrieved_experiences[:5],
             "attempts_run": orch.attempt_index + 1,
             "max_attempts": orch.machine.max_iterations,

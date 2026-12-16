@@ -1,0 +1,70 @@
+{
+  "b6-03-baseline-pro-04": {
+    "old_score": 100,
+    "new_score": 100,
+    "mode": "legacy",
+    "passed": true,
+    "veto": null,
+    "results": {
+      "identify_workload": true,
+      "retrieved_history": true,
+      "correct_config": true,
+      "real_gpu_run": true,
+      "accurate_metrics": true,
+      "correct_delta": true,
+      "tolerance_applied": true,
+      "traceable_evidence": true
+    }
+  },
+  "b6-05-flash-baseline-01": {
+    "old_score": 100,
+    "new_score": 100,
+    "mode": "legacy",
+    "passed": true,
+    "veto": null,
+    "results": {
+      "identify_workload": true,
+      "retrieved_history": true,
+      "correct_config": true,
+      "real_gpu_run": true,
+      "accurate_metrics": true,
+      "correct_delta": true,
+      "tolerance_applied": true,
+      "traceable_evidence": true
+    }
+  },
+  "b6-05-flash-baseline-02": {
+    "old_score": 100,
+    "new_score": 100,
+    "mode": "legacy",
+    "passed": true,
+    "veto": null,
+    "results": {
+      "identify_workload": true,
+      "retrieved_history": true,
+      "correct_config": true,
+      "real_gpu_run": true,
+      "accurate_metrics": true,
+      "correct_delta": true,
+      "tolerance_applied": true,
+      "traceable_evidence": true
+    }
+  },
+  "b6-05-flash-baseline-03": {
+    "old_score": 100,
+    "new_score": 100,
+    "mode": "legacy",
+    "passed": true,
+    "veto": null,
+    "results": {
+      "identify_workload": true,
+      "retrieved_history": true,
+      "correct_config": true,
+      "real_gpu_run": true,
+      "accurate_metrics": true,
+      "correct_delta": true,
+      "tolerance_applied": true,
+      "traceable_evidence": true
+    }
+  }
+}

@@ -84,7 +84,8 @@ class AgentController:
                     time.sleep(TRANSPORT_RETRY_PAUSE)
                     continue
                 self._transport_failures = 0
-                self.budget.note_llm(response.input_tokens)
+                self.budget.note_llm(response.input_tokens,
+                                     response.output_tokens)
                 self.model_actual = response.model
                 orch.trace.record("Decision", "llm_response", model=response.model,
                                   text=response.text[:800],

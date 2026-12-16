@@ -15,7 +15,7 @@ class RecordingExecutor:
     def __init__(self):
         self.calls = []
 
-    def execute(self, name, inputs, *, task_dir, trace, state):
+    def execute(self, name, inputs, *, task_dir, trace, state, attempt=None):
         self.calls.append((name, inputs, state))
         return {"name": name}
 
@@ -132,10 +132,9 @@ class ExecutionTests(unittest.TestCase):
             (result_dir / "c4.result.json").read_text(encoding="utf-8")))
 
     def _fingerprint_path(self, tool, inputs, call_id, result_dir):
-        import hashlib
-        digest = hashlib.sha256(json.dumps(
-            {"tool": tool, "inputs": inputs}, sort_keys=True,
-            ensure_ascii=False).encode("utf-8")).hexdigest()
+        from agent.execution.remote_worker import job_fingerprint
+        digest = job_fingerprint({"tool": tool, "inputs": inputs,
+                                  "task_id": self.task_dir.name})
         path = result_dir / f"fp-{digest}.json"
         path.write_text(json.dumps({"fingerprint": digest, "call_id": call_id}),
                         encoding="utf-8")
@@ -150,7 +149,9 @@ class ExecutionTests(unittest.TestCase):
             json.dumps({"call_id": "c5", "status": "running"}), encoding="utf-8")
         job = self.task_dir / "job.json"
         job.write_text(json.dumps({"call_id": "c6", "tool": "run_benchmark",
-                                   "inputs": inputs}), encoding="utf-8")
+                                   "inputs": inputs,
+                                   "task_id": self.task_dir.name}),
+                       encoding="utf-8")
         payload = run_job(job, self.task_dir)
         self.assertEqual(payload["status"], "already_running")
         self.assertEqual(payload["first_call_id"], "c5")
@@ -166,7 +167,9 @@ class ExecutionTests(unittest.TestCase):
             encoding="utf-8")
         job = self.task_dir / "job.json"
         job.write_text(json.dumps({"call_id": "c8", "tool": "run_benchmark",
-                                   "inputs": inputs}), encoding="utf-8")
+                                   "inputs": inputs,
+                                   "task_id": self.task_dir.name}),
+                       encoding="utf-8")
         payload = run_job(job, self.task_dir)
         self.assertEqual(payload["call_id"], "c7")
         self.assertEqual(payload["result"], {"n": 1})

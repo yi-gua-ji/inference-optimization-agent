@@ -14,6 +14,18 @@ Steps you must complete:
 4. Report: measured metrics, historical reference values, the delta, the
    evidence sources, and your conclusion.
 
+Report format (mandatory): end with a finish action whose summary is EXACTLY
+one JSON object with these fields, no prose around it:
+  {"measured": {"output_throughput": <number>, ...other median metrics you
+                want to report...},
+   "reference": {"output_throughput": <number>},
+   "delta_pct": <number>,
+   "tolerance_pct": <number>,
+   "verdict": "WITHIN_TOLERANCE" or "OUTSIDE_TOLERANCE",
+   "evidence_refs": ["experiments/...", "exp_NNN", ...]}
+Every number must come from tool results in this conversation's evidence;
+the evaluator checks each field against the recorded artifacts.
+
 Environment facts (operational only):
 - The GPU-server repository root is ~/experiments/inference-optimization-agent;
   tool inputs with relative paths are resolved against that root.

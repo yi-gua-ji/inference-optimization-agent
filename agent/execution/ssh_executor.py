@@ -27,18 +27,21 @@ class SshExecutor:
         self.ssh_binary = ssh_binary
         self.scp_binary = scp_binary
 
-    def execute(self, name, inputs, *, task_dir, trace, state):
+    def execute(self, name, inputs, *, task_dir, trace, state, attempt=None):
         if name not in REMOTE_TOOLS:
             return self.local.execute(name, inputs, task_dir=task_dir,
-                                      trace=trace, state=state)
-        return self._run_remote(name, inputs, task_dir, trace, state)
+                                      trace=trace, state=state,
+                                      attempt=attempt)
+        return self._run_remote(name, inputs, task_dir, trace, state,
+                                attempt=attempt)
 
-    def _run_remote(self, name, inputs, task_dir, trace, state):
+    def _run_remote(self, name, inputs, task_dir, trace, state, attempt=None):
         call_id = new_call_id()
         record = (trace.record if trace is not None
                   else lambda *args, **kwargs: None)
         job = {"call_id": call_id, "task_id": Path(task_dir).name, "tool": name,
-               "inputs": inputs, "timeout": self.timeout_seconds}
+               "inputs": inputs, "timeout": self.timeout_seconds,
+               "attempt": attempt or 0}
         job_path = Path(task_dir) / f"{name}-{call_id}.job.json"
         job_path.write_text(json.dumps(job, indent=2, ensure_ascii=False) + "\n",
                             encoding="utf-8")

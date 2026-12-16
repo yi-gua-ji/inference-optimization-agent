@@ -28,6 +28,19 @@ def _write_json(path, payload):
     os.replace(temp, path)
 
 
+def job_fingerprint(job):
+    """Content identity scoped to one task attempt.
+
+    Retries of the same logical call inside the same task attempt dedupe to
+    the first submission; the same inputs under a different task or attempt
+    are independent experiments and never reuse a previous GPU result.
+    """
+    return hashlib.sha256(json.dumps(
+        {"tool": job["tool"], "inputs": job.get("inputs") or {},
+         "task_id": job.get("task_id"), "attempt": job.get("attempt", 0)},
+        sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def run_job(job_path, root):
     job = json.loads(Path(job_path).read_text(encoding="utf-8-sig"))
     call_id = job["call_id"]
@@ -37,9 +50,7 @@ def run_job(job_path, root):
     state_path = jobs_dir / f"{call_id}.state.json"
     if result_path.is_file():
         return json.loads(result_path.read_text(encoding="utf-8"))
-    fingerprint = hashlib.sha256(json.dumps(
-        {"tool": tool, "inputs": job.get("inputs") or {}},
-        sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    fingerprint = job_fingerprint(job)
     fp_path = jobs_dir / f"fp-{fingerprint}.json"
     if fp_path.is_file():
         try:
@@ -67,7 +78,8 @@ def run_job(job_path, root):
                              "fingerprint": fingerprint,
                              "time": time.strftime("%Y-%m-%dT%H:%M:%SZ",
                                                    time.gmtime())})
-    if fp_path.is_file():
+    if not fp_path.is_file():
+        # Claim the content identity atomically on FIRST submission.
         _write_json(fp_path, {"fingerprint": fingerprint, "call_id": call_id})
     payload = _dispatch(job, tool, call_id, root)
     _write_json(state_path, {"call_id": call_id, "status": payload["status"],
