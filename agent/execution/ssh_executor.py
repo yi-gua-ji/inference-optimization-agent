@@ -82,10 +82,14 @@ class SshExecutor:
                 completed = run_command(
                     command, timeout=self.timeout_seconds if index == 2 else 60)
                 if completed.returncode != 0:
-                    # A non-zero worker exit does NOT necessarily mean a lost
-                    # connection: structured payloads (already_running with a
-                    # first_call_id, reused results) may still be fetchable.
-                    raise self._as_remote_error(completed, call_id, result_path)
+                    # A non-zero worker exit can carry a STRUCTURED payload
+                    # (already_running / reused result) - probe for a result
+                    # file before treating it as a network error.
+                    try:
+                        return self._collect(call_id, result_path)
+                    except RemoteExecutionError:
+                        raise self._as_remote_error(
+                            completed, call_id, result_path) from None
         except subprocess.TimeoutExpired as exc:
             raise self._as_remote_error(exc, call_id, result_path,
                                         status="timed_out") from None

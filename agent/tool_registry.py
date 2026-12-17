@@ -154,7 +154,9 @@ def _run_microbenchmark(inputs, ctx):
     # (phase 2) alike. Invalid measurements can never yield a win.
 
     def _median_ok(value):
-        return isinstance(value, (int, float)) and math.isfinite(value) \
+        # bool is a subclass of int - reject it explicitly; also require a
+        # finite, strictly positive measurement.
+        return type(value) in (int, float) and math.isfinite(value) \
             and value > 0
 
     golden_manifest = json.loads(
@@ -168,7 +170,8 @@ def _run_microbenchmark(inputs, ctx):
     overall = None
     for scenario, record in summary["results"].items():
         entry = {"measurement": {
-                     "median_ns": record["stats"]["median_ns"],
+                     "median_ns": record["stats"]["median_ns"]
+                     if _median_ok(record["stats"]["median_ns"]) else None,
                      "scheduled_requests": record["stats"]["scheduled_requests"],
                      "scheduled_tokens": record["stats"]["scheduled_tokens"]},
                  "correctness": {

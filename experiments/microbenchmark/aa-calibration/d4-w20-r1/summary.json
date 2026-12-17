@@ -1,0 +1,23 @@
+{
+  "batch_id": "d4-w20-r1",
+  "gc_policy": "default",
+  "results": {
+    "S5": {
+      "median_ns": 772246.0,
+      "spikes": 11,
+      "spike_ids": [
+        7,
+        16,
+        25,
+        34,
+        43,
+        52,
+        61,
+        70,
+        79,
+        88,
+        97
+      ]
+    }
+  }
+}

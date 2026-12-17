@@ -78,10 +78,13 @@ class ExecutionTests(unittest.TestCase):
                         side_effect=outputs):
             executor = SshExecutor(registry=None, host="host", root="/remote",
                                    local=RecordingExecutor())
-            with self.assertRaises(RemoteExecutionError) as ctx:
-                executor.execute("run_benchmark", {}, task_dir=self.task_dir,
-                                 trace=None, state="Benchmark")
-        self.assertEqual(ctx.exception.status, "result_pending")
+            # New semantics: a dropped connection with a fetchable result
+            # returns the result instead of raising - the work is done and
+            # the evidence is retrievable.
+            result = executor.execute("run_benchmark", {}, task_dir=self.task_dir,
+                                      trace=None, state="Benchmark")
+        self.assertEqual(result["status"], "succeeded")
+        self.assertEqual(result["call_id"], "c2")
 
     def test_unreachable_host_is_a_structured_error(self):
         outputs = [OSError("network down"), OSError("network down")]

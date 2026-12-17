@@ -1,0 +1,68 @@
+[
+  {
+    "sample_id": 7,
+    "elapsed_ns": 128489905,
+    "thread_cpu_ns": 128480331,
+    "gc_overlap_ns": 127641466
+  },
+  {
+    "sample_id": 16,
+    "elapsed_ns": 126888876,
+    "thread_cpu_ns": 126887924,
+    "gc_overlap_ns": 126047029
+  },
+  {
+    "sample_id": 25,
+    "elapsed_ns": 128290255,
+    "thread_cpu_ns": 128263635,
+    "gc_overlap_ns": 127440749
+  },
+  {
+    "sample_id": 34,
+    "elapsed_ns": 115777556,
+    "thread_cpu_ns": 115766336,
+    "gc_overlap_ns": 114910686
+  },
+  {
+    "sample_id": 43,
+    "elapsed_ns": 128656794,
+    "thread_cpu_ns": 128655622,
+    "gc_overlap_ns": 127810306
+  },
+  {
+    "sample_id": 52,
+    "elapsed_ns": 128757597,
+    "thread_cpu_ns": 128756461,
+    "gc_overlap_ns": 127922020
+  },
+  {
+    "sample_id": 61,
+    "elapsed_ns": 127691113,
+    "thread_cpu_ns": 127690188,
+    "gc_overlap_ns": 126843998
+  },
+  {
+    "sample_id": 70,
+    "elapsed_ns": 134186613,
+    "thread_cpu_ns": 134185404,
+    "gc_overlap_ns": 133320816
+  },
+  {
+    "sample_id": 79,
+    "elapsed_ns": 134587213,
+    "thread_cpu_ns": 134557116,
+    "gc_overlap_ns": 133731456
+  },
+  {
+    "sample_id": 88,
+    "elapsed_ns": 133031895,
+    "thread_cpu_ns": 133007476,
+    "gc_overlap_ns": 132129903
+  },
+  {
+    "sample_id": 97,
+    "elapsed_ns": 127755003,
+    "thread_cpu_ns": 127753713,
+    "gc_overlap_ns": 126887467
+  }
+]

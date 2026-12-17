@@ -4,4 +4,7 @@ runs/
 agent-runs/
 experiments/*.zip
 data/
+# plot data of the microbenchmark figures IS version-controlled
+!experiments/microbenchmark/figures/data/
+!experiments/microbenchmark/figures/data/**
 *.pyc
