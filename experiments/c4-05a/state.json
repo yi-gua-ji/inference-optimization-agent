@@ -1,0 +1,28 @@
+{
+  "completed_stages": [
+    "L1",
+    "L2"
+  ],
+  "stages": {
+    "L1": {
+      "candidate_identity_sha256": "d9f86fea716acabe42701b4369ab6074b5fe71460ec38e573339f4055de9b2a4",
+      "attempt": 1,
+      "level": "L1",
+      "execution_status": "succeeded",
+      "passed": true,
+      "suite": "smoke",
+      "stdout_tail": "/home/ycg/experiments/inference-optimization-agent/agent-runs/bd591918181344f68c1a2bce13c8f87d\n{\"status\": \"succeeded\", \"counts\": {\"tests\": 17, \"failures\": 0, \"errors\": 0, \"skipped\": 0, \"passed\": 17}, \"failure\": null}\n"
+    },
+    "L2": {
+      "candidate_identity_sha256": "d9f86fea716acabe42701b4369ab6074b5fe71460ec38e573339f4055de9b2a4",
+      "attempt": 1,
+      "level": "L2",
+      "execution_status": "succeeded",
+      "golden_passed": true,
+      "invalid_samples": 0,
+      "model_output_passed": null,
+      "note": "Qwen3-8B output consistency pending (GPU block)"
+    }
+  },
+  "candidate_identity_sha256": "d9f86fea716acabe42701b4369ab6074b5fe71460ec38e573339f4055de9b2a4"
+}

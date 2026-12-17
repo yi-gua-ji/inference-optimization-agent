@@ -1,0 +1,26 @@
+{
+  "S1": {
+    "reference_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c",
+    "invalid_sample_ids": []
+  },
+  "S2": {
+    "reference_sha256": "e4acdaae615f1de7790a3528cf9c2b0f0c2f0c281aa5c53734cc4f863ac9421a",
+    "invalid_sample_ids": []
+  },
+  "S3": {
+    "reference_sha256": "2531ffa76b46c8080308b381951c833906ded05f3217c68192bf805a52220bd9",
+    "invalid_sample_ids": []
+  },
+  "S4": {
+    "reference_sha256": "48afad965bf2cfcfa461071bdf0dea4ed93841a1e407c269819d7c7511e0a2a2",
+    "invalid_sample_ids": []
+  },
+  "S5": {
+    "reference_sha256": "cd1cf97a0f94b7d8d552fdc4cea39a5e6a1d892ce303abefc880979ede4746f2",
+    "invalid_sample_ids": []
+  },
+  "S6": {
+    "reference_sha256": "8dd8b1e4a96ae9addaaa7621681b29afceb93c9053c01d064a984a40ef5ba560",
+    "invalid_sample_ids": []
+  }
+}

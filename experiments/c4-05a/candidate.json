@@ -1,0 +1,8 @@
+{
+  "candidate_id": "c4-05a",
+  "base_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "patch_sha256": "no-patch-reference-run",
+  "source_sha256": "7e1966e3ee14b31f059abd3351961b76bc39c31a94f2852d34c3e44906eac377",
+  "environment_sha256": "ab8f5615567cb0e06ff0122ac7e6bc3bb92d48b2215e481b9644d2fcfa53a6d4",
+  "attempt": 1
+}

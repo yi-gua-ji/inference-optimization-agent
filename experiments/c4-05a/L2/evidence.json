@@ -1,0 +1,10 @@
+{
+  "candidate_identity_sha256": "d9f86fea716acabe42701b4369ab6074b5fe71460ec38e573339f4055de9b2a4",
+  "attempt": 1,
+  "level": "L2",
+  "execution_status": "succeeded",
+  "golden_passed": true,
+  "invalid_samples": 0,
+  "model_output_passed": null,
+  "note": "Qwen3-8B output consistency pending (GPU block)"
+}

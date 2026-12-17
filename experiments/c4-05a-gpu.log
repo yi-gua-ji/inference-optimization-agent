@@ -1,0 +1,406 @@
+GPU BLOCK LAUNCHED 2026-12-17T12:55:07+08:00
+usage: correctness.py [-h] {collect,compare} ...
+correctness.py: error: unrecognized arguments: --pilot
+L2 collect-a done 2026-12-17T12:55:07+08:00
+usage: correctness.py [-h] {collect,compare} ...
+correctness.py: error: unrecognized arguments: --pilot
+L2 collect-ap done 2026-12-17T12:55:07+08:00
+Traceback (most recent call last):
+  File "/home/ycg/experiments/inference-optimization-agent/correctness.py", line 135, in <module>
+    result = run_correctness(args.baseline, args.candidate, args.max_logprob_delta,
+  File "/home/ycg/experiments/inference-optimization-agent/correctness.py", line 70, in run_correctness
+    expected, before = load(baseline_dir)
+  File "/home/ycg/experiments/inference-optimization-agent/correctness.py", line 64, in load
+    meta = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+  File "/usr/lib/python3.10/pathlib.py", line 1134, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+  File "/usr/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: 'acceptance-runs/c4-05a/L2/collect-a/manifest.json'
+L2 COMPARE DONE
+L4 E1 pair1 a start 2026-12-17T12:55:07+08:00
+runs/20261217T045507139281Z
+INFO 12-17 12:55:09 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 12:55:10 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 1.6925481560633453,
+  "output_throughput": 54.16154099402705,
+  "p50_ttft_ms": 29.526509577408433,
+  "p95_ttft_ms": 30.191593104973435,
+  "p99_ttft_ms": 30.636065872386098,
+  "p50_tpot_ms": 18.10596368065284,
+  "p95_tpot_ms": 18.148789407625316,
+  "p99_tpot_ms": 18.160812445585766,
+  "p50_e2el_ms": 591.0219408106059,
+  "p95_e2el_ms": 592.2085015336052,
+  "p99_e2el_ms": 593.1188804330304
+}
+L4 E1 pair1 a done 2026-12-17T12:56:30+08:00
+L4 E1 pair1 ap start 2026-12-17T12:56:30+08:00
+runs/20261217T045630897909Z
+INFO 12-17 12:56:33 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 12:56:34 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 1.692384811970085,
+  "output_throughput": 54.15631398304272,
+  "p50_ttft_ms": 29.76792398840189,
+  "p95_ttft_ms": 31.607408658601344,
+  "p99_ttft_ms": 33.80037855822593,
+  "p50_tpot_ms": 18.088519017422392,
+  "p95_tpot_ms": 18.13466000490852,
+  "p99_tpot_ms": 18.15084520757439,
+  "p50_e2el_ms": 590.6478960532695,
+  "p95_e2el_ms": 593.0335926823318,
+  "p99_e2el_ms": 595.6579363904893
+}
+L4 E1 pair1 ap done 2026-12-17T12:57:54+08:00
+L4 E1 pair2 ap start 2026-12-17T12:57:54+08:00
+runs/20261217T045754501506Z
+INFO 12-17 12:57:56 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 12:57:57 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 1.6936146903851863,
+  "output_throughput": 54.19567009232596,
+  "p50_ttft_ms": 29.719781130552292,
+  "p95_ttft_ms": 30.36208706907928,
+  "p99_ttft_ms": 30.604839837178588,
+  "p50_tpot_ms": 18.086871800703868,
+  "p95_tpot_ms": 18.12269940461603,
+  "p99_tpot_ms": 18.12934863321002,
+  "p50_e2el_ms": 590.6407339498401,
+  "p95_e2el_ms": 592.1783864032477,
+  "p99_e2el_ms": 593.2092722505331
+}
+L4 E1 pair2 ap done 2026-12-17T12:59:15+08:00
+L4 E1 pair2 a start 2026-12-17T12:59:15+08:00
+runs/20261217T045915685973Z
+INFO 12-17 12:59:17 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 12:59:19 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 1.6918761828648088,
+  "output_throughput": 54.14003785167388,
+  "p50_ttft_ms": 29.66660656966269,
+  "p95_ttft_ms": 30.618029297329485,
+  "p99_ttft_ms": 30.900377896614373,
+  "p50_tpot_ms": 18.09094484985596,
+  "p95_tpot_ms": 18.145471011408635,
+  "p99_tpot_ms": 18.194490174702818,
+  "p50_e2el_ms": 590.776183642447,
+  "p95_e2el_ms": 592.5201897043735,
+  "p99_e2el_ms": 594.1551218274981
+}
+L4 E1 pair2 a done 2026-12-17T13:00:38+08:00
+L4 E2 pair1 a start 2026-12-17T13:00:38+08:00
+runs/20261217T050038914374Z
+INFO 12-17 13:00:41 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:00:42 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 3.1032236908786826,
+  "output_throughput": 99.30315810811784,
+  "p50_ttft_ms": 43.74412423931062,
+  "p95_ttft_ms": 50.01691833604127,
+  "p99_ttft_ms": 54.6069324016571,
+  "p50_tpot_ms": 19.309711146859392,
+  "p95_tpot_ms": 19.461979143201344,
+  "p99_tpot_ms": 19.464391941625266,
+  "p50_e2el_ms": 643.2275881525129,
+  "p95_e2el_ms": 646.5146084083244,
+  "p99_e2el_ms": 651.0393416276202
+}
+L4 E2 pair1 a done 2026-12-17T13:01:44+08:00
+L4 E2 pair1 ap start 2026-12-17T13:01:44+08:00
+runs/20261217T050145018056Z
+INFO 12-17 13:01:47 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:01:48 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 3.1036834437883907,
+  "output_throughput": 99.3178702012285,
+  "p50_ttft_ms": 43.60857652500272,
+  "p95_ttft_ms": 49.747371464036405,
+  "p99_ttft_ms": 53.933163988403976,
+  "p50_tpot_ms": 19.3093758331792,
+  "p95_tpot_ms": 19.466913061126345,
+  "p99_tpot_ms": 19.474674045528857,
+  "p50_e2el_ms": 642.7322968374938,
+  "p95_e2el_ms": 646.8932977877557,
+  "p99_e2el_ms": 650.652299169451
+}
+L4 E2 pair1 ap done 2026-12-17T13:02:50+08:00
+L4 E2 pair2 ap start 2026-12-17T13:02:50+08:00
+runs/20261217T050250106995Z
+INFO 12-17 13:02:52 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:02:53 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 3.1057792879756008,
+  "output_throughput": 99.38493721521922,
+  "p50_ttft_ms": 41.395623702555895,
+  "p95_ttft_ms": 49.78304065298289,
+  "p99_ttft_ms": 54.17109185364097,
+  "p50_tpot_ms": 19.335062303129703,
+  "p95_tpot_ms": 19.45148363724471,
+  "p99_tpot_ms": 19.476318037918496,
+  "p50_e2el_ms": 642.7921333815902,
+  "p95_e2el_ms": 646.7498735291883,
+  "p99_e2el_ms": 649.805406644009
+}
+L4 E2 pair2 ap done 2026-12-17T13:03:56+08:00
+L4 E2 pair2 a start 2026-12-17T13:03:56+08:00
+runs/20261217T050356219689Z
+INFO 12-17 13:03:58 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:03:59 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 3.102337598824974,
+  "output_throughput": 99.27480316239917,
+  "p50_ttft_ms": 43.744142865762115,
+  "p95_ttft_ms": 49.98432472348213,
+  "p99_ttft_ms": 54.52468323055654,
+  "p50_tpot_ms": 19.328730578924862,
+  "p95_tpot_ms": 19.469894487560996,
+  "p99_tpot_ms": 19.473414535393875,
+  "p50_e2el_ms": 644.1895372699946,
+  "p95_e2el_ms": 646.6929952148348,
+  "p99_e2el_ms": 650.542361382395
+}
+L4 E2 pair2 a done 2026-12-17T13:05:02+08:00
+L4 E3 pair1 a start 2026-12-17T13:05:02+08:00
+runs/20261217T050502382001Z
+INFO 12-17 13:05:04 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:05:05 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 1.5933003530039271,
+  "output_throughput": 50.98561129612567,
+  "p50_ttft_ms": 63.12629301100969,
+  "p95_ttft_ms": 67.30829668231308,
+  "p99_ttft_ms": 67.58755764458328,
+  "p50_tpot_ms": 18.1800720372027,
+  "p95_tpot_ms": 18.227439129634966,
+  "p99_tpot_ms": 18.229324057427867,
+  "p50_e2el_ms": 626.9940435886383,
+  "p95_e2el_ms": 629.4897054322064,
+  "p99_e2el_ms": 631.9820252247155
+}
+L4 E3 pair1 a done 2026-12-17T13:06:28+08:00
+L4 E3 pair1 ap start 2026-12-17T13:06:28+08:00
+runs/20261217T050628599014Z
+INFO 12-17 13:06:30 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:06:32 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 1.5947044020829988,
+  "output_throughput": 51.03054086665596,
+  "p50_ttft_ms": 63.16525605507195,
+  "p95_ttft_ms": 63.73089167755097,
+  "p99_ttft_ms": 63.8712960993871,
+  "p50_tpot_ms": 18.18621133814656,
+  "p95_tpot_ms": 18.220882832763657,
+  "p99_tpot_ms": 18.231059797859242,
+  "p50_e2el_ms": 626.8554325215518,
+  "p95_e2el_ms": 628.0803688568994,
+  "p99_e2el_ms": 628.4019824583083
+}
+L4 E3 pair1 ap done 2026-12-17T13:07:53+08:00
+L4 E3 pair2 ap start 2026-12-17T13:07:53+08:00
+runs/20261217T050753851331Z
+INFO 12-17 13:07:56 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:07:57 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 1.593252458725325,
+  "output_throughput": 50.9840786792104,
+  "p50_ttft_ms": 63.30639449879527,
+  "p95_ttft_ms": 64.59430779796094,
+  "p99_ttft_ms": 66.36837979312986,
+  "p50_tpot_ms": 18.165898193875627,
+  "p95_tpot_ms": 18.220764614882007,
+  "p99_tpot_ms": 18.227031971177748,
+  "p50_e2el_ms": 626.6867376398295,
+  "p95_e2el_ms": 628.9145117625594,
+  "p99_e2el_ms": 629.9389026360586
+}
+L4 E3 pair2 ap done 2026-12-17T13:09:19+08:00
+L4 E3 pair2 a start 2026-12-17T13:09:19+08:00
+runs/20261217T050920025089Z
+INFO 12-17 13:09:22 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:09:23 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 1.5945495753932888,
+  "output_throughput": 51.02558641258524,
+  "p50_ttft_ms": 63.01876436918974,
+  "p95_ttft_ms": 64.55209571868181,
+  "p99_ttft_ms": 66.65093768388033,
+  "p50_tpot_ms": 18.177662322658204,
+  "p95_tpot_ms": 18.220792858741216,
+  "p99_tpot_ms": 18.225055779781073,
+  "p50_e2el_ms": 626.7068553715944,
+  "p95_e2el_ms": 629.1498198406771,
+  "p99_e2el_ms": 630.6170521536842
+}
+L4 E3 pair2 a done 2026-12-17T13:10:45+08:00
+L4 E4 pair1 a start 2026-12-17T13:10:45+08:00
+runs/20261217T051045183796Z
+INFO 12-17 13:10:47 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:10:48 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 2.7834071967753373,
+  "output_throughput": 89.0690302968108,
+  "p50_ttft_ms": 112.57903045043349,
+  "p95_ttft_ms": 121.43195827957243,
+  "p99_ttft_ms": 125.6547876400873,
+  "p50_tpot_ms": 19.462282303720713,
+  "p95_tpot_ms": 20.828345888144067,
+  "p99_tpot_ms": 20.844183160713122,
+  "p50_e2el_ms": 718.6580041889101,
+  "p95_e2el_ms": 721.9212148338556,
+  "p99_e2el_ms": 724.7454578522593
+}
+L4 E4 pair1 a done 2026-12-17T13:11:52+08:00
+L4 E4 pair1 ap start 2026-12-17T13:11:52+08:00
+runs/20261217T051152300642Z
+INFO 12-17 13:11:54 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:11:55 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 2.7814394128116633,
+  "output_throughput": 89.00606120997323,
+  "p50_ttft_ms": 92.7076069638133,
+  "p95_ttft_ms": 122.88549181539565,
+  "p99_ttft_ms": 126.65705683175474,
+  "p50_tpot_ms": 19.966080717201677,
+  "p95_tpot_ms": 20.831434979974745,
+  "p99_tpot_ms": 20.850634711584252,
+  "p50_e2el_ms": 717.8354181814939,
+  "p95_e2el_ms": 722.4187881220132,
+  "p99_e2el_ms": 726.0394858662039
+}
+L4 E4 pair1 ap done 2026-12-17T13:12:59+08:00
+L4 E4 pair2 ap start 2026-12-17T13:12:59+08:00
+runs/20261217T051259537225Z
+INFO 12-17 13:13:01 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:13:02 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 2.77584999332855,
+  "output_throughput": 88.8271997865136,
+  "p50_ttft_ms": 113.31295967102051,
+  "p95_ttft_ms": 122.16243473812938,
+  "p99_ttft_ms": 127.4636465124786,
+  "p50_tpot_ms": 19.44447691822725,
+  "p95_tpot_ms": 20.868142353250615,
+  "p99_tpot_ms": 20.884163667177482,
+  "p50_e2el_ms": 719.7140520438552,
+  "p95_e2el_ms": 724.3152611190453,
+  "p99_e2el_ms": 728.3398746745661
+}
+L4 E4 pair2 ap done 2026-12-17T13:14:07+08:00
+L4 E4 pair2 a start 2026-12-17T13:14:07+08:00
+runs/20261217T051407816385Z
+INFO 12-17 13:14:09 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:14:11 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 2.780626628393855,
+  "output_throughput": 88.98005210860336,
+  "p50_ttft_ms": 92.44326711632311,
+  "p95_ttft_ms": 122.54397431388497,
+  "p99_ttft_ms": 126.98347307741642,
+  "p50_tpot_ms": 19.963633772286194,
+  "p95_tpot_ms": 20.868056911915062,
+  "p99_tpot_ms": 20.868188156295687,
+  "p50_e2el_ms": 718.8400130253285,
+  "p95_e2el_ms": 722.4411884089932,
+  "p99_e2el_ms": 727.5080192834139
+}
+L4 E4 pair2 a done 2026-12-17T13:15:14+08:00
+C4-05A GPU DONE
+INFO 12-17 13:15:37 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:15:38 [arg_utils.py:486] HF_HUB_OFFLINE is True, replace model_id [models/Qwen3-8B] to model_path [models/Qwen3-8B]
+INFO 12-17 13:15:38 [arg_utils.py:486] HF_HUB_OFFLINE is True, replace model_id [models/Qwen3-8B] to model_path [models/Qwen3-8B]
+INFO 12-17 13:15:38 [utils.py:328] non-default args: {'dtype': 'bfloat16', 'seed': 42, 'max_model_len': 2048, 'enable_prefix_caching': True, 'gpu_memory_utilization': 0.85, 'max_num_seqs': 1, 'disable_log_stats': True, 'enforce_eager': True, 'model': 'models/Qwen3-8B'}
+INFO 12-17 13:15:42 [__init__.py:742] Resolved architecture: Qwen3ForCausalLM
+INFO 12-17 13:15:42 [__init__.py:1815] Using max model len 2048
+INFO 12-17 13:15:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+WARNING 12-17 13:15:42 [scheduler.py:269] max_num_batched_tokens (8192) exceeds max_num_seqs * max_model_len (2048). This may lead to unexpected behavior.
+WARNING 12-17 13:15:42 [scheduler.py:269] max_num_batched_tokens (8192) exceeds max_num_seqs * max_model_len (2048). This may lead to unexpected behavior.
+INFO 12-17 13:15:42 [__init__.py:3400] Cudagraph is disabled under eager mode
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:42 [core.py:654] Waiting for init message from front-end.
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:42 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='models/Qwen3-8B', speculative_config=None, tokenizer='models/Qwen3-8B', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=True, kv_cache_dtype=auto, device_config=cuda, decoding_config=DecodingConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_backend=''), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None), seed=42, served_model_name=models/Qwen3-8B, enable_prefix_caching=True, chunked_prefill_enabled=True, use_async_output_proc=True, pooler_config=None, compilation_config={"level":0,"debug_dump_path":"","cache_dir":"","backend":"","custom_ops":[],"splitting_ops":null,"use_inductor":true,"compile_sizes":[],"inductor_compile_config":{"enable_auto_functionalized_v2":false},"inductor_passes":{},"cudagraph_mode":0,"use_cudagraph":true,"cudagraph_num_of_warmups":0,"cudagraph_capture_sizes":[],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"pass_config":{},"max_capture_size":0,"local_cache_dir":null}
+[W1217 13:15:44.867944737 ProcessGroupNCCL.cpp:981] Warning: TORCH_NCCL_AVOID_RECORD_STREAMS is the default now, this environment variable is thus deprecated. (function operator())
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:44 [parallel_state.py:1165] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, TP rank 0, EP rank 0
+[1;36m(EngineCore_DP0 pid=607767)[0;0m WARNING 12-17 13:15:44 [topk_topp_sampler.py:69] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:44 [gpu_model_runner.py:2338] Starting to load model models/Qwen3-8B...
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:44 [gpu_model_runner.py:2370] Loading model from scratch...
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:44 [cuda.py:362] Using Flash Attention backend on V1 engine.
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards:   0% Completed | 0/5 [00:00<?, ?it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards:  20% Completed | 1/5 [00:00<00:01,  2.76it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards:  40% Completed | 2/5 [00:00<00:01,  2.17it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards:  60% Completed | 3/5 [00:01<00:01,  1.97it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards:  80% Completed | 4/5 [00:01<00:00,  2.47it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards: 100% Completed | 5/5 [00:02<00:00,  2.25it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m Loading safetensors checkpoint shards: 100% Completed | 5/5 [00:02<00:00,  2.26it/s]
+[1;36m(EngineCore_DP0 pid=607767)[0;0m 
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:47 [default_loader.py:268] Loading weights took 2.32 seconds
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:47 [gpu_model_runner.py:2392] Model loading took 15.2683 GiB and 2.403332 seconds
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:49 [gpu_worker.py:298] Available KV cache memory: 3.89 GiB
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:49 [kv_cache_utils.py:864] GPU KV cache size: 28,288 tokens
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:49 [kv_cache_utils.py:868] Maximum concurrency for 2,048 tokens per request: 13.81x
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:49 [gpu_worker.py:391] Free memory on device (23.07/23.52 GiB) on startup. Desired GPU memory utilization is (0.85, 19.99 GiB). Actual usage is 15.27 GiB for weight, 0.82 GiB for peak activation, 0.02 GiB for non-torch memory, and 0.0 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=4015616409` to fit into requested memory, or `--kv-cache-memory=7324129280` to fully utilize gpu memory. Current kv cache memory in use is 4172902809 bytes.
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:49 [core.py:218] init engine (profile, create kv cache, warmup model) took 1.66 seconds
+[1;36m(EngineCore_DP0 pid=607767)[0;0m INFO 12-17 13:15:49 [__init__.py:3400] Cudagraph is disabled under eager mode
+INFO 12-17 13:15:49 [llm.py:295] Supported_tasks: ['generate']
+INFO 12-17 13:15:49 [__init__.py:36] No IOProcessor plugins requested by the model
+[1;36m(EngineCore_DP0 pid=607767)[0;0m WARNING 12-17 13:15:49 [cudagraph_dispatcher.py:102] cudagraph dispatching keys are not initialized. No cudagraph will be used.
+L2 collect-a done 2026-12-17T13:15:55+08:00
+INFO 12-17 13:15:57 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-17 13:15:58 [arg_utils.py:486] HF_HUB_OFFLINE is True, replace model_id [models/Qwen3-8B] to model_path [models/Qwen3-8B]
+INFO 12-17 13:15:58 [arg_utils.py:486] HF_HUB_OFFLINE is True, replace model_id [models/Qwen3-8B] to model_path [models/Qwen3-8B]
+INFO 12-17 13:15:58 [utils.py:328] non-default args: {'dtype': 'bfloat16', 'seed': 42, 'max_model_len': 2048, 'enable_prefix_caching': True, 'gpu_memory_utilization': 0.85, 'max_num_seqs': 1, 'disable_log_stats': True, 'enforce_eager': True, 'model': 'models/Qwen3-8B'}
+INFO 12-17 13:16:02 [__init__.py:742] Resolved architecture: Qwen3ForCausalLM
+INFO 12-17 13:16:02 [__init__.py:1815] Using max model len 2048
+INFO 12-17 13:16:02 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+WARNING 12-17 13:16:02 [scheduler.py:269] max_num_batched_tokens (8192) exceeds max_num_seqs * max_model_len (2048). This may lead to unexpected behavior.
+WARNING 12-17 13:16:02 [scheduler.py:269] max_num_batched_tokens (8192) exceeds max_num_seqs * max_model_len (2048). This may lead to unexpected behavior.
+INFO 12-17 13:16:02 [__init__.py:3400] Cudagraph is disabled under eager mode
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:02 [core.py:654] Waiting for init message from front-end.
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:02 [core.py:76] Initializing a V1 LLM engine (v0.10.2) with config: model='models/Qwen3-8B', speculative_config=None, tokenizer='models/Qwen3-8B', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=2048, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=True, kv_cache_dtype=auto, device_config=cuda, decoding_config=DecodingConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_backend=''), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None), seed=42, served_model_name=models/Qwen3-8B, enable_prefix_caching=True, chunked_prefill_enabled=True, use_async_output_proc=True, pooler_config=None, compilation_config={"level":0,"debug_dump_path":"","cache_dir":"","backend":"","custom_ops":[],"splitting_ops":null,"use_inductor":true,"compile_sizes":[],"inductor_compile_config":{"enable_auto_functionalized_v2":false},"inductor_passes":{},"cudagraph_mode":0,"use_cudagraph":true,"cudagraph_num_of_warmups":0,"cudagraph_capture_sizes":[],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"pass_config":{},"max_capture_size":0,"local_cache_dir":null}
+[W1217 13:16:04.922545294 ProcessGroupNCCL.cpp:981] Warning: TORCH_NCCL_AVOID_RECORD_STREAMS is the default now, this environment variable is thus deprecated. (function operator())
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:04 [parallel_state.py:1165] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, TP rank 0, EP rank 0
+[1;36m(EngineCore_DP0 pid=608514)[0;0m WARNING 12-17 13:16:04 [topk_topp_sampler.py:69] FlashInfer is not available. Falling back to the PyTorch-native implementation of top-p & top-k sampling. For the best performance, please install FlashInfer.
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:04 [gpu_model_runner.py:2338] Starting to load model models/Qwen3-8B...
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:04 [gpu_model_runner.py:2370] Loading model from scratch...
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:04 [cuda.py:362] Using Flash Attention backend on V1 engine.
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards:   0% Completed | 0/5 [00:00<?, ?it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards:  20% Completed | 1/5 [00:00<00:01,  2.77it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards:  40% Completed | 2/5 [00:00<00:01,  2.18it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards:  60% Completed | 3/5 [00:01<00:01,  1.97it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards:  80% Completed | 4/5 [00:01<00:00,  2.48it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards: 100% Completed | 5/5 [00:02<00:00,  2.27it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m Loading safetensors checkpoint shards: 100% Completed | 5/5 [00:02<00:00,  2.27it/s]
+[1;36m(EngineCore_DP0 pid=608514)[0;0m 
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:07 [default_loader.py:268] Loading weights took 2.30 seconds
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:07 [gpu_model_runner.py:2392] Model loading took 15.2683 GiB and 2.388468 seconds
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:09 [gpu_worker.py:298] Available KV cache memory: 3.89 GiB
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:09 [kv_cache_utils.py:864] GPU KV cache size: 28,288 tokens
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:09 [kv_cache_utils.py:868] Maximum concurrency for 2,048 tokens per request: 13.81x
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:09 [gpu_worker.py:391] Free memory on device (23.07/23.52 GiB) on startup. Desired GPU memory utilization is (0.85, 19.99 GiB). Actual usage is 15.27 GiB for weight, 0.82 GiB for peak activation, 0.02 GiB for non-torch memory, and 0.0 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=4015616409` to fit into requested memory, or `--kv-cache-memory=7324129280` to fully utilize gpu memory. Current kv cache memory in use is 4172902809 bytes.
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:09 [core.py:218] init engine (profile, create kv cache, warmup model) took 1.66 seconds
+[1;36m(EngineCore_DP0 pid=608514)[0;0m INFO 12-17 13:16:09 [__init__.py:3400] Cudagraph is disabled under eager mode
+INFO 12-17 13:16:09 [llm.py:295] Supported_tasks: ['generate']
+INFO 12-17 13:16:09 [__init__.py:36] No IOProcessor plugins requested by the model
+[1;36m(EngineCore_DP0 pid=608514)[0;0m WARNING 12-17 13:16:09 [cudagraph_dispatcher.py:102] cudagraph dispatching keys are not initialized. No cudagraph will be used.
+L2 collect-ap done 2026-12-17T13:16:14+08:00
+{
+  "passed": true,
+  "samples": 20,
+  "token_mismatch_requests": 0,
+  "max_matched_logprob_delta": 0.0,
+  "failures": [],
+  "token_differences": []
+}
+L2 RETRY DONE 2026-12-17T13:16:14+08:00
