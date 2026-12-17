@@ -19,6 +19,19 @@ SCENARIOS = {
            "max_num_batched_tokens": 8192},
     "S6": {"queued_requests": 32, "prompt_tokens": 512, "max_num_seqs": 128,
            "max_num_batched_tokens": 8192},
+    # H2 (Commit: request-granularity study): fixed 8192-token budget,
+    # varying the number of scheduled requests. Queue scale follows the
+    # request count so queueing depth stays comparable to S-series.
+    "H2-01": {"queued_requests": 8, "prompt_tokens": 1024,
+              "max_num_seqs": 128, "max_num_batched_tokens": 8192},
+    "H2-02": {"queued_requests": 16, "prompt_tokens": 512,
+              "max_num_seqs": 128, "max_num_batched_tokens": 8192},
+    "H2-03": {"queued_requests": 32, "prompt_tokens": 256,
+              "max_num_seqs": 128, "max_num_batched_tokens": 8192},
+    "H2-04": {"queued_requests": 64, "prompt_tokens": 128,
+              "max_num_seqs": 128, "max_num_batched_tokens": 8192},
+    "H2-05": {"queued_requests": 128, "prompt_tokens": 64,
+              "max_num_seqs": 128, "max_num_batched_tokens": 8192},
 }
 
 
