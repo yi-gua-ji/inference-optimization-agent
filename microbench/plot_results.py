@@ -73,7 +73,7 @@ def _save(fig, name, data_rows, header):
     plt.close(fig)
     with (DATA / f"{name}.csv").open("w", newline="",
                                      encoding="utf-8") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(data_rows)
 
@@ -205,16 +205,25 @@ def fig4_noise():
           ("pair", "scenario", "improvement_pct"))
 
 
+def _gen2_ns(record):
+    """Gen-2 overlap inside the sample; JSON object keys are strings."""
+    by_generation = record.get("gc_overlap_by_generation") or {}
+    if 2 in by_generation:
+        return by_generation[2]
+    return by_generation.get("2", 0)
+
+
 def fig5_gc():
-    d1 = AA / "d1-cpu8"
-    s5 = _scenario_records(d1, "S5")
+    # (a)/(b) from a D4 raw batch (its records carry per-generation overlap);
+    # D1 predates the per-generation field.
+    base = AA / "d4-w10-r1"
+    s5 = _scenario_records(base, "S5")
     med_s5 = statistics.median(r["elapsed_ns"] / 1000 for r in s5
                                if r["valid"])
     spikes = [r for r in s5 if r["elapsed_ns"] > 5 * med_s5 * 1000]
-    gen2 = [r for r in spikes if (r.get("gc_overlap_by_generation")
-                                  or {}).get(2, 0) > 1e6]
+    gen2 = [r for r in spikes if _gen2_ns(r) > 1e6]
     excess = sum(r["elapsed_ns"] - med_s5 * 1000 for r in spikes)
-    overlap = sum(r.get("gc_overlap_ns") or 0 for r in spikes)
+    overlap = sum(_gen2_ns(r) for r in spikes)
     coverage = overlap / excess * 100 if excess else 0.0
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4))
     axes[0].plot([r["sample_id"] for r in s5],
@@ -227,52 +236,61 @@ def fig5_gc():
                       f"{len(spikes)} spikes)")
     for r in gen2:
         axes[0].axvline(r["sample_id"], color="#d62728", alpha=0.4, lw=0.8)
-    axes[1].plot([(r.get("gc_overlap_by_generation") or {}).get(2, 0) / 1e6
-                  for r in s5],
+    axes[1].plot([_gen2_ns(r) / 1e6 for r in s5],
                  [r["elapsed_ns"] / 1000 for r in s5], ".", ms=4,
                  color="#1f77b4")
     for r in gen2:
-        axes[1].plot([(r.get("gc_overlap_by_generation") or {}).get(2, 0)
-                      / 1e6], [r["elapsed_ns"] / 1000], ".",
+        axes[1].plot([_gen2_ns(r) / 1e6], [r["elapsed_ns"] / 1000], ".",
                      color="#d62728", ms=6)
     axes[1].set_xlabel("Gen-2 GC overlap within the sample (ms)")
     axes[1].set_ylabel("latency (us, log)")
     axes[1].set_yscale("log")
     axes[1].set_title(f"(b) Gen-2 overlap vs latency "
                       f"({len(gen2)} Gen-2 samples)")
-    # (c) predicted vs observed spike positions from the RAW D4 samples
+    # (c) per-process predicted vs observed spike positions from the RAW D4
+    # samples; predicted set spans the actual measurement range of EACH
+    # process, and TP/FP/FN are counted per process.
     warmups = [9, 10, 11, 20, 21]
-    total_observed, hits = 0, 0
+    total_observed, total_predicted, hits = 0, 0, 0
+    phase_rows = []
     for index, warm in enumerate(warmups):
-        observed = []
         for rep in (1, 2):
             records = _scenario_records(AA / f"d4-w{warm}-r{rep}", "S5")
+            sample_count = len(records)
             med = statistics.median(r["elapsed_ns"] / 1000 for r in records
                                     if r["valid"])
-            observed.extend(r["sample_id"] for r in records
-                            if r["elapsed_ns"] > 5 * med * 1000)
-        predicted = set((-warm) % 9 + 9 * k
-                        for k in range(len(observed) + 2))
-        hits += sum(1 for o in observed if o in predicted)
-        total_observed += len(observed)
-        axes[2].scatter(sorted(predicted), [index] * len(predicted),
-                        marker="|", color="#d62728", s=80)
-        axes[2].scatter(observed, [index + 0.18] * len(observed),
-                        marker=".", color="#1f77b4", s=28)
+            observed = {r["sample_id"] for r in records
+                        if r["elapsed_ns"] > 5 * med * 1000}
+            predicted = set(range((-warm) % 9, sample_count, 9))
+            for sample_id in range(sample_count):
+                phase_rows.append((
+                    warm, rep, sample_id, sample_id in predicted,
+                    sample_id in observed, _gen2_ns(records[sample_id])))
+            hits += len(observed & predicted)
+            total_observed += len(observed)
+            total_predicted += len(predicted)
+            axes[2].scatter(sorted(predicted), [index] * len(predicted),
+                            marker="|", color="#d62728", s=80)
+            axes[2].scatter(sorted(observed), [index + 0.18] * len(observed),
+                            marker=".", color="#1f77b4", s=28)
+    precision = hits / total_predicted if total_predicted else 0.0
+    recall = hits / total_observed if total_observed else 0.0
     axes[2].set_yticks(range(len(warmups)))
     axes[2].set_yticklabels([f"warmup={w}" for w in warmups])
     axes[2].set_xlabel("sample id")
+    axes[2].set_xlim(0, max(len(_scenario_records(AA / "d4-w9-r1", "S5")),
+                            100) + 5)
     axes[2].set_title(f"(c) predicted (red |) vs observed (blue .)\n"
-                      f"hits {hits}/{total_observed} spike positions")
+                      f"TP={hits} FP={total_predicted - hits} "
+                      f"FN={total_observed - hits} "
+                      f"precision={precision:.3f} recall={recall:.3f}")
     fig.suptitle(f"Periodic Gen-2 GC interference: {len(spikes)} spikes, "
                  f"{len(gen2)} with Gen-2 overlap, GC covers "
                  f"{coverage:.2f}% of spike excess time")
     fig.tight_layout()
-    rows = [(r["sample_id"], r["elapsed_ns"],
-             (r.get("gc_overlap_by_generation") or {}).get(2, 0),
-             (r.get("gc_overlap_ns") or 0)) for r in s5]
-    _save(fig, "fig05_gc_periodicity", rows,
-          ("sample_id", "elapsed_ns", "gen2_overlap_ns", "gc_overlap_ns"))
+    _save(fig, "fig05_gc_periodicity", phase_rows,
+          ("warmup", "replicate", "sample_id", "predicted", "observed",
+           "gen2_overlap_ns"))
 
 
 def fig6_gc_policy():

@@ -1,0 +1,4 @@
+# Experiment artifacts must hash identically across Windows/Linux archives.
+experiments/microbenchmark/figures/*.svg text eol=lf
+experiments/microbenchmark/figures/data/*.csv text eol=lf
+experiments/microbenchmark/figures/*.sha256 text eol=lf

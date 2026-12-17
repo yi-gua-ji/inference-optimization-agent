@@ -82,9 +82,40 @@ class SshExecutor:
                 completed = run_command(
                     command, timeout=self.timeout_seconds if index == 2 else 60)
                 if completed.returncode != 0:
-                    # A non-zero worker exit can carry a STRUCTURED payload
-                    # (already_running / reused result) - probe for a result
-                    # file before treating it as a network error.
+                    # The worker prints its structured payload to stdout even
+                    # when it cannot fetch/write a result file (e.g.
+                    # already_running). Parse it and recover the ORIGINAL
+                    # call's result with a bounded fetch.
+                    payload = None
+                    stdout_lines = (completed.stdout or "").strip().splitlines()
+                    for line in reversed(stdout_lines):
+                        try:
+                            candidate = json.loads(line)
+                        except json.JSONDecodeError:
+                            continue
+                        if isinstance(candidate, dict) \
+                                and candidate.get("first_call_id"):
+                            payload = candidate
+                            break
+                    if payload and payload.get("first_call_id"):
+                        original_path = result_path.replace(
+                            call_id, payload["first_call_id"])
+                        original = run_command(
+                            [self.ssh_binary, self.host,
+                             f"cat {original_path}"], timeout=60)
+                        if original.returncode == 0:
+                            original_payload = json.loads(original.stdout)
+                            original_payload["reused"] = True
+                            original_payload["original_call_id"] = \
+                                payload["first_call_id"]
+                            return original_payload
+                        raise RemoteExecutionError(
+                            f"original call {payload['first_call_id']} is "
+                            "still running; fetch its result later",
+                            call_id=call_id, status="already_running")
+                    # A non-zero worker exit can also carry a STRUCTURED
+                    # result file (reused results) - probe before treating
+                    # it as a network error.
                     try:
                         return self._collect(call_id, result_path)
                     except RemoteExecutionError:
