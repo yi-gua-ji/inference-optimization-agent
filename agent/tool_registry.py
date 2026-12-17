@@ -118,8 +118,15 @@ def _run_microbenchmark(inputs, ctx):
     from microbench.calibration_policy import load_policy
     preset = inputs.get("preset", "smoke")
     warmup, samples = PRESETS[preset]
-    scenarios = clean_scenarios(inputs.get("scenarios")
-                                or ["S1", "S2", "S3", "S4", "S5", "S6"])
+    requested = inputs.get("scenarios")
+    if requested is not None and not requested:
+        return {"status": "failed",
+                "failure": "scenarios must be a non-empty subset of S1..S6"}
+    try:
+        scenarios = clean_scenarios(requested
+                                    or ["S1", "S2", "S3", "S4", "S5", "S6"])
+    except ValueError as exc:
+        return {"status": "failed", "failure": str(exc)}
     batch_id = f"mb-{preset}"
     out_dir = Path(ctx.task_dir) / "microbench" / batch_id
     command = ["taskset", "-c", str(SERVER_CPU), SERVER_PYTHON, "-m",
@@ -140,19 +147,28 @@ def _run_microbenchmark(inputs, ctx):
     summary = json.loads(next(out_dir.glob("summary-*.json"))
                          .read_text(encoding="utf-8"))
     policy = load_policy(ROOT / "experiments/microbenchmark/calibration.json")
-    baseline_ref = inputs.get("baseline_ref")
+    # Baseline resolution: the model references a REGISTERED CALL ID; the
+    # worker layout (agent-runs/<task>/remote-<call_id>/...) is resolved
+    # program-side. Paths from the model are never trusted.
+    candidate_call_id = Path(ctx.task_dir).name.replace("remote-", "")
+    baseline_ref = inputs.get("baseline_call_id")
     baseline_summary = None
+    overall = None
     if baseline_ref:
-        baseline_path = (Path(ctx.task_dir) / baseline_ref).resolve()
-        # The baseline must be a batch summary INSIDE this task's own
-        # artifacts - arbitrary paths from the model are not trusted.
-        if not baseline_path.is_relative_to(Path(ctx.task_dir)) \
-                or not baseline_path.is_file():
+        if baseline_ref == candidate_call_id:
+            return {"status": "failed",
+                    "failure": "baseline_call_id must differ from the "
+                               "candidate call"}
+        baseline_dir = (Path(ctx.task_dir).parent
+                        / f"remote-{baseline_ref}")
+        baseline_summaries = list(baseline_dir.glob(
+            "microbench/*/summary-*.json"))
+        if not baseline_summaries:
             return {"status": "succeeded", "preset": preset,
                     "verdict": "INCONCLUSIVE",
-                    "failure": "baseline_ref is not a registered batch "
-                               "summary of this task"}
-        baseline_summary = json.loads(baseline_path.read_text(
+                    "failure": f"no registered microbenchmark batch for "
+                               f"baseline call {baseline_ref!r}"}
+        baseline_summary = json.loads(baseline_summaries[0].read_text(
             encoding="utf-8"))
         compatible = (baseline_summary.get("config_sha256")
                       == summary.get("config_sha256"))
@@ -165,9 +181,10 @@ def _run_microbenchmark(inputs, ctx):
                  "correctness": {
                      "golden_match": not record["stats"]["invalid_samples"],
                      "invalid_samples": record["stats"]["invalid_samples"]}}
-        # Rule 1: any golden mismatch blocks every performance verdict.
-        if record["stats"]["invalid_samples"]:
+        if record["stats"]["invalid_samples"] \
+                or record["stats"]["median_ns"] is None:
             entry["verdict"] = "CORRECTNESS_FAILURE"
+            overall = "CORRECTNESS_FAILURE"
             results[scenario] = entry
             continue
         if not baseline_summary:
@@ -178,8 +195,9 @@ def _run_microbenchmark(inputs, ctx):
             entry["verdict"] = "INCONCLUSIVE"
             results[scenario] = entry
             continue
-        if not all(not b["invalid_sample_ids"] for b in
-                   baseline_summary.get("correctness", {}).values()):
+        base_correctness = baseline_summary.get("correctness") or {}
+        base_record = base_correctness.get(scenario)
+        if base_record is None or base_record["invalid_sample_ids"]:
             entry["verdict"] = "INCONCLUSIVE"
             results[scenario] = entry
             continue
@@ -189,7 +207,6 @@ def _run_microbenchmark(inputs, ctx):
             / base_median * 100
         entry["improvement_pct"] = round(improvement, 3)
         if preset != "formal":
-            # smoke/standard are screening runs: exploratory results only.
             entry["verdict"] = "EXPLORATORY"
         else:
             from microbench.calibration_policy import verdict
@@ -198,7 +215,11 @@ def _run_microbenchmark(inputs, ctx):
             except ValueError:
                 entry["verdict"] = "INCONCLUSIVE"
         results[scenario] = entry
+    if overall is None:
+        wins = {entry["verdict"] for entry in results.values()}
+        overall = wins.pop() if len(wins) == 1 else "MIXED"
     return {"status": "succeeded", "preset": preset, "batch_id": batch_id,
+            "verdict": overall,
             "policy_thresholds": policy["scenarios"],
             "results": results,
             "evidence_refs": [str(out_dir.relative_to(ROOT))]}
@@ -410,7 +431,7 @@ TOOL_SPECS = (
          "properties": {"scenarios": {"type": "array",
                                       "items": {"type": "string"}},
                         "preset": {"type": "string"},
-                        "baseline_ref": {"type": "string"}},
+                        "baseline_call_id": {"type": "string"}},
          "required": ["preset"]},
         3600, requires_posix=True),
      _run_microbenchmark),

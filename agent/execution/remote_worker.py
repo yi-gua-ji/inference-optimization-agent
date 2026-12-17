@@ -103,7 +103,12 @@ def _dispatch(job, tool, call_id, root):
         result = default_registry().dispatch(
             tool, job.get("inputs") or {}, task_dir=folder, trace=trace,
             state="Remote")
-        return {"call_id": call_id, "tool": tool, "status": "succeeded",
+        # Propagate inner execution failures: a tool reporting
+        # {"status": "failed"} must not let the outer job claim success.
+        inner_failed = isinstance(result, dict) \
+            and result.get("status") == "failed"
+        return {"call_id": call_id, "tool": tool,
+                "status": "failed" if inner_failed else "succeeded",
                 "result": result, "remote_dir": str(folder),
                 "duration_seconds": round(time.monotonic() - started, 3)}
     except Exception as exc:

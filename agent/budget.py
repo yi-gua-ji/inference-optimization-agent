@@ -62,8 +62,20 @@ class Budget:
         if name == "run_benchmark" and self.benchmark_calls >= self.max_benchmarks:
             return False
         if name == "run_microbenchmark":
-            from microbench.presets import preset_samples
-            planned = preset_samples((plan or {}).get("preset", "smoke"))
+            from microbench.presets import planned_samples
+            scenarios = (plan or {}).get("scenarios")
+            if scenarios is None:
+                scenarios = ["S1", "S2", "S3", "S4", "S5", "S6"]
+            elif not scenarios:
+                # An explicitly empty scenario list is invalid, not "all".
+                return False
+            try:
+                planned = planned_samples((plan or {}).get("preset", "smoke"),
+                                          scenarios)
+            except ValueError:
+                # Unknown preset / empty scenario list: reject the decision
+                # through the normal feedback path, never crash the task.
+                return False
             if self.microbenchmark_calls >= self.max_microbenchmark_calls \
                     or self.microbenchmark_samples + planned \
                     > self.max_microbenchmark_samples:
@@ -75,8 +87,7 @@ class Budget:
             self.benchmark_calls += 1
         if name == "run_microbenchmark":
             self.microbenchmark_calls += 1
-            self.microbenchmark_samples += preset_samples(
-                (plan or {}).get("preset", "smoke"))
+            self.microbenchmark_samples += planned
         return True
 
     def plan_microbenchmark(self, samples):

@@ -20,11 +20,17 @@ SERVER_ENV = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
 
 
 def preset_samples(preset):
-    """Program-side sample count for budget accounting; unknown presets are
-    rejected here, not by the model's input."""
+    """Program-side per-scenario sample count; unknown presets are rejected
+    here, not by the model's input."""
     if preset not in PRESETS:
         raise ValueError(f"unknown preset {preset!r}")
     return PRESETS[preset][1]
+
+
+def planned_samples(preset, scenarios):
+    """Total samples a run will produce: per-scenario count x scenario
+    count. This is what the budget must charge."""
+    return preset_samples(preset) * len(scenarios)
 
 
 def clean_scenarios(requested):

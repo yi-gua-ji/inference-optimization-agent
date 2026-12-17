@@ -71,10 +71,15 @@ def verify_saved_deltas(campaign_dir, validated):
     campaign = Path(campaign_dir)
     config = validated["campaign"]["config"]
     problems = []
+    scenarios = set(next(iter(validated["summaries"].values()))["results"])
     for pair_id in range(1, config["pairs"] + 1):
         pair = f"pair{pair_id:02d}"
         saved = json.loads(_delta_path(campaign, pair)
                            .read_text(encoding="utf-8"))
+        missing = scenarios - set(saved["per_scenario"])
+        if missing:
+            problems.append(f"{pair}: delta missing scenarios "
+                            f"{sorted(missing)}")
         for scenario, record in saved["per_scenario"].items():
             a = validated["summaries"][f"{pair}-a"]["results"][scenario]\
                 ["stats"]["median_ns"]

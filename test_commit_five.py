@@ -38,29 +38,39 @@ class CommitFiveTests(unittest.TestCase):
             preset_samples("unlimited")
 
     def test_microbenchmark_budget_limits_calls_and_samples(self):
-        budget = Budget(max_microbenchmark_calls=2,
-                        max_microbenchmark_samples=100)
-        budget.plan_microbenchmark(50)
-        self.assertTrue(budget.reserve_tool("run_microbenchmark"))
-        budget.note_microbenchmark(50)
-        budget.plan_microbenchmark(50)
-        self.assertTrue(budget.reserve_tool("run_microbenchmark"))
-        budget.note_microbenchmark(50)
-        budget.plan_microbenchmark(50)
-        self.assertFalse(budget.reserve_tool("run_microbenchmark"))
-        budget.plan_microbenchmark(200)
-        self.assertFalse(budget.reserve_tool("run_microbenchmark"))
+        # Budget accounts for ALL scenarios in a run: smoke x 6 = 180.
+        budget = Budget(max_microbenchmark_calls=3,
+                        max_microbenchmark_samples=300)
+        self.assertTrue(budget.reserve_tool(
+            "run_microbenchmark", plan={"preset": "smoke"}))
+        self.assertEqual(budget.microbenchmark_samples, 180)
+        self.assertFalse(budget.reserve_tool(
+            "run_microbenchmark", plan={"preset": "smoke"}))
+        self.assertTrue(budget.reserve_tool(
+            "run_microbenchmark", plan={"preset": "smoke",
+                                        "scenarios": ["S4"]}))
+        self.assertEqual(budget.microbenchmark_samples, 210)
+        self.assertFalse(budget.reserve_tool(
+            "run_microbenchmark", plan={"preset": "standard"}))
+
+    def test_budget_rejects_unknown_preset_and_empty_scenarios(self):
+        budget = Budget()
+        self.assertFalse(budget.reserve_tool(
+            "run_microbenchmark", plan={"preset": "unlimited"}))
+        self.assertFalse(budget.reserve_tool(
+            "run_microbenchmark", plan={"preset": "smoke", "scenarios": []}))
+        self.assertEqual(budget.microbenchmark_calls, 0)
 
     def test_reserve_tool_charges_atomically_from_preset(self):
         """Real call chain: the controller passes only the model's inputs;
         the sample count is computed from the preset inside reserve_tool
         and pre-charged even when the execution later fails."""
         budget = Budget(max_microbenchmark_calls=1,
-                        max_microbenchmark_samples=100)
+                        max_microbenchmark_samples=600)
         self.assertTrue(budget.reserve_tool(
             "run_microbenchmark", plan={"preset": "standard"}))
         self.assertEqual(budget.microbenchmark_calls, 1)
-        self.assertEqual(budget.microbenchmark_samples, 100)
+        self.assertEqual(budget.microbenchmark_samples, 600)
         # failed execution does not refund; second call must be rejected
         self.assertFalse(budget.reserve_tool(
             "run_microbenchmark", plan={"preset": "formal"}))

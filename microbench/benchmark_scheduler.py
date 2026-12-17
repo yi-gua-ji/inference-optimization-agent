@@ -87,6 +87,17 @@ def percentile(values, fraction):
 
 def compute_statistics(records):
     valid = [record["elapsed_ns"] for record in records if record["valid"]]
+    if not valid:
+        # Every sample failed the Golden check: report it explicitly instead
+        # of crashing on an empty median.
+        return {"median_ns": None, "mean_ns": None, "p95_ns": None,
+                "p99_ns": None, "mad_ns": None, "valid_samples": 0,
+                "invalid_samples": len(records),
+                "invalid_sample_ids": [record["sample_id"]
+                                       for record in records],
+                "scheduled_requests": records[0]["scheduled_requests"],
+                "scheduled_tokens": records[0]["scheduled_tokens"],
+                "ns_per_request": None, "ns_per_token": None}
     center = statistics.median(valid)
     mad = statistics.median(abs(value - center) for value in valid)
     invalid = [record["sample_id"] for record in records if not record["valid"]]

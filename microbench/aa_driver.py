@@ -51,11 +51,11 @@ def load_state(state_path):
 
 
 def _samples_file_valid(batch_dir, batch_id, expected_samples,
-                        expected_scenarios):
+                        expected_scenarios, expected_digests=None):
     """Content validation, not just line count: every line parses as JSON,
     sample ids are 0..N-1 per scenario without duplicates, batch_id matches,
-    latencies are finite and positive, and every sample matches the batch's
-    golden digest."""
+    latencies are finite and positive, and every sample's digest matches the
+    batch's golden reference."""
     samples_path = batch_dir / "samples.jsonl"
     if not samples_path.is_file():
         return False
@@ -70,12 +70,18 @@ def _samples_file_valid(batch_dir, batch_id, expected_samples,
                 return False
             elapsed = record.get("elapsed_ns")
             if not isinstance(elapsed, (int, float)) \
-                    or not (elapsed > 0) or math.isnan(elapsed):
+                    or not math.isfinite(elapsed) or elapsed <= 0:
+                return False
+            sample_id = record.get("sample_id")
+            if not isinstance(sample_id, int) or sample_id < 0:
+                return False
+            if expected_digests is not None \
+                    and record.get("output_sha256") \
+                    != expected_digests.get(scenario):
                 return False
             if not record.get("valid"):
                 return False
             ids = seen_ids.setdefault(scenario, set())
-            sample_id = record.get("sample_id")
             if sample_id in ids or sample_id >= expected_samples:
                 return False
             ids.add(sample_id)
@@ -87,7 +93,7 @@ def _samples_file_valid(batch_dir, batch_id, expected_samples,
 
 
 def batch_is_complete(batch_dir, batch_id, expected_sha, expected_samples=None,
-                      expected_scenarios=None):
+                      expected_scenarios=None, expected_digests=None):
     """Identity-checked completion: summary + runner fingerprint + zero
     invalid samples + raw sample file content integrity."""
     summary_path = batch_dir / f"summary-{batch_id}.json"
@@ -103,8 +109,11 @@ def batch_is_complete(batch_dir, batch_id, expected_sha, expected_samples=None,
     if not samples_path.is_file():
         return False
     if expected_samples is not None and expected_scenarios is not None:
+        digests = {scenario: record["reference_sha256"] for scenario, record
+                   in summary.get("correctness", {}).items()} \
+            if expected_digests is None else expected_digests
         if not _samples_file_valid(batch_dir, batch_id, expected_samples,
-                                   expected_scenarios):
+                                   expected_scenarios, digests):
             return False
     return True
 
@@ -140,7 +149,8 @@ def run_batch(campaign_dir, args, batch_id, expected_sha):
         print(f"[aa] {batch_id} FAILED:\n{completed.stderr[-800:]}",
               flush=True)
         return False
-    if not batch_is_complete(batch_dir, batch_id, expected_sha):
+    if not batch_is_complete(batch_dir, batch_id, expected_sha,
+                             args.samples, args.scenarios.split(",")):
         print(f"[aa] {batch_id} finished but failed the identity/integrity "
               "check", flush=True)
         return False
