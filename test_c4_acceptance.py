@@ -248,6 +248,54 @@ class AcceptanceEngineTests(unittest.TestCase):
             "evaluation_status": "passed",
             "optimization_status": "performance_regression"})
 
+    def test_25_regression_tolerance_is_independent_of_gain_threshold(self):
+        policy = AcceptancePolicy(
+            micro_thresholds={s: 3.5 for s in POLICY.registered_scenarios},
+            min_e2e_gain_pct=1.0, e2e_regression_tolerance_pct=1.0,
+            soft_metrics={"output_throughput"},
+            higher_better_metrics={"output_throughput"})
+        evidence = _base()
+        evidence["e2e"] = _level("L4", {
+            "baseline": {"output_throughput": 10.0, "p99_ttft_ms": 100.0,
+                         "p99_e2el_ms": 200.0},
+            "candidate": {"output_throughput": 10.0, "p99_ttft_ms": 100.0,
+                          "p99_e2el_ms": 206.0},
+            "baseline_workload_sha256": "wl-1",
+            "candidate_workload_sha256": "wl-1"})
+        self.assertEqual(judge(evidence, MANIFEST, policy),
+                         "PERFORMANCE_REGRESSION")
+
+    def test_26_missing_workload_hash_is_inconclusive(self):
+        evidence = dict(BASE)
+        e2e = dict(E2E_SUCCESS)
+        del e2e["candidate_workload_sha256"]
+        evidence["e2e"] = e2e
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "INCONCLUSIVE")
+
+    def test_27_golden_failure_blocks_e2e_win(self):
+        evidence = _full()
+        evidence["correctness"] = _level("L2", {
+            "golden_passed": False, "model_output_passed": True},
+            status="failed")
+        self.assertEqual(judge(evidence, MANIFEST, POLICY),
+                         "CORRECTNESS_FAILURE")
+
+    def test_28_reference_run_forces_inconclusive_even_with_wins(self):
+        evidence = _full()
+        evidence["reference_run"] = True
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "INCONCLUSIVE")
+
+    def test_29_integration_judge_consumes_all_levels(self):
+        # A combined evidence record in the REAL C4-05-A shape, with the L3
+        # win strengthened to a level that would justify SUCCESS - proving
+        # the judge actually consumes every level (a structurally-broken
+        # variant must fail differently).
+        evidence = _full()
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "SUCCESS")
+        evidence["microbenchmark"]["results"]["S4"]["improvement_pct"] = 0.1
+        self.assertEqual(judge(evidence, MANIFEST, POLICY),
+                         "INCONCLUSIVE")
+
 
 if __name__ == "__main__":
     unittest.main()

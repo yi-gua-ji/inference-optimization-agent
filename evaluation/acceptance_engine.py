@@ -137,8 +137,12 @@ def judge(evidence, manifest, policy):
     for metric in REQUIRED_E2E_METRICS:
         if metric not in candidate:
             return "INCONCLUSIVE"
-    if e2e.get("baseline_workload_sha256") \
-            != e2e.get("candidate_workload_sha256"):
+    # Workload identity is MANDATORY on both arms and must be identical.
+    base_wl = e2e.get("baseline_workload_sha256")
+    cand_wl = e2e.get("candidate_workload_sha256")
+    if not isinstance(base_wl, str) or not base_wl \
+            or not isinstance(cand_wl, str) or not cand_wl \
+            or base_wl != cand_wl:
         return "INCONCLUSIVE"
     deltas = {}
     for metric in candidate:
@@ -150,8 +154,9 @@ def judge(evidence, manifest, policy):
             deltas[metric] = (cand_value - base_value) / base_value * 100
         else:
             deltas[metric] = (base_value - cand_value) / base_value * 100
+        # Regression tolerance is INDEPENDENT of the gain threshold.
         if metric in policy.hard_regression_metrics \
-                and deltas[metric] <= -policy.min_e2e_gain_pct:
+                and deltas[metric] <= -policy.e2e_regression_tolerance_pct:
             return "PERFORMANCE_REGRESSION"
     hard_gains = [deltas[m] for m in deltas
                   if m in policy.hard_regression_metrics]
@@ -159,18 +164,24 @@ def judge(evidence, manifest, policy):
     soft_regressions = [m for m in deltas
                         if m in policy.soft_metrics and deltas[m] < 0]
     if micro_regressions:
-        return "PERFORMANCE_REGRESSION"
-    if main_gain >= policy.min_e2e_gain_pct and soft_regressions:
-        return "PERFORMANCE_TRADEOFF"
-    if main_gain >= policy.min_e2e_gain_pct:
-        if micro_win:
-            return "SUCCESS"
+        verdict = "PERFORMANCE_REGRESSION"
+    elif main_gain >= policy.min_e2e_gain_pct and soft_regressions:
+        verdict = "PERFORMANCE_TRADEOFF"
+    elif main_gain >= policy.min_e2e_gain_pct:
+        verdict = "SUCCESS" if micro_win else "INCONCLUSIVE"
+    elif soft_regressions and (main_gain > 0 or micro_win):
+        verdict = "PERFORMANCE_TRADEOFF"
+    elif micro_win:
+        verdict = "MICROBENCHMARK_WIN_NO_E2E_GAIN"
+    else:
+        verdict = "INCONCLUSIVE"
+    # A/A reference runs can never justify a win; force INCONCLUSIVE while
+    # the full judgment still runs for false-positive statistics.
+    if evidence.get("reference_run") is True and verdict in (
+            "SUCCESS", "MICROBENCHMARK_WIN_NO_E2E_GAIN",
+            "PERFORMANCE_TRADEOFF"):
         return "INCONCLUSIVE"
-    if soft_regressions and (main_gain > 0 or micro_win):
-        return "PERFORMANCE_TRADEOFF"
-    if micro_win:
-        return "MICROBENCHMARK_WIN_NO_E2E_GAIN"
-    return "INCONCLUSIVE"
+    return verdict
 
 
 def status_triplet(optimization_status, executed, evaluation_passed):
