@@ -1,0 +1,187 @@
+{
+  "batch_id": "pair08-ap",
+  "config_sha256": "81d2a50993cf0adbad3817d37ea5fc9e2f7fccb95cfa9c9a6f2ef514b3b136a0",
+  "config": {
+    "scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "samples": 500,
+    "warmup": 50,
+    "gc_policy": "off_timed",
+    "golden_manifest_sha256": "de24a6ad5eea764652637f3e4b7edc7aeea729cd19841b9f3d2ba4e8f6e32efd",
+    "workload_table_sha256": "3b817ea6d05def0a",
+    "runner_sha256": "255feab6157905b1b6114ca98ccc7ad7ef9765b8fd962f9603ba846842792d70"
+  },
+  "workload_table_sha256": "3b817ea6d05def0a",
+  "results": {
+    "S1": {
+      "workload": {
+        "queued_requests": 1,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 69390.5,
+        "mean_ns": 70396,
+        "p95_ns": 76926,
+        "p99_ns": 81152,
+        "mad_ns": 1348.5,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 1,
+        "scheduled_tokens": 128,
+        "ns_per_request": 69390.5,
+        "ns_per_token": 542.1
+      },
+      "output_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c"
+    },
+    "S2": {
+      "workload": {
+        "queued_requests": 8,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 152035.5,
+        "mean_ns": 152456,
+        "p95_ns": 161344,
+        "p99_ns": 164807,
+        "mad_ns": 2636.0,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 8,
+        "scheduled_tokens": 1024,
+        "ns_per_request": 19004.4,
+        "ns_per_token": 148.5
+      },
+      "output_sha256": "e4acdaae615f1de7790a3528cf9c2b0f0c2f0c281aa5c53734cc4f863ac9421a"
+    },
+    "S3": {
+      "workload": {
+        "queued_requests": 32,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 396462.0,
+        "mean_ns": 396587,
+        "p95_ns": 407980,
+        "p99_ns": 415443,
+        "mad_ns": 5032.0,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 32,
+        "scheduled_tokens": 4096,
+        "ns_per_request": 12389.4,
+        "ns_per_token": 96.8
+      },
+      "output_sha256": "2531ffa76b46c8080308b381951c833906ded05f3217c68192bf805a52220bd9"
+    },
+    "S4": {
+      "workload": {
+        "queued_requests": 64,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 728317.0,
+        "mean_ns": 728927,
+        "p95_ns": 742921,
+        "p99_ns": 756719,
+        "mad_ns": 5018.5,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 64,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 11380.0,
+        "ns_per_token": 88.9
+      },
+      "output_sha256": "48afad965bf2cfcfa461071bdf0dea4ed93841a1e407c269819d7c7511e0a2a2"
+    },
+    "S5": {
+      "workload": {
+        "queued_requests": 128,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 735511.0,
+        "mean_ns": 740400,
+        "p95_ns": 774186,
+        "p99_ns": 829498,
+        "mad_ns": 8002.5,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 64,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 11492.4,
+        "ns_per_token": 89.8
+      },
+      "output_sha256": "cd1cf97a0f94b7d8d552fdc4cea39a5e6a1d892ce303abefc880979ede4746f2"
+    },
+    "S6": {
+      "workload": {
+        "queued_requests": 32,
+        "prompt_tokens": 512,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 311996.5,
+        "mean_ns": 312938,
+        "p95_ns": 321862,
+        "p99_ns": 334016,
+        "mad_ns": 3366.0,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 16,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 19499.8,
+        "ns_per_token": 38.1
+      },
+      "output_sha256": "8dd8b1e4a96ae9addaaa7621681b29afceb93c9053c01d064a984a40ef5ba560"
+    }
+  },
+  "correctness": {
+    "S1": {
+      "reference_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c",
+      "invalid_sample_ids": []
+    },
+    "S2": {
+      "reference_sha256": "e4acdaae615f1de7790a3528cf9c2b0f0c2f0c281aa5c53734cc4f863ac9421a",
+      "invalid_sample_ids": []
+    },
+    "S3": {
+      "reference_sha256": "2531ffa76b46c8080308b381951c833906ded05f3217c68192bf805a52220bd9",
+      "invalid_sample_ids": []
+    },
+    "S4": {
+      "reference_sha256": "48afad965bf2cfcfa461071bdf0dea4ed93841a1e407c269819d7c7511e0a2a2",
+      "invalid_sample_ids": []
+    },
+    "S5": {
+      "reference_sha256": "cd1cf97a0f94b7d8d552fdc4cea39a5e6a1d892ce303abefc880979ede4746f2",
+      "invalid_sample_ids": []
+    },
+    "S6": {
+      "reference_sha256": "8dd8b1e4a96ae9addaaa7621681b29afceb93c9053c01d064a984a40ef5ba560",
+      "invalid_sample_ids": []
+    }
+  }
+}

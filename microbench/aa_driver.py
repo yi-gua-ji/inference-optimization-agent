@@ -49,17 +49,28 @@ def load_state(state_path):
             "computed_deltas": [], "pairs": {}}
 
 
-def batch_is_complete(batch_dir, batch_id, expected_sha):
+def batch_is_complete(batch_dir, batch_id, expected_sha, expected_samples=None,
+                      expected_scenarios=None):
     """Identity-checked completion: summary + runner fingerprint + zero
-    invalid samples."""
+    invalid samples + raw sample file integrity (line count per scenario
+    matches the configured samples)."""
     summary_path = batch_dir / f"summary-{batch_id}.json"
     if not summary_path.is_file():
         return False
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
     if summary.get("config_sha256") != expected_sha:
         return False
-    return all(not record["invalid_sample_ids"]
-               for record in summary.get("correctness", {}).values())
+    if any(record["invalid_sample_ids"]
+           for record in summary.get("correctness", {}).values()):
+        return False
+    samples_path = batch_dir / "samples.jsonl"
+    if not samples_path.is_file():
+        return False
+    if expected_samples is not None and expected_scenarios is not None:
+        lines = sum(1 for _ in samples_path.open(encoding="utf-8"))
+        if lines != expected_samples * len(expected_scenarios):
+            return False
+    return True
 
 
 def runner_fingerprint(args, golden_manifest_sha):
@@ -72,7 +83,8 @@ def runner_fingerprint(args, golden_manifest_sha):
 
 def run_batch(campaign_dir, args, batch_id, expected_sha):
     batch_dir = campaign_dir / "batches" / f"batch-{batch_id}"
-    if batch_is_complete(batch_dir, batch_id, expected_sha):
+    if batch_is_complete(batch_dir, batch_id, expected_sha,
+                         args.samples, args.scenarios.split(",")):
         print(f"[aa] {batch_id} already completed (identity verified)",
               flush=True)
         return True
@@ -179,11 +191,15 @@ def main():
     state = load_state(state_path)
     for pair_id in range(1, args.pairs + 1):
         pair = f"pair{pair_id:02d}"
-        for variant in ("a", "ap"):
+        # Balanced order: alternate which variant runs first so a time trend
+        # does not systematically favour one side (A/B readiness).
+        variants = ("a", "ap") if pair_id % 2 else ("ap", "a")
+        for variant in variants:
             batch_id = f"{pair}-{variant}"
             if batch_id in state["completed_batches"] and batch_is_complete(
                     campaign_dir / "batches" / f"batch-{batch_id}",
-                    batch_id, runner_sha):
+                    batch_id, runner_sha, args.samples,
+                    args.scenarios.split(",")):
                 print(f"[aa] {batch_id} already completed, skipping",
                       flush=True)
                 continue

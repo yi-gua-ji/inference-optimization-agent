@@ -1,0 +1,49 @@
+{
+  "pair": "pair02",
+  "gc_policy": "off_timed",
+  "note": "A/A of the same frozen version: deltas measure noise",
+  "per_scenario": {
+    "S1": {
+      "median_a_ns": 67564.0,
+      "median_ap_ns": 68585.0,
+      "latency_change_pct": 1.511,
+      "improvement_pct": -1.511,
+      "better": "lower"
+    },
+    "S2": {
+      "median_a_ns": 152705.5,
+      "median_ap_ns": 154507.0,
+      "latency_change_pct": 1.18,
+      "improvement_pct": -1.18,
+      "better": "lower"
+    },
+    "S3": {
+      "median_a_ns": 400915.5,
+      "median_ap_ns": 407801.0,
+      "latency_change_pct": 1.717,
+      "improvement_pct": -1.717,
+      "better": "lower"
+    },
+    "S4": {
+      "median_a_ns": 736581.5,
+      "median_ap_ns": 743968.5,
+      "latency_change_pct": 1.003,
+      "improvement_pct": -1.003,
+      "better": "lower"
+    },
+    "S5": {
+      "median_a_ns": 745226.0,
+      "median_ap_ns": 751007.0,
+      "latency_change_pct": 0.776,
+      "improvement_pct": -0.776,
+      "better": "lower"
+    },
+    "S6": {
+      "median_a_ns": 311740.0,
+      "median_ap_ns": 316162.5,
+      "latency_change_pct": 1.419,
+      "improvement_pct": -1.419,
+      "better": "lower"
+    }
+  }
+}

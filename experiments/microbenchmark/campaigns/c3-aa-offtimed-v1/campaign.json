@@ -1,0 +1,23 @@
+{
+  "campaign_id": "c3-aa-offtimed-v1",
+  "config_sha256": "62c83837f64850cdbc0662a1f247cba691a1e3f8d996c9422ddd4e4089efb9d4",
+  "config": {
+    "cpu_affinity": [
+      8
+    ],
+    "gc_policy": "off_timed",
+    "warmup": 50,
+    "samples": 500,
+    "pairs": 10,
+    "scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "golden_manifest_sha256": "de24a6ad5eea764652637f3e4b7edc7aeea729cd19841b9f3d2ba4e8f6e32efd"
+  },
+  "created_utc": "2026-12-16T07:59:17Z"
+}

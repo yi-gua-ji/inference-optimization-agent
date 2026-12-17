@@ -1,0 +1,23 @@
+{
+  "campaign_id": "c3-aa-preflight-v1",
+  "config_sha256": "aa3f8acafc4eb7b9d50c3d3bc71c3478a890b1ba592db5a2e65a9f6a40f8919e",
+  "config": {
+    "cpu_affinity": [
+      8
+    ],
+    "gc_policy": "off_timed",
+    "warmup": 20,
+    "samples": 100,
+    "pairs": 2,
+    "scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "golden_manifest_sha256": "de24a6ad5eea764652637f3e4b7edc7aeea729cd19841b9f3d2ba4e8f6e32efd"
+  },
+  "created_utc": "2026-12-16T07:41:25Z"
+}

@@ -1,0 +1,83 @@
+{
+  "metric": "scheduler_median_latency",
+  "better": "lower",
+  "gc_policy": "off_timed",
+  "calibration_pairs": 10,
+  "campaign_config_sha256": "62c83837f64850cdbc0662a1f247cba691a1e3f8d996c9422ddd4e4089efb9d4",
+  "noise": {
+    "S1": {
+      "improvement_median_pct": -0.604,
+      "improvement_mad_pct": 0.925,
+      "improvement_min_pct": -4.088,
+      "improvement_max_pct": 4.382,
+      "max_abs_swing_pct": 4.382,
+      "pairs": 10
+    },
+    "S2": {
+      "improvement_median_pct": 0.456,
+      "improvement_mad_pct": 0.724,
+      "improvement_min_pct": -2.333,
+      "improvement_max_pct": 1.674,
+      "max_abs_swing_pct": 2.333,
+      "pairs": 10
+    },
+    "S3": {
+      "improvement_median_pct": 0.274,
+      "improvement_mad_pct": 0.548,
+      "improvement_min_pct": -2.493,
+      "improvement_max_pct": 2.76,
+      "max_abs_swing_pct": 2.76,
+      "pairs": 10
+    },
+    "S4": {
+      "improvement_median_pct": 0.105,
+      "improvement_mad_pct": 0.475,
+      "improvement_min_pct": -2.204,
+      "improvement_max_pct": 2.725,
+      "max_abs_swing_pct": 2.725,
+      "pairs": 10
+    },
+    "S5": {
+      "improvement_median_pct": -0.035,
+      "improvement_mad_pct": 0.647,
+      "improvement_min_pct": -2.044,
+      "improvement_max_pct": 2.422,
+      "max_abs_swing_pct": 2.422,
+      "pairs": 10
+    },
+    "S6": {
+      "improvement_median_pct": -0.009,
+      "improvement_mad_pct": 0.524,
+      "improvement_min_pct": -1.279,
+      "improvement_max_pct": 1.503,
+      "max_abs_swing_pct": 1.503,
+      "pairs": 10
+    }
+  },
+  "scenarios": {
+    "S1": {
+      "regression_tolerance_pct": 5.0,
+      "min_improvement_pct": 5.0
+    },
+    "S2": {
+      "regression_tolerance_pct": 3.0,
+      "min_improvement_pct": 3.0
+    },
+    "S3": {
+      "regression_tolerance_pct": 3.5,
+      "min_improvement_pct": 3.5
+    },
+    "S4": {
+      "regression_tolerance_pct": 3.5,
+      "min_improvement_pct": 3.5
+    },
+    "S5": {
+      "regression_tolerance_pct": 3.0,
+      "min_improvement_pct": 3.0
+    },
+    "S6": {
+      "regression_tolerance_pct": 2.0,
+      "min_improvement_pct": 2.0
+    }
+  }
+}

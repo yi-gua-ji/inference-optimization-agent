@@ -1,0 +1,46 @@
+{
+  "model": "T_schedule_us = alpha + beta * N_scheduled",
+  "pooled": {
+    "alpha_us": 63.226,
+    "beta_us_per_request": 10.6355,
+    "r2": 0.999592,
+    "predictions_us": {
+      "1": 73.86,
+      "8": 148.31,
+      "32": 403.56,
+      "64": 743.9
+    }
+  },
+  "per_process_spread": {
+    "alpha_us": {
+      "min": 61.31,
+      "median": 62.95,
+      "max": 66.11
+    },
+    "beta_us_per_request": {
+      "min": 10.395,
+      "median": 10.6126,
+      "max": 10.8981
+    },
+    "r2": {
+      "min": 0.999753,
+      "median": 0.999827,
+      "max": 0.999861
+    },
+    "processes": 20
+  },
+  "fixed_token_budget_comparisons": {
+    "S5_vs_S4_latency_change_pct": {
+      "min": 0.416,
+      "median": 0.914,
+      "max": 1.286,
+      "processes": 20
+    },
+    "S6_vs_S4_latency_change_pct": {
+      "min": -58.232,
+      "median": -57.497,
+      "max": -57.162,
+      "processes": 20
+    }
+  }
+}
