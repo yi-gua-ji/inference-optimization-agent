@@ -203,10 +203,28 @@ def _run_microbenchmark(inputs, ctx):
                 else:
                     base_correctness = baseline_summary.get("correctness") \
                         or {}
-                    baseline_ok = bool(base_correctness) and all(
-                        base_record is not None
-                        and not base_record["invalid_sample_ids"]
-                        for base_record in base_correctness.values())
+                    candidate_scenarios = set(results)
+                    # Evidence completeness: correctness records AND result
+                    # entries must cover exactly the requested scenarios,
+                    # every median must be finite/positive and every
+                    # correctness record clean. Any gap -> INCONCLUSIVE.
+                    baseline_ok = (
+                        bool(base_correctness)
+                        and set(base_correctness) == candidate_scenarios
+                        and set(baseline_summary["results"])
+                        == candidate_scenarios
+                        and all(
+                            base_record is not None
+                            and not base_record["invalid_sample_ids"]
+                            and base_record.get("reference_sha256")
+                            for base_record in base_correctness.values())
+                        and all(
+                            isinstance(
+                                baseline_summary["results"][scenario]
+                                ["stats"]["median_ns"], (int, float))
+                            and baseline_summary["results"][scenario]
+                            ["stats"]["median_ns"] > 0
+                            for scenario in candidate_scenarios))
                     for scenario, entry in results.items():
                         if not baseline_ok:
                             entry["verdict"] = "INCONCLUSIVE"

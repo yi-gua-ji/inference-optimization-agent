@@ -237,8 +237,8 @@ def main():
     state_path = campaign_dir / "state.json"
     state = load_state(state_path)
     # Execution/resume mode: batches must match the CURRENT runner exactly.
-    validated = validate_campaign(campaign_dir, require_current_runner=True,
-                                  check_coverage=False)
+    validated = validate_campaign(campaign_dir, mode="execution",
+                                  require_current_runner=True)
     if validated["config_sha256"] != runner_sha:
         raise SystemExit("campaign batches do not match the current runner")
     for pair_id in range(1, args.pairs + 1):

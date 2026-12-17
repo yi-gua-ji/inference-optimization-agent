@@ -32,14 +32,17 @@ def _delta_path(campaign, pair):
     return campaign / f"{pair}-delta.json"
 
 
-def validate_campaign(campaign_dir, require_current_runner=False,
-                      check_coverage=True):
-    """Identity and completeness validation with TWO semantics:
-    - historical analysis (default): batches must share ONE consistent
-      runner fingerprint; the current runner version is irrelevant, so old
-      campaigns stay reproducible after the runner evolves;
-    - execution/resume (require_current_runner=True): the batches must ALSO
-      match the CURRENT runner fingerprint, or the campaign is stale."""
+def validate_campaign(campaign_dir, mode="historical",
+                      require_current_runner=False):
+    """Three validation modes (Commit 5.1.5-D3):
+    - "init":      a freshly created campaign may have zero batches; only
+                   the campaign identity is checked;
+    - "execution": resume mode - zero or partial batches are allowed, the
+                   existing batches must be consistent (and must match the
+                   CURRENT runner when require_current_runner=True);
+    - "historical": the campaign must be COMPLETE, its metadata must bind
+                   to the archived batch configs, and (optionally) the
+                   current runner."""
     campaign = Path(campaign_dir)
     meta = json.loads((campaign / "campaign.json").read_text(
         encoding="utf-8"))
@@ -64,14 +67,20 @@ def validate_campaign(campaign_dir, require_current_runner=False,
             raise ValueError(f"duplicate batch id: {batch_id}")
         summaries[batch_id] = summary
     if not summaries:
-        raise ValueError("campaign has no batches")
+        if mode == "historical":
+            raise ValueError("campaign has no batches")
+        return {"config_sha256": None, "campaign": meta, "summaries": {}}
     batch_sha = batch_fingerprints.pop()
-    if require_current_runner and batch_sha != runner_fingerprint:
-        raise ValueError(
-            "campaign batches were produced by a different runner version "
-            f"({batch_sha[:12]}... vs current {runner_fingerprint[:12]}...) - "
-            "start a new campaign for new experiments")
-    if check_coverage:
+    # Metadata binding: the archived batch config payload must agree with
+    # what the campaign declares. The runner fingerprint itself is frozen
+    # with the archive (the runner source may have evolved since).
+    sample_payload = next(iter(summaries.values())).get("config") or {}
+    for key in ("samples", "warmup", "gc_policy", "scenarios",
+                "golden_manifest_sha256"):
+        if config.get(key) != sample_payload.get(key):
+            raise ValueError(f"campaign metadata {key!r} does not match "
+                             "the archived batch config")
+    if mode == "historical":
         expected_count = config["pairs"] * 2
         if len(summaries) != expected_count:
             raise ValueError(f"expected {expected_count} batches, found "
@@ -81,6 +90,11 @@ def validate_campaign(campaign_dir, require_current_runner=False,
                 batch_id = f"pair{pair_id:02d}-{variant}"
                 if batch_id not in summaries:
                     raise ValueError(f"missing batch: {batch_id}")
+    if require_current_runner and batch_sha != runner_fingerprint:
+        raise ValueError(
+            "campaign batches were produced by a different runner version "
+            f"({batch_sha[:12]}... vs current {runner_fingerprint[:12]}...) - "
+            "start a new campaign for new experiments")
     return {"config_sha256": batch_sha, "campaign": meta,
             "summaries": summaries}
 

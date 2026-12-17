@@ -114,9 +114,12 @@ class CommitFiveTests(unittest.TestCase):
         (Path(tmp) / "campaign.json").write_text(json.dumps(campaign),
                                                  encoding="utf-8")
         medians = {"S1": {"stats": {"median_ns": 1000}}}
+        payload = {"samples": 2, "warmup": 1, "gc_policy": "off_timed",
+                   "scenarios": ["S1"], "golden_manifest_sha256": "g"}
         for variant, median in (("a", 1000), ("ap", 1010)):
             summary = {"batch_id": f"pair01-{variant}",
-                       "config_sha256": "c" * 64, "results": medians}
+                       "config_sha256": "c" * 64, "config": payload,
+                       "results": medians}
             (Path(tmp) / f"summary-pair01-{variant}.json").write_text(
                 json.dumps(summary), encoding="utf-8")
         # recomputed latency change = +1.0%, improvement = -1.0%

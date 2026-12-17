@@ -52,28 +52,46 @@ def run_job(job_path, root):
         return json.loads(result_path.read_text(encoding="utf-8"))
     fingerprint = job_fingerprint(job)
     fp_path = jobs_dir / f"fp-{fingerprint}.json"
-    if fp_path.is_file():
+    fp_path.parent.mkdir(parents=True, exist_ok=True)
+    # Exclusive-claim the content identity FIRST. The loser of the race
+    # must NEVER reach _dispatch - it reports the original call's state
+    # instead (done -> reuse, running -> wait, failed -> explicit failure).
+    try:
+        with open(fp_path, "x", encoding="utf-8") as handle:
+            handle.write(json.dumps({"fingerprint": fingerprint,
+                                     "call_id": call_id}, indent=2) + "\n")
+        claimed = True
+    except FileExistsError:
+        claimed = False
+    if not claimed:
+        first = None
         try:
             first = json.loads(fp_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, OSError):
             first = None
-        if first and first.get("call_id") != call_id:
-            first_result = jobs_dir / f"{first['call_id']}.result.json"
-            if first_result.is_file():
-                # Identical content already finished: reuse, never re-run.
-                # Persist a result reference for THIS call too, so the
-                # executor can fetch it under its own call id.
-                payload = json.loads(first_result.read_text(
-                    encoding="utf-8"))
-                payload["reused"] = True
-                payload["original_call_id"] = first["call_id"]
-                _write_json(result_path, payload)
-                return payload
-            first_state = jobs_dir / f"{first['call_id']}.state.json"
-            if first_state.is_file() and json.loads(
-                    first_state.read_text(encoding="utf-8")).get("status") == "running":
-                return {"call_id": call_id, "tool": tool, "status": "already_running",
-                        "first_call_id": first["call_id"]}
+        first_call = (first or {}).get("call_id") if first else None
+        first_result = (jobs_dir / f"{first_call}.result.json") if first_call \
+            else None
+        if first_call and first_result and first_result.is_file():
+            payload = json.loads(first_result.read_text(encoding="utf-8"))
+            payload["reused"] = True
+            payload["original_call_id"] = first_call
+            _write_json(result_path, payload)
+            return payload
+        first_state_path = (jobs_dir / f"{first_call}.state.json") \
+            if first_call else None
+        if first_state_path and first_state_path.is_file():
+            state = json.loads(first_state_path.read_text(encoding="utf-8"))
+            if state.get("status") == "running":
+                return {"call_id": call_id, "tool": tool,
+                        "status": "already_running",
+                        "first_call_id": first_call}
+            if state.get("status") == "failed":
+                return {"call_id": call_id, "tool": tool, "status": "failed",
+                        "failure": f"original call {first_call} failed",
+                        "original_call_id": first_call}
+        return {"call_id": call_id, "tool": tool, "status": "already_running",
+                "first_call_id": first_call}
     if state_path.is_file():
         try:
             previous = json.loads(state_path.read_text(encoding="utf-8"))
@@ -85,14 +103,6 @@ def run_job(job_path, root):
                              "fingerprint": fingerprint,
                              "time": time.strftime("%Y-%m-%dT%H:%M:%SZ",
                                                    time.gmtime())})
-    # Claim the content identity atomically on FIRST submission (exclusive
-    # create closes the check-then-write race between concurrent workers).
-    try:
-        with open(fp_path, "x", encoding="utf-8") as handle:
-            handle.write(json.dumps({"fingerprint": fingerprint,
-                                     "call_id": call_id}, indent=2) + "\n")
-    except FileExistsError:
-        pass
     payload = _dispatch(job, tool, call_id, root)
     _write_json(state_path, {"call_id": call_id, "status": payload["status"],
                              "fingerprint": fingerprint})
