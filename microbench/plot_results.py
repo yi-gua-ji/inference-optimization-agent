@@ -71,6 +71,10 @@ def _save(fig, name, data_rows, header):
     fig.savefig(FIGS / f"{name}.svg", bbox_inches="tight")
     fig.savefig(FIGS / f"{name}.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
+    # Normalize SVG to LF so the checksum manifest stays valid across
+    # Windows/Linux archives (matplotlib writes CRLF on Windows).
+    svg = (FIGS / f"{name}.svg").read_bytes().replace(b"\r\n", b"\n")
+    (FIGS / f"{name}.svg").write_bytes(svg)
     with (DATA / f"{name}.csv").open("w", newline="",
                                      encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")

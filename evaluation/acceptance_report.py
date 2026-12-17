@@ -1,0 +1,28 @@
+"""Commit C4-01: acceptance report rendering (evidence + verdict + the
+three-dimensional C-1 status triple) as a serializable record."""
+import json
+from pathlib import Path
+
+from evaluation.acceptance_engine import judge
+from evaluation.acceptance_schema import CandidateManifest
+
+
+def build_report(evidence, manifest, policy, *, executed=True,
+                 evaluation_passed=True):
+    verdict = judge(evidence, manifest, policy)
+    triplet = {"execution_status":
+               "rolled_back" if (not executed and verdict
+                                 == "PERFORMANCE_REGRESSION")
+               else "executed",
+               "evaluation_status":
+               "passed" if evaluation_passed else "failed",
+               "optimization_status": verdict}
+    return {"verdict": verdict, "candidate": manifest.to_dict(),
+            "status": triplet, "evidence": evidence,
+            "note": "verdict computed by evaluation.acceptance_engine "
+                    "(independent of the agent's own claim)"}
+
+
+def write_report(report, path):
+    Path(path).write_text(json.dumps(report, indent=2, allow_nan=False) + "\n",
+                          encoding="utf-8")
