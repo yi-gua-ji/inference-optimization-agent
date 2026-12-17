@@ -232,6 +232,7 @@ def _run_microbenchmark(inputs, ctx):
         else:
             for entry in results.values():
                 entry["verdict"] = "MEASUREMENT_ONLY"
+        if overall is None:
             wins = {entry["verdict"] for entry in results.values()}
             overall = wins.pop() if len(wins) == 1 else "MIXED"
     return {"status": "succeeded", "preset": preset, "batch_id": batch_id,
