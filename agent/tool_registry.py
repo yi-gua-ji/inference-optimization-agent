@@ -218,11 +218,15 @@ def _run_microbenchmark(inputs, ctx):
     if overall is None:
         wins = {entry["verdict"] for entry in results.values()}
         overall = wins.pop() if len(wins) == 1 else "MIXED"
+    try:
+        evidence = str(out_dir.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        evidence = str(out_dir)
     return {"status": "succeeded", "preset": preset, "batch_id": batch_id,
             "verdict": overall,
             "policy_thresholds": policy["scenarios"],
             "results": results,
-            "evidence_refs": [str(out_dir.relative_to(ROOT))]}
+            "evidence_refs": [evidence]}
 
 
 def _run_tests(inputs, ctx):
