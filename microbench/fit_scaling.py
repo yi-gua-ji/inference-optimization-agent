@@ -10,6 +10,8 @@ import json
 import statistics
 from pathlib import Path
 
+from microbench.campaign_validation import validate_campaign
+
 
 def least_squares(points):
     n = len(points)
@@ -32,10 +34,9 @@ def main():
     parser.add_argument("--campaign", required=True)
     args = parser.parse_args()
     campaign = Path(args.campaign)
+    validated = validate_campaign(campaign)
     batches = {}
-    for summary_path in sorted(campaign.glob("summary-*.json")):
-        summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        batch_id = summary["batch_id"]
+    for batch_id, summary in validated["summaries"].items():
         batches[batch_id] = {scenario: record["stats"]["median_ns"] / 1000
                              for scenario, record in
                              summary["results"].items()}

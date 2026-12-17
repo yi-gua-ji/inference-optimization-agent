@@ -6,10 +6,12 @@ comparison unit). Also verifies the campaign identity before trusting data.
         --campaign experiments/microbenchmark/campaigns/c3-aa-offtimed-v1
 """
 import argparse
-import hashlib
 import json
 import statistics
 from pathlib import Path
+
+from microbench.campaign_validation import validate_campaign, \
+    verify_saved_deltas
 
 MAX_OBSERVED_HEADROOM = {  # tolerance = max observed swing + engineering headroom
     "S1": 5.0, "S2": 3.0, "S3": 3.5, "S4": 3.5, "S5": 3.0, "S6": 2.0}
@@ -20,16 +22,12 @@ def main():
     parser.add_argument("--campaign", required=True)
     args = parser.parse_args()
     campaign = Path(args.campaign)
-    campaign_json = json.loads((campaign / "campaign.json")
-                               .read_text(encoding="utf-8"))
+    validated = validate_campaign(campaign)
+    campaign_json = validated["campaign"]
     config_sha = campaign_json["config_sha256"]
-    # gather batch medians per scenario
+    # batch medians per scenario (identity already verified)
     medians = {}
-    for summary_path in sorted(campaign.glob("summary-*.json")):
-        summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        if summary.get("config_sha256") != summary.get("config_sha256"):
-            continue
-        batch_id = summary["batch_id"]
+    for batch_id, summary in validated["summaries"].items():
         for scenario, record in summary["results"].items():
             medians.setdefault(scenario, {})[batch_id] = \
                 record["stats"]["median_ns"]
@@ -53,12 +51,29 @@ def main():
             "improvement_max_pct": round(max(values), 3),
             "max_abs_swing_pct": round(max(abs(v) for v in values), 3),
             "pairs": len(values)}
+    verify_saved_deltas(campaign, validated)
+    # Alert when observed noise exceeds the frozen thresholds: the policy
+    # must then be recalibrated, not silently reused.
+    policy = json.loads(Path("experiments/microbenchmark/calibration.json")
+                        .read_text(encoding="utf-8")) \
+        if Path("experiments/microbenchmark/calibration.json").is_file() \
+        else None
+    alerts = []
+    if policy:
+        for scenario, record in noise.items():
+            threshold = policy["scenarios"][scenario][
+                "regression_tolerance_pct"]
+            if record["max_abs_swing_pct"] > threshold:
+                alerts.append(f"{scenario}: observed noise "
+                              f"{record['max_abs_swing_pct']}% exceeds the "
+                              f"{threshold}% tolerance - recalibrate")
     calibration = {
         "metric": "scheduler_median_latency", "better": "lower",
         "gc_policy": campaign_json["config"]["gc_policy"],
         "calibration_pairs": campaign_json["config"]["pairs"],
         "campaign_config_sha256": config_sha,
         "noise": noise,
+        "alerts": alerts,
         "scenarios": {
             scenario: {
                 "regression_tolerance_pct": MAX_OBSERVED_HEADROOM[scenario],
@@ -67,6 +82,8 @@ def main():
     out = Path("experiments/microbenchmark/calibration.json")
     out.write_text(json.dumps(calibration, indent=2) + "\n",
                    encoding="utf-8")
+    for alert in alerts:
+        print("ALERT:", alert)
     for scenario, record in noise.items():
         print(scenario, json.dumps(record))
     print("written", out)

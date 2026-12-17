@@ -3,6 +3,7 @@ microbenchmarks (Commit 4.3). The Safety Guard consumes these thresholds;
 values come from the 10-pair off_timed A/A calibration, never from a model.
 """
 import json
+import math
 from pathlib import Path
 
 CALIBRATION_PATH = Path(__file__).resolve().parents[1] / \
@@ -16,7 +17,12 @@ def load_policy(path=None):
 
 
 def verdict(scenario, improvement_pct, policy=None):
-    """improvement_pct > 0 means the candidate made the scenario faster."""
+    """improvement_pct > 0 means the candidate made the scenario faster.
+    Non-finite or non-numeric inputs raise ValueError - the caller maps
+    that to INCONCLUSIVE, never to a performance verdict."""
+    if type(improvement_pct) not in (int, float) \
+            or not math.isfinite(improvement_pct):
+        raise ValueError("Invalid improvement percentage")
     policy = policy or load_policy()
     thresholds = policy["scenarios"][scenario]
     if improvement_pct <= -thresholds["regression_tolerance_pct"]:

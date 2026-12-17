@@ -24,19 +24,25 @@ class BudgetExhausted(RuntimeError):
 class Budget:
     def __init__(self, *, max_llm_calls=20, max_tool_calls=30, max_benchmarks=4,
                  max_input_tokens=50000, max_output_tokens=100000,
-                 max_seconds=3600):
+                 max_seconds=3600, max_microbenchmark_calls=3,
+                 max_microbenchmark_samples=6000):
         self.max_llm_calls = max_llm_calls
         self.max_tool_calls = max_tool_calls
         self.max_benchmarks = max_benchmarks
         self.max_input_tokens = max_input_tokens
         self.max_output_tokens = max_output_tokens
         self.max_seconds = max_seconds
+        self.max_microbenchmark_calls = max_microbenchmark_calls
+        self.max_microbenchmark_samples = max_microbenchmark_samples
         self.llm_calls = 0
         self.tool_calls = 0
         self.benchmark_calls = 0
+        self.microbenchmark_calls = 0
+        self.microbenchmark_samples = 0
         self.input_tokens = 0
         self.output_tokens = 0
         self.invalid_decisions = 0
+        self._planned_samples = 0
         self.started = time.monotonic()
 
     def note_llm(self, input_tokens=0, output_tokens=0):
@@ -52,12 +58,25 @@ class Budget:
         """
         if name == "run_benchmark" and self.benchmark_calls >= self.max_benchmarks:
             return False
+        if name == "run_microbenchmark" and (
+                self.microbenchmark_calls >= self.max_microbenchmark_calls
+                or self.microbenchmark_samples + self._planned_samples
+                > self.max_microbenchmark_samples):
+            return False
         if self.tool_calls >= self.max_tool_calls:
             return False
         self.tool_calls += 1
         if name == "run_benchmark":
             self.benchmark_calls += 1
         return True
+
+    def plan_microbenchmark(self, samples):
+        """Declare the sample count before reserve_tool('run_microbenchmark')."""
+        self._planned_samples = int(samples)
+
+    def note_microbenchmark(self, samples):
+        self.microbenchmark_calls += 1
+        self.microbenchmark_samples += max(0, int(samples))
 
     def note_invalid(self):
         self.invalid_decisions += 1
@@ -81,6 +100,8 @@ class Budget:
                 "tool_calls": self.tool_calls, "max_tool_calls": self.max_tool_calls,
                 "benchmark_calls": self.benchmark_calls,
                 "max_benchmarks": self.max_benchmarks,
+                "microbenchmark_calls": self.microbenchmark_calls,
+                "microbenchmark_samples": self.microbenchmark_samples,
                 "input_tokens": self.input_tokens,
                 "output_tokens": self.output_tokens,
                 "invalid_decisions": self.invalid_decisions,

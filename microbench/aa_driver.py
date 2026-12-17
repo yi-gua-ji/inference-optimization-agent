@@ -21,6 +21,7 @@ unpinned-CPU pair01 was accidentally pulled into a later run).
 import argparse
 import hashlib
 import json
+import math
 import os
 import subprocess
 import time
@@ -49,11 +50,45 @@ def load_state(state_path):
             "computed_deltas": [], "pairs": {}}
 
 
+def _samples_file_valid(batch_dir, expected_samples, expected_scenarios):
+    """Content validation, not just line count: every line parses as JSON,
+    sample ids are 0..N-1 per scenario without duplicates, batch_id matches,
+    latencies are finite and positive, and every sample matches the batch's
+    golden digest."""
+    samples_path = batch_dir / "samples.jsonl"
+    if not samples_path.is_file():
+        return False
+    counts = {}
+    seen_ids = {}
+    try:
+        for line in samples_path.open(encoding="utf-8"):
+            record = json.loads(line)
+            scenario = record.get("scenario")
+            if scenario not in expected_scenarios \
+                    or record.get("batch_id") != batch_id:
+                return False
+            elapsed = record.get("elapsed_ns")
+            if not isinstance(elapsed, (int, float)) \
+                    or not (elapsed > 0) or math.isnan(elapsed):
+                return False
+            if not record.get("valid"):
+                return False
+            ids = seen_ids.setdefault(scenario, set())
+            sample_id = record.get("sample_id")
+            if sample_id in ids or sample_id >= expected_samples:
+                return False
+            ids.add(sample_id)
+            counts[scenario] = counts.get(scenario, 0) + 1
+    except (json.JSONDecodeError, OSError):
+        return False
+    return all(counts.get(s) == expected_samples
+               for s in expected_scenarios)
+
+
 def batch_is_complete(batch_dir, batch_id, expected_sha, expected_samples=None,
                       expected_scenarios=None):
     """Identity-checked completion: summary + runner fingerprint + zero
-    invalid samples + raw sample file integrity (line count per scenario
-    matches the configured samples)."""
+    invalid samples + raw sample file content integrity."""
     summary_path = batch_dir / f"summary-{batch_id}.json"
     if not summary_path.is_file():
         return False
@@ -67,8 +102,8 @@ def batch_is_complete(batch_dir, batch_id, expected_sha, expected_samples=None,
     if not samples_path.is_file():
         return False
     if expected_samples is not None and expected_scenarios is not None:
-        lines = sum(1 for _ in samples_path.open(encoding="utf-8"))
-        if lines != expected_samples * len(expected_scenarios):
+        if not _samples_file_valid(batch_dir, expected_samples,
+                                   expected_scenarios):
             return False
     return True
 

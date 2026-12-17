@@ -96,6 +96,68 @@ def _git_diff(inputs, ctx):
     return git_diff(Path(inputs["worktree"]))
 
 
+def _run_microbenchmark(inputs, ctx):
+    """Run the Scheduler microbenchmark on the server CPU against the frozen
+    Golden State, and judge it with the calibrated per-scenario policy.
+
+    presets (warmup, samples): smoke 10/30, standard 20/100, formal 50/500.
+    A single run yields measurements only; a performance verdict requires
+    baseline_ref (a previous batch summary) as the paired reference."""
+    import math
+    import subprocess
+    from agent_runtime import ROOT
+    from microbench.calibration_policy import load_policy, verdict
+    presets = {"smoke": (10, 30), "standard": (20, 100), "formal": (50, 500)}
+    preset = inputs.get("preset", "smoke")
+    warmup, samples = presets[preset]
+    scenarios = inputs.get("scenarios") or ["S1", "S2", "S3", "S4", "S5", "S6"]
+    worktree = inputs.get("worktree", "/tmp/micro-src")
+    golden = inputs.get("golden_dir", "experiments/microbenchmark/golden")
+    batch_id = f"mb-{ctx.call_id if hasattr(ctx, 'call_id') else 'run'}"
+    out_dir = Path(ctx.task_dir) / "microbench" / batch_id
+    command = ["python", "-m", "microbench.benchmark_scheduler",
+               "--worktree", worktree, "--golden", golden,
+               "--gc-policy", "off_timed",
+               "--scenarios", *scenarios,
+               "--samples", str(samples), "--warmup", str(warmup),
+               "--batch-id", batch_id, "--output", str(out_dir)]
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True,
+                               text=True, timeout=3600)
+    if completed.returncode != 0:
+        return {"status": "failed",
+                "failure": completed.stderr.strip().splitlines()[-1:]
+                and "\n".join(completed.stderr.strip().splitlines()[-3:])}
+    summary = json.loads(next(out_dir.glob("summary-*.json"))
+                         .read_text(encoding="utf-8"))
+    policy = load_policy(ROOT / "experiments/microbenchmark/calibration.json")
+    results = {}
+    for scenario, record in summary["results"].items():
+        entry = {"measurement": {
+                     "median_ns": record["stats"]["median_ns"],
+                     "scheduled_requests": record["stats"]["scheduled_requests"],
+                     "scheduled_tokens": record["stats"]["scheduled_tokens"]},
+                 "correctness": {
+                     "golden_match": not record["stats"]["invalid_samples"],
+                     "invalid_samples": record["stats"]["invalid_samples"]}}
+        baseline_ref = inputs.get("baseline_ref")
+        if baseline_ref:
+            baseline = json.loads((Path(ctx.task_dir) / baseline_ref)
+                                  .read_text(encoding="utf-8"))
+            base_median = baseline["results"][scenario]["stats"]["median_ns"]
+            improvement = (base_median - record["stats"]["median_ns"]) \
+                / base_median * 100
+            if not math.isfinite(improvement):
+                entry["verdict"] = "INVALID_IMPROVEMENT"
+            else:
+                entry["improvement_pct"] = round(improvement, 3)
+                entry["verdict"] = verdict(scenario, improvement, policy)
+        results[scenario] = entry
+    return {"status": "succeeded", "preset": preset, "batch_id": batch_id,
+            "policy_thresholds": policy["scenarios"],
+            "results": results,
+            "evidence_refs": [str(out_dir.relative_to(ROOT))]}
+
+
 def _run_tests(inputs, ctx):
     from agent_runtime import DEFAULT_IMAGE
     from scheduler_tests import run_unit_test
@@ -294,6 +356,21 @@ TOOL_SPECS = (
         "git_diff", "Working-tree diff and status of the pinned worktree",
         object_schema(["worktree"]), 60),
      _git_diff),
+    (ToolSpec(
+        "run_microbenchmark",
+        "Run the Scheduler CPU microbenchmark (Golden-validated) and judge "
+        "against the calibrated per-scenario thresholds",
+        {"type": "object",
+         "properties": {"scenarios": {"type": "array",
+                                      "items": {"type": "string"}},
+                        "preset": {"type": "string"},
+                        "seed": INT_SCHEMA,
+                        "worktree": {"type": "string"},
+                        "golden_dir": {"type": "string"},
+                        "baseline_ref": {"type": "string"}},
+         "required": ["preset"]},
+        3600, requires_posix=True),
+     _run_microbenchmark),
     (ToolSpec(
         "run_tests", "Upstream scheduler unit tests in an isolated container",
         {"type": "object",
