@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 from microbench import workloads as workload_table
+from microbench.campaign_validation import validate_campaign
 from microbench.benchmark_scheduler import config_fingerprint as \
     runner_config_fingerprint
 
@@ -235,6 +236,11 @@ def main():
                                          time.gmtime())})
     state_path = campaign_dir / "state.json"
     state = load_state(state_path)
+    # Execution/resume mode: batches must match the CURRENT runner exactly.
+    validated = validate_campaign(campaign_dir, require_current_runner=True,
+                                  check_coverage=False)
+    if validated["config_sha256"] != runner_sha:
+        raise SystemExit("campaign batches do not match the current runner")
     for pair_id in range(1, args.pairs + 1):
         pair = f"pair{pair_id:02d}"
         # Balanced order: alternate which variant runs first so a time trend

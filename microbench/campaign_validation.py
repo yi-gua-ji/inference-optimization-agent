@@ -9,6 +9,7 @@ data:
 """
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from microbench.benchmark_scheduler import config_fingerprint
@@ -31,35 +32,56 @@ def _delta_path(campaign, pair):
     return campaign / f"{pair}-delta.json"
 
 
-def validate_campaign(campaign_dir):
+def validate_campaign(campaign_dir, require_current_runner=False,
+                      check_coverage=True):
+    """Identity and completeness validation with TWO semantics:
+    - historical analysis (default): batches must share ONE consistent
+      runner fingerprint; the current runner version is irrelevant, so old
+      campaigns stay reproducible after the runner evolves;
+    - execution/resume (require_current_runner=True): the batches must ALSO
+      match the CURRENT runner fingerprint, or the campaign is stale."""
     campaign = Path(campaign_dir)
     meta = json.loads((campaign / "campaign.json").read_text(
         encoding="utf-8"))
     config = meta["config"]
     golden_sha = config["golden_manifest_sha256"]
-    expected = config_fingerprint(config["samples"], config["warmup"],
-                                  config["scenarios"], config["gc_policy"],
-                                  golden_sha)["config_sha256"]
+    runner_fingerprint = config_fingerprint(
+        config["samples"], config["warmup"], config["scenarios"],
+        config["gc_policy"], golden_sha)["config_sha256"]
     summaries = {}
+    batch_fingerprints = set()
     for path in _summaries(campaign):
         summary = json.loads(path.read_text(encoding="utf-8"))
-        if summary.get("config_sha256") != expected:
-            raise ValueError(f"foreign batch rejected (config fingerprint "
-                             f"mismatch): {path.name}")
+        batch_sha = summary.get("config_sha256")
+        if not batch_sha:
+            raise ValueError(f"batch without config fingerprint: {path.name}")
+        batch_fingerprints.add(batch_sha)
+        if len(batch_fingerprints) > 1:
+            raise ValueError("campaign contains batches from different "
+                             "runner configurations")
         batch_id = summary.get("batch_id")
         if batch_id in summaries:
             raise ValueError(f"duplicate batch id: {batch_id}")
         summaries[batch_id] = summary
-    expected_count = config["pairs"] * 2
-    if len(summaries) != expected_count:
-        raise ValueError(f"expected {expected_count} batches, found "
-                         f"{len(summaries)}")
-    for pair_id in range(1, config["pairs"] + 1):
-        for variant in ("a", "ap"):
-            batch_id = f"pair{pair_id:02d}-{variant}"
-            if batch_id not in summaries:
-                raise ValueError(f"missing batch: {batch_id}")
-    return {"config_sha256": expected, "campaign": meta,
+    if not summaries:
+        raise ValueError("campaign has no batches")
+    batch_sha = batch_fingerprints.pop()
+    if require_current_runner and batch_sha != runner_fingerprint:
+        raise ValueError(
+            "campaign batches were produced by a different runner version "
+            f"({batch_sha[:12]}... vs current {runner_fingerprint[:12]}...) - "
+            "start a new campaign for new experiments")
+    if check_coverage:
+        expected_count = config["pairs"] * 2
+        if len(summaries) != expected_count:
+            raise ValueError(f"expected {expected_count} batches, found "
+                             f"{len(summaries)}")
+        for pair_id in range(1, config["pairs"] + 1):
+            for variant in ("a", "ap"):
+                batch_id = f"pair{pair_id:02d}-{variant}"
+                if batch_id not in summaries:
+                    raise ValueError(f"missing batch: {batch_id}")
+    return {"config_sha256": batch_sha, "campaign": meta,
             "summaries": summaries}
 
 
@@ -85,6 +107,12 @@ def verify_saved_deltas(campaign_dir, validated):
                 ["stats"]["median_ns"]
             ap = validated["summaries"][f"{pair}-ap"]["results"][scenario]\
                 ["stats"]["median_ns"]
+            if not isinstance(record["latency_change_pct"], (int, float)) \
+                    or not math.isfinite(record["latency_change_pct"]) \
+                    or not isinstance(record["improvement_pct"], (int, float)) \
+                    or not math.isfinite(record["improvement_pct"]):
+                problems.append(f"{pair}/{scenario}: non-finite delta values")
+                continue
             recomputed = round((ap - a) / a * 100, 3)
             if abs(recomputed - record["latency_change_pct"]) > 0.001:
                 problems.append(f"{pair}/{scenario}: saved latency_change "
