@@ -5,6 +5,7 @@ artifact per tool and structured failures. The adapters delegate to the
 existing standalone tools instead of duplicating their logic.
 """
 import json
+import math
 import os
 import subprocess
 import sys
@@ -147,6 +148,18 @@ def _run_microbenchmark(inputs, ctx):
     summary = json.loads(next(out_dir.glob("summary-*.json"))
                          .read_text(encoding="utf-8"))
     policy = load_policy(ROOT / "experiments/microbenchmark/calibration.json")
+    # Measurement validity: medians must be finite and strictly positive,
+    # and every scenario's correctness reference must match the frozen
+    # Golden manifest - applied to the CANDIDATE (phase 1) and the BASELINE
+    # (phase 2) alike. Invalid measurements can never yield a win.
+
+    def _median_ok(value):
+        return isinstance(value, (int, float)) and math.isfinite(value) \
+            and value > 0
+
+    golden_manifest = json.loads(
+        (ROOT / "experiments/microbenchmark/golden/manifest.json")
+        .read_text(encoding="utf-8"))
     # Phase 1: candidate measurement + correctness for EVERY scenario. The
     # overall verdict is CORRECTNESS_FAILURE on any golden mismatch; per-
     # scenario WIN labels are suppressed so C-4 can never consume a local
@@ -161,8 +174,13 @@ def _run_microbenchmark(inputs, ctx):
                  "correctness": {
                      "golden_match": not record["stats"]["invalid_samples"],
                      "invalid_samples": record["stats"]["invalid_samples"]}}
+        golden_digest = golden_manifest["scenarios"].get(scenario, {})\
+            .get("output_sha256")
+        reference = summary.get("correctness", {}).get(scenario, {})\
+            .get("reference_sha256")
         if record["stats"]["invalid_samples"] \
-                or record["stats"]["median_ns"] is None:
+                or not _median_ok(record["stats"]["median_ns"]) \
+                or not golden_digest or reference != golden_digest:
             entry["verdict"] = "CORRECTNESS_FAILURE"
             overall = "CORRECTNESS_FAILURE"
         results[scenario] = entry
@@ -206,8 +224,14 @@ def _run_microbenchmark(inputs, ctx):
                     candidate_scenarios = set(results)
                     # Evidence completeness: correctness records AND result
                     # entries must cover exactly the requested scenarios,
-                    # every median must be finite/positive and every
-                    # correctness record clean. Any gap -> INCONCLUSIVE.
+                    # every median must be finite/positive, every
+                    # correctness record clean, and the baseline's golden
+                    # references must match the candidate's. Any gap ->
+                    # INCONCLUSIVE.
+                    candidate_refs = {
+                        scenario: summary.get("correctness", {})
+                        .get(scenario, {}).get("reference_sha256")
+                        for scenario in candidate_scenarios}
                     baseline_ok = (
                         bool(base_correctness)
                         and set(base_correctness) == candidate_scenarios
@@ -217,13 +241,12 @@ def _run_microbenchmark(inputs, ctx):
                             base_record is not None
                             and not base_record["invalid_sample_ids"]
                             and base_record.get("reference_sha256")
-                            for base_record in base_correctness.values())
+                            == candidate_refs[scenario]
+                            for scenario, base_record
+                            in base_correctness.items())
                         and all(
-                            isinstance(
-                                baseline_summary["results"][scenario]
-                                ["stats"]["median_ns"], (int, float))
-                            and baseline_summary["results"][scenario]
-                            ["stats"]["median_ns"] > 0
+                            _median_ok(baseline_summary["results"][scenario]
+                                       ["stats"]["median_ns"])
                             for scenario in candidate_scenarios))
                     for scenario, entry in results.items():
                         if not baseline_ok:

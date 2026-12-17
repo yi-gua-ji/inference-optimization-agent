@@ -82,8 +82,9 @@ class SshExecutor:
                 completed = run_command(
                     command, timeout=self.timeout_seconds if index == 2 else 60)
                 if completed.returncode != 0:
-                    # A non-zero ssh exit can mean a dropped connection while
-                    # the job still finished; the probe decides.
+                    # A non-zero worker exit does NOT necessarily mean a lost
+                    # connection: structured payloads (already_running with a
+                    # first_call_id, reused results) may still be fetchable.
                     raise self._as_remote_error(completed, call_id, result_path)
         except subprocess.TimeoutExpired as exc:
             raise self._as_remote_error(exc, call_id, result_path,
@@ -99,7 +100,24 @@ class SshExecutor:
             raise RemoteExecutionError(
                 f"remote job {call_id} produced no result file", call_id=call_id,
                 status="no_result")
-        return json.loads(fetched.stdout)
+        payload = json.loads(fetched.stdout)
+        # A retry that lost the dedup race reports the ORIGINAL call; fetch
+        # and attach that result so the client gets real evidence, not a
+        # bare "already_running".
+        if payload.get("status") == "already_running" \
+                and payload.get("first_call_id"):
+            original_path = result_path.replace(
+                call_id, payload["first_call_id"])
+            original = run_command(
+                [self.ssh_binary, self.host, f"cat {original_path}"],
+                timeout=60)
+            if original.returncode == 0:
+                original_payload = json.loads(original.stdout)
+                original_payload["reused"] = True
+                original_payload["original_call_id"] = \
+                    payload["first_call_id"]
+                return original_payload
+        return payload
 
     def _as_remote_error(self, exc, call_id, result_path, status=None):
         """Distinguish a lost network from a job that already produced results."""

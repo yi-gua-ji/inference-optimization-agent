@@ -69,17 +69,24 @@ def validate_campaign(campaign_dir, mode="historical",
     if not summaries:
         if mode == "historical":
             raise ValueError("campaign has no batches")
-        return {"config_sha256": None, "campaign": meta, "summaries": {}}
+        # Execution mode on a fresh campaign: the driver's identity check
+        # compares against the CURRENT runner fingerprint, so return that
+        # instead of None (a fresh campaign is by definition current).
+        identity = runner_fingerprint if require_current_runner else None
+        return {"config_sha256": identity, "campaign": meta,
+                "summaries": {}}
     batch_sha = batch_fingerprints.pop()
-    # Metadata binding: the archived batch config payload must agree with
-    # what the campaign declares. The runner fingerprint itself is frozen
-    # with the archive (the runner source may have evolved since).
-    sample_payload = next(iter(summaries.values())).get("config") or {}
-    for key in ("samples", "warmup", "gc_policy", "scenarios",
-                "golden_manifest_sha256"):
-        if config.get(key) != sample_payload.get(key):
-            raise ValueError(f"campaign metadata {key!r} does not match "
-                             "the archived batch config")
+    # Metadata binding: EVERY archived batch config payload must agree with
+    # what the campaign declares (the runner fingerprint itself is frozen
+    # with the archive - the runner source may have evolved since).
+    binding_keys = ("samples", "warmup", "gc_policy", "scenarios",
+                    "golden_manifest_sha256")
+    for summary in summaries.values():
+        payload = summary.get("config") or {}
+        for key in binding_keys:
+            if config.get(key) != payload.get(key):
+                raise ValueError(f"campaign metadata {key!r} does not match "
+                                 f"batch {summary.get('batch_id')!r}")
     if mode == "historical":
         expected_count = config["pairs"] * 2
         if len(summaries) != expected_count:
