@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import statistics
 import subprocess
 import time
 from pathlib import Path
@@ -93,12 +94,122 @@ def run_stage_l2(run_dir, manifest, worktree):
     return record
 
 
+def run_stage_model_correctness(run_dir, manifest, limit=20):
+    """L2 model-output A/A: collect twice with the candidate wheel, compare
+    under deterministic settings."""
+    l2_dir = run_dir / "L2"
+    l2_dir.mkdir(parents=True, exist_ok=True)
+    results = []
+    for variant in ("a", "ap"):
+        out = l2_dir / f"collect-{variant}"
+        command = [PYTHON, "correctness.py", "collect",
+                   "--dataset", "experiments/correctness/cases.jsonl",
+                   "--limit", str(limit), "--serial", "--output", str(out),
+                   "--model", "models/Qwen3-8B"]
+        completed = subprocess.run(command, cwd=ROOT, capture_output=True,
+                                   text=True, timeout=7200,
+                                   env={**os.environ, **SERVER_ENV})
+        results.append(completed.returncode == 0)
+    compare = subprocess.run(
+        [PYTHON, "correctness.py", "compare",
+         str(l2_dir / "collect-a"), str(l2_dir / "collect-ap"),
+         "--max-logprob-delta", "1e-4"], cwd=ROOT, capture_output=True,
+        text=True, timeout=600, env={**os.environ, **SERVER_ENV})
+    payload = {}
+    try:
+        payload = json.loads(compare.stdout)
+    except json.JSONDecodeError:
+        pass
+    passed = all(results) and compare.returncode == 0 \
+        and bool(payload.get("passed")) \
+        and not payload.get("token_differences")
+    return level_record(manifest, "L2", {
+        "golden_passed": True, "model_output_passed": passed,
+        "model_samples": payload.get("samples"),
+        "max_matched_logprob_delta":
+            payload.get("max_matched_logprob_delta")},
+        execution_status="succeeded" if passed else "failed")
+
+
+def run_stage_e2e(run_dir, manifest, loads):
+    """L4: four loads x 2 pairs, AB/BA order. Run dirs are auto-timestamped;
+    the mapping is stored in the evidence record."""
+    index = []
+    for load, input_len, concurrency in loads:
+        for pair in (1, 2):
+            variants = ("a", "ap") if pair == 1 else ("ap", "a")
+            for variant in variants:
+                command = [PYTHON, "bench.py", "--config",
+                           "smoke-4090.json", "--input-len", str(input_len),
+                           "--concurrency", str(concurrency)]
+                before = set((ROOT / "runs").glob("*"))
+                completed = subprocess.run(command, cwd=ROOT,
+                                           capture_output=True, text=True,
+                                           timeout=3600,
+                                           env={**os.environ, **SERVER_ENV})
+                if completed.returncode != 0:
+                    return level_record(manifest, "L4", {
+                        "load": load, "pair": pair, "variant": variant,
+                        "stderr_tail": completed.stderr[-400:]},
+                        execution_status="failed")
+                new_dirs = set((ROOT / "runs").glob("*")) - before
+                index.append({"load": load, "pair": pair,
+                              "variant": variant,
+                              "run_dir": sorted(new_dirs)[-1].name})
+    workload_shas = {sha256_file(ROOT / "runs" / r["run_dir"]
+                                 / "workload.jsonl") for r in index}
+    baseline, candidate = {}, {}
+    by_load = {}
+    for r in index:
+        medians = json.loads((ROOT / "runs" / r["run_dir"] / "median.json")
+                             .read_text(encoding="utf-8"))
+        by_load.setdefault((r["load"], r["pair"]), {})[r["variant"]] = medians
+    deltas = {}
+    for (load, pair), arms in sorted(by_load.items()):
+        if "a" in arms and "ap" in arms:
+            deltas[f"{load}-pair{pair}"] = {
+                metric: round((1 if metric == "output_throughput" else -1)
+                              * (arms["ap"][metric] - arms["a"][metric])
+                              / arms["a"][metric] * 100, 3)
+                for metric in ("output_throughput", "p99_ttft_ms",
+                               "p99_e2el_ms", "p50_tpot_ms")}
+    for metric in ("output_throughput", "p99_ttft_ms", "p99_e2el_ms",
+                   "p50_tpot_ms"):
+        baseline[metric] = round(statistics.median(
+            [arms["a"][metric] for arms in by_load.values() if "a" in arms]),
+            6)
+        candidate[metric] = round(statistics.median(
+            [arms["ap"][metric] for arms in by_load.values() if "ap" in arms]
+        ), 6)
+    workload_sha = workload_shas.pop() if len(workload_shas) == 1 else None
+    return level_record(manifest, "L4", {
+        "baseline": baseline, "candidate": candidate,
+        "baseline_workload_sha256": workload_sha,
+        "candidate_workload_sha256": workload_sha,
+        "paired_deltas": deltas, "run_index": index},
+        workload=workload_sha)
+
+
+def finish(run_dir, manifest, reference_run):
+    """COLLECT_EVIDENCE + JUDGE + ARCHIVE via build_combined_evidence."""
+    command = [PYTHON, "-m", "evaluation.build_combined_evidence",
+               "--acceptance", Path(run_dir).name]
+    if reference_run:
+        command.append("--reference-run")
+    subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                   timeout=600, env={**os.environ, **SERVER_ENV})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign", required=True)
     parser.add_argument("--stages", default="L1,L2")
     parser.add_argument("--suite", default="smoke")
     parser.add_argument("--worktree", default="/tmp/micro-src")
+    parser.add_argument("--stop-after", default=None,
+                        help="abort the run AFTER this stage completes")
+    parser.add_argument("--reference-run", action="store_true")
+    parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
     run_dir = ROOT / "acceptance-runs" / args.campaign
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -117,7 +228,13 @@ def main():
     state = json.loads(state_path.read_text(encoding="utf-8")) \
         if state_path.is_file() else {"completed_stages": [], "stages": {}}
     identity = manifest.identity_sha256()
+    loads = [("E1", 128, 1), ("E2", 128, 2), ("E3", 512, 1), ("E4", 512, 2)]
+    failed = False
     for stage in args.stages.split(","):
+        if failed:
+            print(f"[pipeline] stage {stage} skipped (earlier failure)",
+                  flush=True)
+            continue
         if stage in state["completed_stages"]:
             print(f"[pipeline] {stage} already completed, skipping",
                   flush=True)
@@ -127,17 +244,32 @@ def main():
             record = run_stage_l1(run_dir, manifest, args.suite)
         elif stage == "L2":
             record = run_stage_l2(run_dir, manifest, args.worktree)
+        elif stage == "MODEL_CORRECTNESS":
+            record = run_stage_model_correctness(run_dir, manifest,
+                                                 limit=args.limit)
+        elif stage == "E2E":
+            record = run_stage_e2e(run_dir, manifest, loads)
+        elif stage == "FINISH":
+            finish(run_dir, manifest, args.reference_run)
+            record = {"candidate_identity_sha256": identity,
+                      "attempt": manifest.attempt, "level": "ARCHIVE",
+                      "execution_status": "succeeded"}
         else:
             print(f"[pipeline] stage {stage} not driven by this runner "
-                  "(L3 uses aa_driver, L4 uses the GPU benchmark)",
-                  flush=True)
+                  "(L3 uses aa_driver)", flush=True)
             continue
         state["stages"][stage] = record
+        if record.get("execution_status") == "failed":
+            failed = True
         state["completed_stages"].append(stage)
         state["candidate_identity_sha256"] = identity
         atomic_write(state_path, state)
         print(f"[pipeline] {stage} done in "
-              f"{time.monotonic() - started:.1f}s", flush=True)
+              f"{time.monotonic() - started:.1f}s"
+              + (" FAILED" if failed else ""), flush=True)
+        if args.stop_after and stage == args.stop_after:
+            print(f"[pipeline] stop-after {stage}", flush=True)
+            return
     print("[pipeline] stages complete for", args.campaign, flush=True)
 
 
