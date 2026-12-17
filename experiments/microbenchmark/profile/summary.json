@@ -1,0 +1,200 @@
+{
+  "S4": {
+    "total_tottime_s": 0.017,
+    "iterations": 200,
+    "top": [
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)",
+        "tottime_s": 0.0094,
+        "pct": 56.9,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/request.py:168(num_tokens_with_spec)",
+        "tottime_s": 0.0022,
+        "pct": 13.0,
+        "ncalls": 12800
+      },
+      {
+        "location": "~:0(<built-in method builtins.min>)",
+        "tottime_s": 0.0021,
+        "pct": 12.9,
+        "ncalls": 25600
+      },
+      {
+        "location": "~:0(<built-in method builtins.len>)",
+        "tottime_s": 0.0014,
+        "pct": 8.8,
+        "ncalls": 40800
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:832(get_grammar_bitmask)",
+        "tottime_s": 0.0005,
+        "pct": 3.0,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)",
+        "tottime_s": 0.0002,
+        "pct": 1.2,
+        "ncalls": 200
+      },
+      {
+        "location": "<string>:2(__init__)",
+        "tottime_s": 0.0001,
+        "pct": 0.5,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py:126(__len__)",
+        "tottime_s": 0.0001,
+        "pct": 0.5,
+        "ncalls": 400
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:331(get_num_common_prefix_blocks)",
+        "tottime_s": 0.0001,
+        "pct": 0.5,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:630(_update_after_schedule)",
+        "tottime_s": 0.0001,
+        "pct": 0.4,
+        "ncalls": 200
+      }
+    ]
+  },
+  "H2-01": {
+    "total_tottime_s": 0.004,
+    "iterations": 200,
+    "top": [
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)",
+        "tottime_s": 0.0024,
+        "pct": 53.7,
+        "ncalls": 200
+      },
+      {
+        "location": "~:0(<built-in method builtins.len>)",
+        "tottime_s": 0.0004,
+        "pct": 8.1,
+        "ncalls": 7200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/request.py:168(num_tokens_with_spec)",
+        "tottime_s": 0.0003,
+        "pct": 7.6,
+        "ncalls": 1600
+      },
+      {
+        "location": "~:0(<built-in method builtins.min>)",
+        "tottime_s": 0.0003,
+        "pct": 7.5,
+        "ncalls": 3200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)",
+        "tottime_s": 0.0002,
+        "pct": 4.6,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:832(get_grammar_bitmask)",
+        "tottime_s": 0.0001,
+        "pct": 2.6,
+        "ncalls": 200
+      },
+      {
+        "location": "<string>:2(__init__)",
+        "tottime_s": 0.0001,
+        "pct": 2.0,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py:126(__len__)",
+        "tottime_s": 0.0001,
+        "pct": 2.0,
+        "ncalls": 400
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:331(get_num_common_prefix_blocks)",
+        "tottime_s": 0.0001,
+        "pct": 1.8,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py:122(__bool__)",
+        "tottime_s": 0.0001,
+        "pct": 1.6,
+        "ncalls": 400
+      }
+    ]
+  },
+  "H2-05": {
+    "total_tottime_s": 0.03,
+    "iterations": 200,
+    "top": [
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)",
+        "tottime_s": 0.0171,
+        "pct": 57.0,
+        "ncalls": 200
+      },
+      {
+        "location": "~:0(<built-in method builtins.min>)",
+        "tottime_s": 0.0042,
+        "pct": 14.1,
+        "ncalls": 51200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/request.py:168(num_tokens_with_spec)",
+        "tottime_s": 0.0042,
+        "pct": 14.0,
+        "ncalls": 25600
+      },
+      {
+        "location": "~:0(<built-in method builtins.len>)",
+        "tottime_s": 0.0027,
+        "pct": 8.9,
+        "ncalls": 79200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:832(get_grammar_bitmask)",
+        "tottime_s": 0.0009,
+        "pct": 3.0,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)",
+        "tottime_s": 0.0002,
+        "pct": 0.7,
+        "ncalls": 200
+      },
+      {
+        "location": "<string>:2(__init__)",
+        "tottime_s": 0.0001,
+        "pct": 0.3,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:331(get_num_common_prefix_blocks)",
+        "tottime_s": 0.0001,
+        "pct": 0.3,
+        "ncalls": 200
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py:126(__len__)",
+        "tottime_s": 0.0001,
+        "pct": 0.3,
+        "ncalls": 400
+      },
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:630(_update_after_schedule)",
+        "tottime_s": 0.0001,
+        "pct": 0.2,
+        "ncalls": 200
+      }
+    ]
+  }
+}

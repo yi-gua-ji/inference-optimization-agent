@@ -1,0 +1,47 @@
+{
+  "batch_id": "h2-a",
+  "config_sha256": "ce4fa428a10fb9d504db85d706caa5ac9b61f22387088ba2a4d7d68b5717c82d",
+  "config": {
+    "scenarios": [
+      "H2-01"
+    ],
+    "samples": 500,
+    "warmup": 50,
+    "gc_policy": "off_timed",
+    "golden_manifest_sha256": "805a4d3c6a84270d4d20c4611f683978059615d0edef9c5c82e9ec90436a51f0",
+    "workload_table_sha256": "0086cace7a2b97d1",
+    "runner_sha256": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484"
+  },
+  "workload_table_sha256": "0086cace7a2b97d1",
+  "results": {
+    "H2-01": {
+      "workload": {
+        "queued_requests": 8,
+        "prompt_tokens": 1024,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 240345.5,
+        "mean_ns": 241499,
+        "p95_ns": 253428,
+        "p99_ns": 259366,
+        "mad_ns": 3769.5,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 8,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 30043.2,
+        "ns_per_token": 29.3
+      },
+      "output_sha256": "c027678f20c63f0b93f3e3c5fec1eb6c2dbb80a6fa05b5e5958ead8ab1c0d836"
+    }
+  },
+  "correctness": {
+    "H2-01": {
+      "reference_sha256": "c027678f20c63f0b93f3e3c5fec1eb6c2dbb80a6fa05b5e5958ead8ab1c0d836",
+      "invalid_sample_ids": []
+    }
+  }
+}

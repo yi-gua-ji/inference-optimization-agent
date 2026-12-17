@@ -1,0 +1,47 @@
+{
+  "batch_id": "h2-b",
+  "config_sha256": "09a078041a86fc40e3333fabdc92e7ec02af59ca0339fc392de0c93776e03e21",
+  "config": {
+    "scenarios": [
+      "H2-02"
+    ],
+    "samples": 500,
+    "warmup": 50,
+    "gc_policy": "off_timed",
+    "golden_manifest_sha256": "805a4d3c6a84270d4d20c4611f683978059615d0edef9c5c82e9ec90436a51f0",
+    "workload_table_sha256": "0086cace7a2b97d1",
+    "runner_sha256": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484"
+  },
+  "workload_table_sha256": "0086cace7a2b97d1",
+  "results": {
+    "H2-02": {
+      "workload": {
+        "queued_requests": 16,
+        "prompt_tokens": 512,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 306144.0,
+        "mean_ns": 307599,
+        "p95_ns": 319762,
+        "p99_ns": 328093,
+        "mad_ns": 3328.5,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 16,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 19134.0,
+        "ns_per_token": 37.4
+      },
+      "output_sha256": "dadd09254642eab3c2df0c6adae9141a037176f7b2339cc4a12683031e6bd400"
+    }
+  },
+  "correctness": {
+    "H2-02": {
+      "reference_sha256": "dadd09254642eab3c2df0c6adae9141a037176f7b2339cc4a12683031e6bd400",
+      "invalid_sample_ids": []
+    }
+  }
+}

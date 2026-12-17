@@ -1,0 +1,29 @@
+         160001 function calls in 0.030 seconds
+
+   Ordered by: internal time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      200    0.017    0.000    0.030    0.000 /tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)
+    51200    0.004    0.000    0.004    0.000 {built-in method builtins.min}
+    25600    0.004    0.000    0.006    0.000 /tmp/micro-src/vllm/v1/request.py:168(num_tokens_with_spec)
+    79200    0.003    0.000    0.003    0.000 {built-in method builtins.len}
+      200    0.001    0.000    0.001    0.000 /tmp/micro-src/vllm/v1/core/sched/scheduler.py:832(get_grammar_bitmask)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)
+      200    0.000    0.000    0.000    0.000 <string>:2(__init__)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/kv_cache_manager.py:331(get_num_common_prefix_blocks)
+      400    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/sched/request_queue.py:126(__len__)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/sched/scheduler.py:630(_update_after_schedule)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/sched/request_queue.py:217(create_request_queue)
+      400    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/sched/request_queue.py:122(__bool__)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/kv_cache_manager.py:374(take_events)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:212(get_num_common_prefix_blocks)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/encoder_cache_manager.py:234(get_freed_mm_hashes)
+      200    0.000    0.000    0.000    0.000 {built-in method time.monotonic}
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/sched/scheduler.py:568(<listcomp>)
+      200    0.000    0.000    0.000    0.000 /tmp/micro-src/vllm/v1/core/block_pool.py:320(take_events)
+      200    0.000    0.000    0.000    0.000 {built-in method builtins.sum}
+      200    0.000    0.000    0.000    0.000 {method 'values' of 'dict' objects}
+      200    0.000    0.000    0.000    0.000 {method 'items' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+
+
