@@ -153,7 +153,8 @@ class AgentController:
                 raise DecisionError(f"tool {name!r} is not allowed for this task")
             # Pre-charge the action budget before execution so failed or
             # retried calls cannot bypass the limit.
-            if not self.budget.reserve_tool(name):
+            if not self.budget.reserve_tool(
+                    name, plan=decision.get("inputs") or {}):
                 orch.trace.record("Decision", "budget_denied", tool=name,
                                   budget=self.budget.to_dict())
                 return (f"rejected: tool budget exhausted for {name!r}; work with "

@@ -10,7 +10,7 @@ import json
 import statistics
 from pathlib import Path
 
-from microbench.campaign_validation import validate_campaign, \
+from microbench.campaign_validation import _delta_path, validate_campaign, \
     verify_saved_deltas
 
 MAX_OBSERVED_HEADROOM = {  # tolerance = max observed swing + engineering headroom
@@ -33,9 +33,10 @@ def main():
                 record["stats"]["median_ns"]
     # per-scenario pair statistics in improvement space (positive = better)
     per_scenario = {}
-    for pair_id in range(1, 11):
+    pair_count = campaign_json["config"]["pairs"]
+    for pair_id in range(1, pair_count + 1):
         pair = f"pair{pair_id:02d}"
-        delta = json.loads((campaign / f"{pair}-delta.json")
+        delta = json.loads(_delta_path(campaign, pair)
                            .read_text(encoding="utf-8"))
         for scenario, record in delta["per_scenario"].items():
             per_scenario.setdefault(scenario, []).append(

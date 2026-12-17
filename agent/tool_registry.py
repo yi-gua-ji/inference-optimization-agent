@@ -98,38 +98,64 @@ def _git_diff(inputs, ctx):
 
 def _run_microbenchmark(inputs, ctx):
     """Run the Scheduler microbenchmark on the server CPU against the frozen
-    Golden State, and judge it with the calibrated per-scenario policy.
+    Golden State and judge with the calibrated policy.
 
-    presets (warmup, samples): smoke 10/30, standard 20/100, formal 50/500.
-    A single run yields measurements only; a performance verdict requires
-    baseline_ref (a previous batch summary) as the paired reference."""
-    import math
+    Acceptance rules (Commit 5.1.5-B):
+    - the model chooses only preset and scenarios; golden dir, worktree,
+      interpreter, CPU affinity and environment are program-controlled;
+    - ANY golden mismatch -> CORRECTNESS_FAILURE (a correctness-breaking
+      patch can never win);
+    - no baseline -> measurement only; incompatible baseline config or a
+      baseline with its own correctness failures -> INCONCLUSIVE;
+    - smoke/standard presets are exploratory (verdict is EXPLORATORY);
+      only formal runs with all checks passed may carry a real verdict.
+    """
     import subprocess
     from agent_runtime import ROOT
-    from microbench.calibration_policy import load_policy, verdict
-    presets = {"smoke": (10, 30), "standard": (20, 100), "formal": (50, 500)}
+    from microbench.presets import (PRESETS, SERVER_CPU, SERVER_ENV,
+                                    SERVER_PYTHON, clean_scenarios)
+    from microbench.benchmark_scheduler import config_fingerprint
+    from microbench.calibration_policy import load_policy
     preset = inputs.get("preset", "smoke")
-    warmup, samples = presets[preset]
-    scenarios = inputs.get("scenarios") or ["S1", "S2", "S3", "S4", "S5", "S6"]
-    worktree = inputs.get("worktree", "/tmp/micro-src")
-    golden = inputs.get("golden_dir", "experiments/microbenchmark/golden")
-    batch_id = f"mb-{ctx.call_id if hasattr(ctx, 'call_id') else 'run'}"
+    warmup, samples = PRESETS[preset]
+    scenarios = clean_scenarios(inputs.get("scenarios")
+                                or ["S1", "S2", "S3", "S4", "S5", "S6"])
+    batch_id = f"mb-{preset}"
     out_dir = Path(ctx.task_dir) / "microbench" / batch_id
-    command = ["python", "-m", "microbench.benchmark_scheduler",
-               "--worktree", worktree, "--golden", golden,
+    command = ["taskset", "-c", str(SERVER_CPU), SERVER_PYTHON, "-m",
+               "microbench.benchmark_scheduler",
+               "--worktree", "/tmp/micro-src",
+               "--golden", "experiments/microbenchmark/golden",
                "--gc-policy", "off_timed",
                "--scenarios", *scenarios,
                "--samples", str(samples), "--warmup", str(warmup),
                "--batch-id", batch_id, "--output", str(out_dir)]
     completed = subprocess.run(command, cwd=ROOT, capture_output=True,
-                               text=True, timeout=3600)
+                               text=True, timeout=3600,
+                               env={**os.environ, **SERVER_ENV})
     if completed.returncode != 0:
         return {"status": "failed",
-                "failure": completed.stderr.strip().splitlines()[-1:]
-                and "\n".join(completed.stderr.strip().splitlines()[-3:])}
+                "failure": "\n".join(
+                    completed.stderr.strip().splitlines()[-3:])}
     summary = json.loads(next(out_dir.glob("summary-*.json"))
                          .read_text(encoding="utf-8"))
     policy = load_policy(ROOT / "experiments/microbenchmark/calibration.json")
+    baseline_ref = inputs.get("baseline_ref")
+    baseline_summary = None
+    if baseline_ref:
+        baseline_path = (Path(ctx.task_dir) / baseline_ref).resolve()
+        # The baseline must be a batch summary INSIDE this task's own
+        # artifacts - arbitrary paths from the model are not trusted.
+        if not baseline_path.is_relative_to(Path(ctx.task_dir)) \
+                or not baseline_path.is_file():
+            return {"status": "succeeded", "preset": preset,
+                    "verdict": "INCONCLUSIVE",
+                    "failure": "baseline_ref is not a registered batch "
+                               "summary of this task"}
+        baseline_summary = json.loads(baseline_path.read_text(
+            encoding="utf-8"))
+        compatible = (baseline_summary.get("config_sha256")
+                      == summary.get("config_sha256"))
     results = {}
     for scenario, record in summary["results"].items():
         entry = {"measurement": {
@@ -139,18 +165,38 @@ def _run_microbenchmark(inputs, ctx):
                  "correctness": {
                      "golden_match": not record["stats"]["invalid_samples"],
                      "invalid_samples": record["stats"]["invalid_samples"]}}
-        baseline_ref = inputs.get("baseline_ref")
-        if baseline_ref:
-            baseline = json.loads((Path(ctx.task_dir) / baseline_ref)
-                                  .read_text(encoding="utf-8"))
-            base_median = baseline["results"][scenario]["stats"]["median_ns"]
-            improvement = (base_median - record["stats"]["median_ns"]) \
-                / base_median * 100
-            if not math.isfinite(improvement):
-                entry["verdict"] = "INVALID_IMPROVEMENT"
-            else:
-                entry["improvement_pct"] = round(improvement, 3)
+        # Rule 1: any golden mismatch blocks every performance verdict.
+        if record["stats"]["invalid_samples"]:
+            entry["verdict"] = "CORRECTNESS_FAILURE"
+            results[scenario] = entry
+            continue
+        if not baseline_summary:
+            entry["verdict"] = "MEASUREMENT_ONLY"
+            results[scenario] = entry
+            continue
+        if not compatible:
+            entry["verdict"] = "INCONCLUSIVE"
+            results[scenario] = entry
+            continue
+        if not all(not b["invalid_sample_ids"] for b in
+                   baseline_summary.get("correctness", {}).values()):
+            entry["verdict"] = "INCONCLUSIVE"
+            results[scenario] = entry
+            continue
+        base_median = baseline_summary["results"][scenario]["stats"][
+            "median_ns"]
+        improvement = (base_median - record["stats"]["median_ns"]) \
+            / base_median * 100
+        entry["improvement_pct"] = round(improvement, 3)
+        if preset != "formal":
+            # smoke/standard are screening runs: exploratory results only.
+            entry["verdict"] = "EXPLORATORY"
+        else:
+            from microbench.calibration_policy import verdict
+            try:
                 entry["verdict"] = verdict(scenario, improvement, policy)
+            except ValueError:
+                entry["verdict"] = "INCONCLUSIVE"
         results[scenario] = entry
     return {"status": "succeeded", "preset": preset, "batch_id": batch_id,
             "policy_thresholds": policy["scenarios"],
@@ -358,15 +404,12 @@ TOOL_SPECS = (
      _git_diff),
     (ToolSpec(
         "run_microbenchmark",
-        "Run the Scheduler CPU microbenchmark (Golden-validated) and judge "
-        "against the calibrated per-scenario thresholds",
+        "Run the Scheduler CPU microbenchmark (Golden-validated, off_timed) "
+        "and judge against the calibrated per-scenario thresholds",
         {"type": "object",
          "properties": {"scenarios": {"type": "array",
                                       "items": {"type": "string"}},
                         "preset": {"type": "string"},
-                        "seed": INT_SCHEMA,
-                        "worktree": {"type": "string"},
-                        "golden_dir": {"type": "string"},
                         "baseline_ref": {"type": "string"}},
          "required": ["preset"]},
         3600, requires_posix=True),

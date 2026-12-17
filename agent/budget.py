@@ -50,33 +50,43 @@ class Budget:
         self.input_tokens += max(0, int(input_tokens))
         self.output_tokens += max(0, int(output_tokens))
 
-    def reserve_tool(self, name):
+    def reserve_tool(self, name, plan=None):
         """Pre-charge one tool call before execution.
 
-        Returns False when the action budget forbids the call; the caller
-        turns that into a rejection observation for the model.
+        For run_microbenchmark the sample count is computed PROGRAM-SIDE
+        from the preset (never from model input) and charged atomically
+        here: failed, timed-out and rejected executions still consume the
+        budget. Returns False when the action budget forbids the call; the
+        caller turns that into a rejection observation for the model.
         """
         if name == "run_benchmark" and self.benchmark_calls >= self.max_benchmarks:
             return False
-        if name == "run_microbenchmark" and (
-                self.microbenchmark_calls >= self.max_microbenchmark_calls
-                or self.microbenchmark_samples + self._planned_samples
-                > self.max_microbenchmark_samples):
-            return False
+        if name == "run_microbenchmark":
+            from microbench.presets import preset_samples
+            planned = preset_samples((plan or {}).get("preset", "smoke"))
+            if self.microbenchmark_calls >= self.max_microbenchmark_calls \
+                    or self.microbenchmark_samples + planned \
+                    > self.max_microbenchmark_samples:
+                return False
         if self.tool_calls >= self.max_tool_calls:
             return False
         self.tool_calls += 1
         if name == "run_benchmark":
             self.benchmark_calls += 1
+        if name == "run_microbenchmark":
+            self.microbenchmark_calls += 1
+            self.microbenchmark_samples += preset_samples(
+                (plan or {}).get("preset", "smoke"))
         return True
 
     def plan_microbenchmark(self, samples):
-        """Declare the sample count before reserve_tool('run_microbenchmark')."""
+        """Legacy planning hook kept for compatibility; accounting now
+        happens atomically inside reserve_tool()."""
         self._planned_samples = int(samples)
 
     def note_microbenchmark(self, samples):
-        self.microbenchmark_calls += 1
-        self.microbenchmark_samples += max(0, int(samples))
+        """No-op accounting hook (samples are pre-charged atomically)."""
+        self._planned_samples = int(samples)
 
     def note_invalid(self):
         self.invalid_decisions += 1

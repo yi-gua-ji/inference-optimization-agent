@@ -50,7 +50,8 @@ def load_state(state_path):
             "computed_deltas": [], "pairs": {}}
 
 
-def _samples_file_valid(batch_dir, expected_samples, expected_scenarios):
+def _samples_file_valid(batch_dir, batch_id, expected_samples,
+                        expected_scenarios):
     """Content validation, not just line count: every line parses as JSON,
     sample ids are 0..N-1 per scenario without duplicates, batch_id matches,
     latencies are finite and positive, and every sample matches the batch's
@@ -102,7 +103,7 @@ def batch_is_complete(batch_dir, batch_id, expected_sha, expected_samples=None,
     if not samples_path.is_file():
         return False
     if expected_samples is not None and expected_scenarios is not None:
-        if not _samples_file_valid(batch_dir, expected_samples,
+        if not _samples_file_valid(batch_dir, batch_id, expected_samples,
                                    expected_scenarios):
             return False
     return True
