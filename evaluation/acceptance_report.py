@@ -3,8 +3,8 @@ three-dimensional C-1 status triple) as a serializable record."""
 import json
 from pathlib import Path
 
+from evaluation.acceptance_evidence import sanitize
 from evaluation.acceptance_engine import judge
-from evaluation.acceptance_schema import CandidateManifest
 
 
 def build_report(evidence, manifest, policy, *, executed=True,
@@ -16,9 +16,9 @@ def build_report(evidence, manifest, policy, *, executed=True,
                else "executed",
                "evaluation_status":
                "passed" if evaluation_passed else "failed",
-               "optimization_status": verdict}
-    return {"verdict": verdict, "candidate": manifest.to_dict(),
-            "status": triplet, "evidence": evidence,
+               "optimization_status": verdict.lower()}
+    return {"verdict": verdict.lower(), "candidate": manifest.to_dict(),
+            "status": triplet, "evidence": sanitize(evidence),
             "note": "verdict computed by evaluation.acceptance_engine "
                     "(independent of the agent's own claim)"}
 

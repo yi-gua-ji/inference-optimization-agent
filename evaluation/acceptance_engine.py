@@ -1,80 +1,151 @@
-"""Commit C4-01: the independent acceptance engine. Pure judgment over
-recorded evidence - no GPU calls, no measurements of its own. Level
-priority is fixed:
+"""Commit C4-02.5: the independent acceptance engine, hardened.
 
-    L1 build/unit -> L2 correctness -> L3 microbenchmark -> L4 e2e
+Evidence contract (per level):
+    {"candidate_identity_sha256": <manifest identity>, "attempt": <int>,
+     "execution_status": "succeeded"|"failed"|"not_run"|"missing",
+     "workload_sha256": <str, L2/L3/L4>, ...level payload...}
 
-L1 failure stops acceptance; L2 failure forbids any performance win;
-a micro win without L4 evidence is INCONCLUSIVE (L4 was not measured, so
-"no e2e gain" cannot be claimed either); hard-metric regressions beyond
-tolerance are PERFORMANCE_REGRESSION, soft-metric regressions with gains
-are PERFORMANCE_TRADEOFF.
+Judgment semantics:
+- a level record whose identity/attempt does not match the manifest, whose
+  execution_status is not "succeeded", or whose payload is malformed, is
+  treated as NOT VALID EVIDENCE -> INCONCLUSIVE (missing evidence is never
+  conflated with an executed failure);
+- only a genuinely executed failure produces BUILD/UNIT/CORRECTNESS
+  failure verdicts; `passed` fields must be real booleans;
+- metric names follow the REAL benchmark artifacts (output_throughput,
+  p99_ttft_ms, p99_e2el_ms, ...); required metrics absent -> INCONCLUSIVE;
+- L2/L3/L4 baseline and candidate arms must share one workload_sha256;
+- L3 evidence must come from a formal (paired) run - exploratory presets
+  are rejected; only registered scenarios are consumed.
+Level priority stays fixed: L1 -> L2 -> L3 -> L4.
 """
 import math
 
-from evaluation.acceptance_policy import AcceptancePolicy
-from evaluation.acceptance_schema import CandidateManifest, \
-    evidence_matches_candidate
+from evaluation.acceptance_schema import CandidateManifest
+
+# Metrics of the real vllm bench serve artifacts, with their direction.
+HIGHER_BETTER = {"output_throughput", "request_throughput"}
+REQUIRED_E2E_METRICS = ("output_throughput", "p99_ttft_ms", "p99_e2el_ms")
 
 
 def _finite_positive(value):
     return type(value) in (int, float) and math.isfinite(value) and value > 0
 
 
-def _improvement_valid(value):
-    return type(value) in (int, float) and math.isfinite(value)
+def _valid_level(record, manifest, identity):
+    """A level record is valid evidence only when it was executed under the
+    SAME candidate identity + attempt and finished successfully."""
+    if not isinstance(record, dict):
+        return False
+    if record.get("candidate_identity_sha256") != identity:
+        return False
+    if record.get("attempt") != manifest.attempt:
+        return False
+    return record.get("execution_status") == "succeeded"
+
+
+def _passed(record):
+    """True only for a genuinely executed, boolean-passed check."""
+    return isinstance(record, dict) and record.get("passed") is True
 
 
 def judge(evidence, manifest, policy):
     """Return one of the eight optimization states for the recorded
     evidence of `manifest`."""
-    if not evidence_matches_candidate(evidence, manifest):
+    identity = manifest.identity_sha256()
+    if evidence.get("candidate_identity_sha256") != identity \
+            or evidence.get("attempt") != manifest.attempt:
         return "INCONCLUSIVE"
-    if not evidence.get("build", {}).get("passed"):
-        return "BUILD_FAILURE"
-    if not evidence.get("unit_tests", {}).get("passed"):
-        return "UNIT_TEST_FAILURE"
-    correctness = evidence.get("correctness") or {}
-    if not correctness.get("golden_passed") \
-            or not correctness.get("model_output_passed"):
+    build = evidence.get("build")
+    if not _valid_level(build, manifest, identity):
+        return "INCONCLUSIVE" if build is None or not isinstance(
+            build, dict) else (
+            "INCONCLUSIVE" if build.get("execution_status") != "failed"
+            else "BUILD_FAILURE")
+    if not _passed(build):
+        return "INCONCLUSIVE"
+    unit = evidence.get("unit_tests")
+    if not _valid_level(unit, manifest, identity):
+        return "INCONCLUSIVE" if unit is None or not isinstance(
+            unit, dict) else (
+            "INCONCLUSIVE" if unit.get("execution_status") != "failed"
+            else "UNIT_TEST_FAILURE")
+    if not _passed(unit):
+        return "INCONCLUSIVE"
+    correctness = evidence.get("correctness")
+    if not _valid_level(correctness, manifest, identity):
+        return "INCONCLUSIVE" if correctness is None or not isinstance(
+            correctness, dict) else (
+            "INCONCLUSIVE" if correctness.get("execution_status") != "failed"
+            else "CORRECTNESS_FAILURE")
+    if not (isinstance(correctness.get("golden_passed"), bool)
+            and isinstance(correctness.get("model_output_passed"), bool)):
+        return "INCONCLUSIVE"
+    if not correctness["golden_passed"] \
+            or not correctness["model_output_passed"]:
         return "CORRECTNESS_FAILURE"
-    micro = evidence.get("microbenchmark") or {}
-    for scenario, record in (micro.get("results") or {}).items():
-        improvement = record.get("improvement_pct")
-        if not _improvement_valid(improvement) \
-                or not _finite_positive(record.get("median_ns")):
+    micro = evidence.get("microbenchmark")
+    micro_results = {}
+    if micro is not None:
+        if not _valid_level(micro, manifest, identity):
+            if isinstance(micro, dict) \
+                    and micro.get("execution_status") == "failed":
+                return "CORRECTNESS_FAILURE" \
+                    if not micro.get("golden_passed", True) \
+                    else "INCONCLUSIVE"
             return "INCONCLUSIVE"
+        if micro.get("preset") != "formal":
+            return "INCONCLUSIVE"  # exploratory runs cannot justify verdicts
+        workload = micro.get("workload_sha256")
+        if not isinstance(workload, str) or not workload:
+            return "INCONCLUSIVE"
+        results = micro.get("results") or {}
+        for scenario, record in results.items():
+            if scenario not in policy.registered_scenarios \
+                    or not isinstance(record, dict):
+                return "INCONCLUSIVE"
+            improvement = record.get("improvement_pct")
+            if not isinstance(improvement, (int, float)) \
+                    or isinstance(improvement, bool) \
+                    or not math.isfinite(improvement) \
+                    or not _finite_positive(record.get("median_ns")):
+                return "INCONCLUSIVE"
+            micro_results[scenario] = record
     micro_wins = {scenario: record["improvement_pct"]
                   >= policy.micro_thresholds.get(scenario, 3.5)
-                  for scenario, record in (micro.get("results")
-                                           or {}).items()}
+                  for scenario, record in micro_results.items()}
     micro_win = bool(micro_wins) and any(micro_wins.values())
-    micro_regressions = [
-        (scenario, record["improvement_pct"])
-        for scenario, record in (micro.get("results") or {}).items()
-        if record["improvement_pct"] <= -policy.micro_thresholds.get(
-            scenario, 3.5)]
-    e2e = evidence.get("e2e") or {}
-    if not e2e:
-        # L4 not measured yet: no SUCCESS, and NO claim that the local gain
-        # failed to transfer - it was never tested.
+    micro_regressions = [scenario for scenario, record
+                         in micro_results.items()
+                         if record["improvement_pct"]
+                         <= -policy.micro_thresholds.get(scenario, 3.5)]
+    e2e = evidence.get("e2e")
+    if e2e is None or not isinstance(e2e, dict) or not e2e:
         if micro_regressions:
             return "PERFORMANCE_REGRESSION"
-        if micro_win:
-            return "INCONCLUSIVE"
+        return "INCONCLUSIVE"
+    if not _valid_level(e2e, manifest, identity):
+        return "INCONCLUSIVE"
+    if e2e.get("reused"):
+        # A dedup-reused result is not an independent measurement pair.
         return "INCONCLUSIVE"
     baseline, candidate = e2e.get("baseline") or {}, e2e.get("candidate") or {}
+    if not isinstance(baseline, dict) or not isinstance(candidate, dict):
+        return "INCONCLUSIVE"
     if set(baseline) != set(candidate) or not candidate:
         return "INCONCLUSIVE"
-    for metric in candidate:
-        base_value, cand_value = baseline[metric], candidate[metric]
-        if not _finite_positive(base_value) or not _finite_positive(cand_value):
+    for metric in REQUIRED_E2E_METRICS:
+        if metric not in candidate:
             return "INCONCLUSIVE"
+    if e2e.get("baseline_workload_sha256") \
+            != e2e.get("candidate_workload_sha256"):
+        return "INCONCLUSIVE"
     deltas = {}
     for metric in candidate:
         base_value, cand_value = baseline[metric], candidate[metric]
-        # Direction-aware: throughput-like soft metrics improve when they
-        # increase; every other metric is latency-like (lower is better).
+        if not _finite_positive(base_value) \
+                or not _finite_positive(cand_value):
+            return "INCONCLUSIVE"
         if metric in policy.higher_better_metrics:
             deltas[metric] = (cand_value - base_value) / base_value * 100
         else:
@@ -94,7 +165,6 @@ def judge(evidence, manifest, policy):
     if main_gain >= policy.min_e2e_gain_pct:
         if micro_win:
             return "SUCCESS"
-        # L3 did not win but e2e did: contradictory evidence.
         return "INCONCLUSIVE"
     if soft_regressions and (main_gain > 0 or micro_win):
         return "PERFORMANCE_TRADEOFF"
@@ -104,10 +174,10 @@ def judge(evidence, manifest, policy):
 
 
 def status_triplet(optimization_status, executed, evaluation_passed):
-    """Three-dimensional result kept from C-1."""
+    """Three-dimensional result kept from C-1 (lowercase protocol)."""
     execution = {True: "executed", False: "rolled_back"}.get(
         executed, "not_executed") if optimization_status in (
         "SUCCESS", "PERFORMANCE_REGRESSION") else "executed"
     return {"execution_status": execution,
             "evaluation_status": "passed" if evaluation_passed else "failed",
-            "optimization_status": optimization_status}
+            "optimization_status": optimization_status.lower()}
