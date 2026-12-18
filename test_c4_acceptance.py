@@ -35,7 +35,7 @@ def _evidence(**levels):
 
 def _base():
     evidence = _evidence()
-    evidence.update(BASE)
+    evidence.update(json.loads(json.dumps(BASE)))  # deep copy: tests mutate
     return evidence
 
 
@@ -295,6 +295,80 @@ class AcceptanceEngineTests(unittest.TestCase):
         evidence["microbenchmark"]["results"]["S4"]["improvement_pct"] = 0.1
         self.assertEqual(judge(evidence, MANIFEST, POLICY),
                          "INCONCLUSIVE")
+
+    # ---- C4-06: T28-T35 ----
+
+    def _loads(self, gains=None, mismatch=None):
+        metrics = ("output_throughput", "p99_ttft_ms", "p99_e2el_ms")
+        loads = {}
+        for i, load in enumerate(("E1", "E2", "E3", "E4")):
+            base = {"output_throughput": 10.0, "p99_ttft_ms": 100.0,
+                    "p99_e2el_ms": 200.0}
+            gain = (gains or {}).get(load, 0.0)
+            cand = {"output_throughput": base["output_throughput"],
+                    "p99_ttft_ms": base["p99_ttft_ms"] * (1 - gain / 100),
+                    "p99_e2el_ms": base["p99_e2el_ms"]}
+            wl = f"wl-{load}"
+            if mismatch == load:
+                cand_wl = wl + "-other"
+            else:
+                cand_wl = wl
+            loads[load] = {"baseline": base, "candidate": cand,
+                           "baseline_workload_sha256": wl,
+                           "candidate_workload_sha256": cand_wl}
+        return loads
+
+    def test_30_four_loads_distinct_workloads_each_pair_consistent(self):
+        # T30: different loads carry different workload hashes; each load's
+        # a/ap pair matches -> judged normally. All-noise L4 + micro win ->
+        # MICROBENCHMARK_WIN_NO_E2E_GAIN (per-load path consumed).
+        evidence = _base()
+        evidence["e2e"] = _level("L4", {"loads": self._loads()})
+        self.assertEqual(judge(evidence, MANIFEST, POLICY),
+                         "MICROBENCHMARK_WIN_NO_E2E_GAIN")
+        # And with no micro win it is INCONCLUSIVE.
+        evidence["microbenchmark"]["results"]["S4"]["improvement_pct"] = 0.1
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "INCONCLUSIVE")
+
+    def test_31_single_pair_workload_mismatch_rejected(self):
+        # T31: one pair with mismatched workload identity -> INCONCLUSIVE.
+        evidence = _base()
+        evidence["e2e"] = _level("L4", {"loads": self._loads(
+            mismatch="E2")})
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "INCONCLUSIVE")
+
+    def test_35_constructed_real_gain_reaches_success(self):
+        # T35: a genuine >=5% hard-metric gain in EVERY load reaches the
+        # SUCCESS branch through the per-load path.
+        evidence = _full()
+        evidence["e2e"] = _level("L4", {"loads": self._loads(
+            gains={"E1": 6.0, "E2": 6.0, "E3": 6.0, "E4": 6.0})})
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "SUCCESS")
+
+    def test_28_full_loads_regression_detected(self):
+        # T28-adjacent: any single load regressed beyond tolerance -> REGRESSION.
+        evidence = _base()
+        evidence["e2e"] = _level("L4", {"loads": self._loads(
+            gains={"E1": 6.0, "E2": 6.0, "E3": 6.0, "E4": -8.0})})
+        self.assertEqual(judge(evidence, MANIFEST, POLICY),
+                         "PERFORMANCE_REGRESSION")
+
+    def test_33_failed_archive_is_not_success(self):
+        # T33: a failed finish subprocess yields a failed ARCHIVE record.
+        from evaluation.pipeline import is_failed
+        record = {"candidate_identity_sha256": IDENTITY,
+                  "attempt": 1, "level": "ARCHIVE",
+                  "execution_status": "failed", "returncode": 1}
+        self.assertTrue(is_failed(record))
+
+    def test_34_resume_rejects_foreign_identity(self):
+        # T34: resuming may only inherit evidence under the same identity.
+        from evaluation.pipeline import can_resume
+        state = {"candidate_identity_sha256": "other-identity",
+                 "completed_stages": ["L1"]}
+        self.assertFalse(can_resume(state, IDENTITY))
+        self.assertTrue(can_resume({"completed_stages": []}, IDENTITY))
+        self.assertTrue(can_resume({}, IDENTITY))
 
 
 if __name__ == "__main__":

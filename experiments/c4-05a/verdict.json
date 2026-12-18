@@ -21,9 +21,11 @@
       "candidate_identity_sha256": "d9f86fea716acabe42701b4369ab6074b5fe71460ec38e573339f4055de9b2a4",
       "attempt": 1,
       "level": "L1",
-      "execution_status": "not_run",
-      "passed": null,
-      "note": "no standalone build record for the reference run; source import is implied by the unit suite"
+      "execution_status": "succeeded",
+      "passed": true,
+      "import_verified": true,
+      "loaded_scheduler_path": "/tmp/micro-src",
+      "import_error": null
     },
     "unit_tests": {
       "candidate_identity_sha256": "d9f86fea716acabe42701b4369ab6074b5fe71460ec38e573339f4055de9b2a4",
@@ -47,7 +49,7 @@
       "attempt": 1,
       "level": "L3",
       "execution_status": "succeeded",
-      "workload_sha256": "69f307b95c3a10fd90218d3bed6055c06ca78ace94a7b45ad6a5f36ceb990deb",
+      "workload_sha256": "ca363302e9fab0af8879e1fecdc71ab3325560eac7bb0a16f050677b16c5ceff",
       "preset": "formal",
       "results": {
         "S1": {
@@ -135,20 +137,72 @@
       "attempt": 1,
       "level": "L4",
       "execution_status": "succeeded",
-      "baseline": {
-        "output_throughput": 71.570797,
-        "p99_ttft_ms": 60.628935,
-        "p99_e2el_ms": 641.262193,
-        "p50_tpot_ms": 18.744892
+      "loads": {
+        "E1": {
+          "baseline": {
+            "output_throughput": 54.150789,
+            "p99_ttft_ms": 30.768222,
+            "p99_e2el_ms": 593.637001,
+            "p50_tpot_ms": 18.098454
+          },
+          "candidate": {
+            "output_throughput": 54.175992,
+            "p99_ttft_ms": 32.202609,
+            "p99_e2el_ms": 594.433604,
+            "p50_tpot_ms": 18.087695
+          },
+          "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+          "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c"
+        },
+        "E2": {
+          "baseline": {
+            "output_throughput": 99.288981,
+            "p99_ttft_ms": 54.565808,
+            "p99_e2el_ms": 650.790852,
+            "p50_tpot_ms": 19.319221
+          },
+          "candidate": {
+            "output_throughput": 99.351404,
+            "p99_ttft_ms": 54.052128,
+            "p99_e2el_ms": 650.228853,
+            "p50_tpot_ms": 19.322219
+          },
+          "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+          "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c"
+        },
+        "E3": {
+          "baseline": {
+            "output_throughput": 51.005599,
+            "p99_ttft_ms": 67.119248,
+            "p99_e2el_ms": 631.299539,
+            "p50_tpot_ms": 18.178867
+          },
+          "candidate": {
+            "output_throughput": 51.00731,
+            "p99_ttft_ms": 65.119838,
+            "p99_e2el_ms": 629.170443,
+            "p50_tpot_ms": 18.176055
+          },
+          "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+          "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e"
+        },
+        "E4": {
+          "baseline": {
+            "output_throughput": 89.024541,
+            "p99_ttft_ms": 126.31913,
+            "p99_e2el_ms": 726.126739,
+            "p50_tpot_ms": 19.712958
+          },
+          "candidate": {
+            "output_throughput": 88.91663,
+            "p99_ttft_ms": 127.060352,
+            "p99_e2el_ms": 727.18968,
+            "p50_tpot_ms": 19.705279
+          },
+          "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+          "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e"
+        }
       },
-      "candidate": {
-        "output_throughput": 71.511435,
-        "p99_ttft_ms": 59.021194,
-        "p99_e2el_ms": 639.872155,
-        "p50_tpot_ms": 18.747794
-      },
-      "baseline_workload_sha256": null,
-      "candidate_workload_sha256": null,
       "paired_deltas": {
         "E1-pair1": {
           "output_throughput": -0.01,

@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import statistics
+import sys
 from pathlib import Path
 
 from evaluation.acceptance_evidence import sanitize
@@ -51,6 +52,9 @@ def main():
     parser.add_argument("--acceptance", default="c4-05a")
     parser.add_argument("--campaign-l3", default="c4-05a-l3")
     parser.add_argument("--gpu-log", default="c4-05a-gpu.log")
+    parser.add_argument("--worktree", default="/tmp/micro-src",
+                        help="candidate worktree for the build/import "
+                             "verification")
     parser.add_argument("--reference-run", action="store_true",
                         help="mark as A/A: wins are forced INCONCLUSIVE")
     args = parser.parse_args()
@@ -113,20 +117,20 @@ def main():
         for scenario, entry in micro_results.items()}
     workload_sha = sha256_file(ROOT / "microbench" / "workloads.py")
 
-    # L4: real run medians per (load, pair, variant).
+    # L4: real run medians per (load, pair, variant). Workload identity is
+    # validated PER LOAD (a vs ap must match; loads differ legitimately).
     entries = parse_l4_log(ROOT / args.gpu_log)
     runs = {}
-    workload_shas = set()
+    run_workloads = {}
     for entry in entries:
         run_root = ROOT / "runs" / entry["run_dir"]
         medians = json.loads((run_root / "median.json")
                              .read_text(encoding="utf-8"))
         wl = run_root / "workload.jsonl"
         if wl.is_file():
-            workload_shas.add(sha256_file(wl))
+            run_workloads[entry["run_dir"]] = sha256_file(wl)
         runs.setdefault((entry["load"], entry["pair"]), {})[
             entry["variant"]] = medians
-    baseline_metrics, candidate_metrics = {}, {}
     l4_pairs = {}
     for (load, pair), arms in sorted(runs.items()):
         if "a" not in arms or "ap" not in arms:
@@ -138,14 +142,35 @@ def main():
             deltas[metric] = round(
                 direction * (cand_value - base_value) / base_value * 100, 3)
         l4_pairs[f"{load}-pair{pair}"] = deltas
-    for metric in METRICS + ("p50_tpot_ms",):
-        baseline_metrics[metric] = round(statistics.median(
-            [arms["a"][metric] for arms in runs.values()
-             if "a" in arms]), 6)
-        candidate_metrics[metric] = round(statistics.median(
-            [arms["ap"][metric] for arms in runs.values()
-             if "ap" in arms]), 6)
-    l4_workload = workload_shas.pop() if len(workload_shas) == 1 else None
+    # Per-load medians and workload identity
+    loads_evidence = {}
+    for load in sorted({load for load, _ in runs}):
+        a_runs = [r for r in entries if r["load"] == load
+                  and r["variant"] == "a"]
+        ap_runs = [r for r in entries if r["load"] == load
+                   and r["variant"] == "ap"]
+        if not a_runs or not ap_runs:
+            continue
+        sha_a = run_workloads.get(a_runs[0]["run_dir"])
+        sha_ap = run_workloads.get(ap_runs[0]["run_dir"])
+        if not sha_a or sha_a != sha_ap:
+            loads_evidence[load] = {"workload_mismatch": True,
+                                    "baseline_workload_sha256": sha_a,
+                                    "candidate_workload_sha256": sha_ap}
+            continue
+        metrics = METRICS + ("p50_tpot_ms",)
+        loads_evidence[load] = {
+            "baseline": {m: round(statistics.median(
+                [runs[(load, p)]["a"][m] for p in (1, 2, 3, 4, 5)
+                 if (load, p) in runs and "a" in runs[(load, p)]]), 6)
+                for m in metrics},
+            "candidate": {m: round(statistics.median(
+                [runs[(load, p)]["ap"][m] for p in (1, 2, 3, 4, 5)
+                 if (load, p) in runs and "ap" in runs[(load, p)]]), 6)
+                for m in metrics},
+            "baseline_workload_sha256": sha_a,
+            "candidate_workload_sha256": sha_ap}
+    l4_workload = None
 
     def level(level_name, payload, status="succeeded", workload=None):
         record = {"candidate_identity_sha256": identity,
@@ -156,18 +181,31 @@ def main():
         record.update(payload)
         return record
 
-    # L1 was executed as one smoke suite; record build as not separately
-    # verified rather than claiming a build that never ran standalone.
+    # BUILD: verify the pinned source ACTUALLY imports and constructs a
+    # scheduler right now (real build-level verification, not inference).
+    import_ok = False
+    import_error = None
+    try:
+        sys.path.insert(0, str(ROOT))
+        from microbench.benchmark_scheduler import build_state
+        from microbench import workloads as _wl
+        _state = build_state(args.worktree,
+                             _wl.load(["S1"])["S1"])
+        del _state
+        import_ok = True
+    except Exception as exc:  # noqa: BLE001 - recorded honestly
+        import_error = repr(exc)
+    build_record = level("L1", {"passed": import_ok,
+                                "import_verified": True,
+                                "loaded_scheduler_path": args.worktree,
+                                "import_error": import_error},
+                         status="succeeded" if import_ok else "failed")
     unit_record = state["stages"].get("L1") or {}
     evidence = {
         "candidate_identity_sha256": identity,
         "attempt": manifest.attempt,
         "reference_run": bool(args.reference_run),
-        "build": level("L1", {"passed": None,
-                              "note": "no standalone build record for the "
-                                      "reference run; source import is "
-                                      "implied by the unit suite"},
-                       status="not_run"),
+        "build": build_record,
         "unit_tests": level("L1", {"passed": bool(
             unit_record.get("passed"))}),
         "correctness": level("L2", {
@@ -180,16 +218,53 @@ def main():
             "preset": "formal", "results": l3_results},
             workload=workload_sha),
         "e2e": level("L4", {
-            "baseline": baseline_metrics, "candidate": candidate_metrics,
-            "baseline_workload_sha256": l4_workload,
-            "candidate_workload_sha256": l4_workload,
+            "loads": loads_evidence,
             "paired_deltas": l4_pairs,
-            "runs": len(entries)},
-            workload=l4_workload),
+            "runs": len(entries)}),
     }
     policy = AcceptancePolicy.from_files(
         ROOT / "experiments" / "microbenchmark" / "calibration.json")
     report = build_report(sanitize(evidence), manifest, policy)
+    # Encode the ACTUAL judgment path into the report reason.
+    reasons = []
+    if not import_ok:
+        reasons.append("build/import verification failed")
+    if not golden_passed:
+        reasons.append("golden state mismatch")
+    if not model_passed:
+        reasons.append("model output mismatch")
+    regressed = [s for s, r in l3_results.items()
+                 if r["improvement_pct"]
+                 <= -policy.micro_thresholds.get(s, 3.5)]
+    if regressed:
+        reasons.append(f"L3 regression beyond tolerance in {regressed}")
+    if loads_evidence:
+        load_gains = []
+        for load, rec in sorted(loads_evidence.items()):
+            if "baseline" not in rec:
+                continue
+            hard = [max((rec["candidate"][m] - rec["baseline"][m])
+                        / rec["baseline"][m] * 100
+                        if m in HIGHER_BETTER else
+                        (rec["baseline"][m] - rec["candidate"][m])
+                        / rec["baseline"][m] * 100
+                        for m in policy.hard_regression_metrics
+                        if m in rec["candidate"])]
+            load_gains.append(min(hard))
+        if load_gains:
+            worst = round(min(load_gains), 3)
+            if worst < -policy.e2e_regression_tolerance_pct:
+                reasons.append(f"L4 regression beyond tolerance "
+                               f"(worst hard-metric gain {worst}%)")
+            elif worst >= policy.min_e2e_gain_pct:
+                reasons.append(f"L4 gain present (worst-load {worst}%)")
+            else:
+                reasons.append(f"all L4 deltas within calibrated noise "
+                               f"(worst-load hard gain {worst}%)")
+    if args.reference_run:
+        reasons.append("reference A/A run: wins are forced INCONCLUSIVE")
+    if not reasons:
+        reasons.append("no measurable performance improvement")
     (run_dir / "combined_evidence.json").write_text(
         json.dumps(sanitize(evidence), indent=2, allow_nan=False) + "\n",
         encoding="utf-8")
@@ -213,8 +288,7 @@ def main():
                              for k, v in sorted(l4_pairs.items())))
     lines.append("")
     lines.append(f"Optimization Status: {report['verdict'].upper()}")
-    lines.append("Reason: no measurable performance improvement; all "
-                 "deltas within calibrated noise (reference A/A run).")
+    lines.append("Reason: " + "; ".join(reasons) + ".")
     (run_dir / "REPORT.md").write_text("\n".join(lines) + "\n",
                                        encoding="utf-8")
     manifest_lines = [f"{sha256_file(p)}  {p.relative_to(run_dir).as_posix()}"

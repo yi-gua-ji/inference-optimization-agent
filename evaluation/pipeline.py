@@ -80,13 +80,16 @@ def run_stage_l2(run_dir, manifest, worktree):
         invalid = sum(len(v["invalid_sample_ids"]) for v in
                       summary["correctness"].values())
         golden_passed = invalid == 0
+    # A golden failure IS an executed failure: the main loop must gate all
+    # later stages on it (T29).
     record = level_record(manifest, "L2",
                           {"golden_passed": golden_passed,
                            "invalid_samples": invalid,
                            "model_output_passed": None,
                            "note": "Qwen3-8B output consistency pending "
                                    "(GPU block)"},
-                          execution_status="succeeded")
+                          execution_status="succeeded" if golden_passed
+                          else "failed")
     (run_dir / "L2").mkdir(parents=True, exist_ok=True)
     (run_dir / "L2" / "evidence.json").write_text(
         json.dumps(record, indent=2, allow_nan=False) + "\n",
@@ -156,16 +159,45 @@ def run_stage_e2e(run_dir, manifest, loads):
                 index.append({"load": load, "pair": pair,
                               "variant": variant,
                               "run_dir": sorted(new_dirs)[-1].name})
-    workload_shas = {sha256_file(ROOT / "runs" / r["run_dir"]
-                                 / "workload.jsonl") for r in index}
-    baseline, candidate = {}, {}
-    by_load = {}
+    # Per-load workload identity: each load's a/ap arms must share one
+    # workload sha; different loads legitimately differ (T30/T31).
+    loads_evidence = {}
+    for load, _input_len, _concurrency in loads:
+        load_runs = {r["variant"]: r for r in index if r["load"] == load}
+        if not ("a" in load_runs and "ap" in load_runs):
+            return level_record(manifest, "L4", {"load": load,
+                                                 "error": "incomplete pair"},
+                                execution_status="failed")
+        medians = {}
+        for variant, r in load_runs.items():
+            medians[variant] = json.loads(
+                (ROOT / "runs" / r["run_dir"] / "median.json")
+                .read_text(encoding="utf-8"))
+        sha_a = sha256_file(ROOT / "runs" / load_runs["a"]["run_dir"]
+                            / "workload.jsonl")
+        sha_ap = sha256_file(ROOT / "runs" / load_runs["ap"]["run_dir"]
+                             / "workload.jsonl")
+        if sha_a != sha_ap:
+            return level_record(manifest, "L4", {
+                "load": load, "workload_sha256_a": sha_a,
+                "workload_sha256_ap": sha_ap,
+                "error": "workload mismatch within pair"},
+                execution_status="failed")
+        metrics = ("output_throughput", "p99_ttft_ms", "p99_e2el_ms",
+                   "p50_tpot_ms")
+        loads_evidence[load] = {
+            "baseline": {m: medians["a"][m] for m in metrics},
+            "candidate": {m: medians["ap"][m] for m in metrics},
+            "baseline_workload_sha256": sha_a,
+            "candidate_workload_sha256": sha_ap,
+            "run_index": [r for r in index if r["load"] == load]}
+    deltas = {}
+    by_pair = {}
     for r in index:
         medians = json.loads((ROOT / "runs" / r["run_dir"] / "median.json")
                              .read_text(encoding="utf-8"))
-        by_load.setdefault((r["load"], r["pair"]), {})[r["variant"]] = medians
-    deltas = {}
-    for (load, pair), arms in sorted(by_load.items()):
+        by_pair.setdefault((r["load"], r["pair"]), {})[r["variant"]] = medians
+    for (load, pair), arms in sorted(by_pair.items()):
         if "a" in arms and "ap" in arms:
             deltas[f"{load}-pair{pair}"] = {
                 metric: round((1 if metric == "output_throughput" else -1)
@@ -173,31 +205,78 @@ def run_stage_e2e(run_dir, manifest, loads):
                               / arms["a"][metric] * 100, 3)
                 for metric in ("output_throughput", "p99_ttft_ms",
                                "p99_e2el_ms", "p50_tpot_ms")}
-    for metric in ("output_throughput", "p99_ttft_ms", "p99_e2el_ms",
-                   "p50_tpot_ms"):
-        baseline[metric] = round(statistics.median(
-            [arms["a"][metric] for arms in by_load.values() if "a" in arms]),
-            6)
-        candidate[metric] = round(statistics.median(
-            [arms["ap"][metric] for arms in by_load.values() if "ap" in arms]
-        ), 6)
-    workload_sha = workload_shas.pop() if len(workload_shas) == 1 else None
     return level_record(manifest, "L4", {
-        "baseline": baseline, "candidate": candidate,
-        "baseline_workload_sha256": workload_sha,
-        "candidate_workload_sha256": workload_sha,
-        "paired_deltas": deltas, "run_index": index},
-        workload=workload_sha)
+        "loads": loads_evidence, "paired_deltas": deltas,
+        "run_index": index})
 
 
 def finish(run_dir, manifest, reference_run):
-    """COLLECT_EVIDENCE + JUDGE + ARCHIVE via build_combined_evidence."""
+    """COLLECT_EVIDENCE + JUDGE + ARCHIVE via build_combined_evidence.
+    Returns an evidence record; a failed archive subprocess is an executed
+    failure (T33)."""
     command = [PYTHON, "-m", "evaluation.build_combined_evidence",
                "--acceptance", Path(run_dir).name]
     if reference_run:
         command.append("--reference-run")
-    subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
-                   timeout=600, env={**os.environ, **SERVER_ENV})
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True,
+                               text=True, timeout=600,
+                               env={**os.environ, **SERVER_ENV})
+    verdict_path = Path(run_dir) / "verdict.json"
+    passed = completed.returncode == 0 and verdict_path.is_file()
+    return level_record(manifest, "ARCHIVE", {
+        "returncode": completed.returncode,
+        "verdict_file": str(verdict_path),
+        "stderr_tail": completed.stderr[-300:]},
+        execution_status="succeeded" if passed else "failed")
+
+
+def is_failed(record):
+    """A stage record marks the run failed when its execution genuinely
+    failed (T29/T33: golden mismatch with exit 0 counts; a failed archive
+    subprocess counts)."""
+    return isinstance(record, dict) \
+        and record.get("execution_status") == "failed"
+
+
+def can_resume(state, identity):
+    """Resuming may only inherit evidence collected under the SAME
+    candidate identity (T34)."""
+    if not isinstance(state, dict):
+        return False
+    recorded = state.get("candidate_identity_sha256")
+    if recorded is None:
+        return True  # fresh run dir, nothing to inherit
+    return recorded == identity
+
+
+def sha256_file(path):
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def run_stage_build(run_dir, manifest, worktree):
+    """BUILD: prove the candidate source actually imports and constructs a
+    scheduler (L1 build-level evidence, T32-adjacent)."""
+    command = [PYTHON, "-c",
+               "import sys; sys.path.insert(0, '{wt}'); "
+               "from microbench.scheduler_fixture import build_state, "
+               "_ensure_worktree; _ensure_worktree('{wt}'); "
+               "print('IMPORT-OK')".format(wt=worktree)]
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True,
+                               text=True, timeout=900,
+                               env={**os.environ, **SERVER_ENV})
+    passed = completed.returncode == 0 \
+        and "IMPORT-OK" in completed.stdout
+    record = level_record(manifest, "L1", {
+        "passed": passed,
+        "loaded_scheduler_path": worktree,
+        "stderr_tail": completed.stderr[-300:]},
+        execution_status="succeeded" if passed else "failed")
+    (run_dir / "L1").mkdir(parents=True, exist_ok=True)
+    (run_dir / "L1" / "build.json").write_text(
+        json.dumps(record, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8")
+    return record
 
 
 def main():
@@ -240,7 +319,9 @@ def main():
                   flush=True)
             continue
         started = time.monotonic()
-        if stage == "L1":
+        if stage == "BUILD":
+            record = run_stage_build(run_dir, manifest, args.worktree)
+        elif stage == "L1":
             record = run_stage_l1(run_dir, manifest, args.suite)
         elif stage == "L2":
             record = run_stage_l2(run_dir, manifest, args.worktree)
@@ -250,10 +331,7 @@ def main():
         elif stage == "E2E":
             record = run_stage_e2e(run_dir, manifest, loads)
         elif stage == "FINISH":
-            finish(run_dir, manifest, args.reference_run)
-            record = {"candidate_identity_sha256": identity,
-                      "attempt": manifest.attempt, "level": "ARCHIVE",
-                      "execution_status": "succeeded"}
+            record = finish(run_dir, manifest, args.reference_run)
         else:
             print(f"[pipeline] stage {stage} not driven by this runner "
                   "(L3 uses aa_driver)", flush=True)

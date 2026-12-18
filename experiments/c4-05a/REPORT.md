@@ -9,4 +9,4 @@ verdict: INCONCLUSIVE
 - L4 paired deltas: E1-pair1 ttft -10.33%, E1-pair2 ttft +0.96%, E2-pair1 ttft +1.23%, E2-pair2 ttft +0.65%, E3-pair1 ttft +5.50%, E3-pair2 ttft +0.42%, E4-pair1 ttft -0.80%, E4-pair2 ttft -0.38%
 
 Optimization Status: INCONCLUSIVE
-Reason: no measurable performance improvement; all deltas within calibrated noise (reference A/A run).
+Reason: all L4 deltas within calibrated noise (worst-load hard gain -0.121%); reference A/A run: wins are forced INCONCLUSIVE.

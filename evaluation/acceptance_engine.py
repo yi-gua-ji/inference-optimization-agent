@@ -129,35 +129,82 @@ def judge(evidence, manifest, policy):
     if e2e.get("reused"):
         # A dedup-reused result is not an independent measurement pair.
         return "INCONCLUSIVE"
-    baseline, candidate = e2e.get("baseline") or {}, e2e.get("candidate") or {}
-    if not isinstance(baseline, dict) or not isinstance(candidate, dict):
-        return "INCONCLUSIVE"
-    if set(baseline) != set(candidate) or not candidate:
-        return "INCONCLUSIVE"
-    for metric in REQUIRED_E2E_METRICS:
-        if metric not in candidate:
+    loads = e2e.get("loads")
+    if loads:
+        # Per-load judgment (C4-06): each load validates its OWN workload
+        # identity (a vs ap must match; different loads may differ). A gain
+        # must hold in EVERY load (min across loads); a regression in ANY
+        # load is a regression.
+        per_load = []
+        for _load_name, rec in sorted(loads.items()):
+            if not isinstance(rec, dict):
+                return "INCONCLUSIVE"
+            base = rec.get("baseline") or {}
+            cand = rec.get("candidate") or {}
+            if not isinstance(base, dict) or not isinstance(cand, dict) \
+                    or set(base) != set(cand) or not cand:
+                return "INCONCLUSIVE"
+            for metric in REQUIRED_E2E_METRICS:
+                if metric not in cand:
+                    return "INCONCLUSIVE"
+            wl_b = rec.get("baseline_workload_sha256")
+            wl_c = rec.get("candidate_workload_sha256")
+            if not isinstance(wl_b, str) or not wl_b \
+                    or not isinstance(wl_c, str) or not wl_c or wl_b != wl_c:
+                return "INCONCLUSIVE"
+            load_deltas = {}
+            for metric in cand:
+                base_value, cand_value = base[metric], cand[metric]
+                if not _finite_positive(base_value) \
+                        or not _finite_positive(cand_value):
+                    return "INCONCLUSIVE"
+                if metric in policy.higher_better_metrics:
+                    load_deltas[metric] = \
+                        (cand_value - base_value) / base_value * 100
+                else:
+                    load_deltas[metric] = \
+                        (base_value - cand_value) / base_value * 100
+                if metric in policy.hard_regression_metrics \
+                        and load_deltas[metric] \
+                        <= -policy.e2e_regression_tolerance_pct:
+                    return "PERFORMANCE_REGRESSION"
+            per_load.append(load_deltas)
+        if not per_load:
             return "INCONCLUSIVE"
-    # Workload identity is MANDATORY on both arms and must be identical.
-    base_wl = e2e.get("baseline_workload_sha256")
-    cand_wl = e2e.get("candidate_workload_sha256")
-    if not isinstance(base_wl, str) or not base_wl \
-            or not isinstance(cand_wl, str) or not cand_wl \
-            or base_wl != cand_wl:
-        return "INCONCLUSIVE"
-    deltas = {}
-    for metric in candidate:
-        base_value, cand_value = baseline[metric], candidate[metric]
-        if not _finite_positive(base_value) \
-                or not _finite_positive(cand_value):
+        deltas = {metric: min(d[metric] for d in per_load)
+                  for metric in per_load[0]}
+    else:
+        baseline, candidate = e2e.get("baseline") or {}, \
+            e2e.get("candidate") or {}
+        if not isinstance(baseline, dict) or not isinstance(candidate, dict):
             return "INCONCLUSIVE"
-        if metric in policy.higher_better_metrics:
-            deltas[metric] = (cand_value - base_value) / base_value * 100
-        else:
-            deltas[metric] = (base_value - cand_value) / base_value * 100
-        # Regression tolerance is INDEPENDENT of the gain threshold.
-        if metric in policy.hard_regression_metrics \
-                and deltas[metric] <= -policy.e2e_regression_tolerance_pct:
-            return "PERFORMANCE_REGRESSION"
+        if set(baseline) != set(candidate) or not candidate:
+            return "INCONCLUSIVE"
+        for metric in REQUIRED_E2E_METRICS:
+            if metric not in candidate:
+                return "INCONCLUSIVE"
+        # Workload identity is MANDATORY on both arms and must be identical.
+        base_wl = e2e.get("baseline_workload_sha256")
+        cand_wl = e2e.get("candidate_workload_sha256")
+        if not isinstance(base_wl, str) or not base_wl \
+                or not isinstance(cand_wl, str) or not cand_wl \
+                or base_wl != cand_wl:
+            return "INCONCLUSIVE"
+        deltas = {}
+        for metric in candidate:
+            base_value, cand_value = baseline[metric], candidate[metric]
+            if not _finite_positive(base_value) \
+                    or not _finite_positive(cand_value):
+                return "INCONCLUSIVE"
+            if metric in policy.higher_better_metrics:
+                deltas[metric] = (cand_value - base_value) / base_value * 100
+            else:
+                deltas[metric] = (base_value - cand_value) / base_value * 100
+            # Regression tolerance is INDEPENDENT of the gain threshold.
+            if metric in policy.hard_regression_metrics \
+                    and deltas[metric] \
+                    <= -policy.e2e_regression_tolerance_pct:
+                return "PERFORMANCE_REGRESSION"
     hard_gains = [deltas[m] for m in deltas
                   if m in policy.hard_regression_metrics]
     main_gain = max(hard_gains) if hard_gains else 0.0
