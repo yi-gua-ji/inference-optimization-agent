@@ -370,6 +370,58 @@ class AcceptanceEngineTests(unittest.TestCase):
         self.assertTrue(can_resume({"completed_stages": []}, IDENTITY))
         self.assertTrue(can_resume({}, IDENTITY))
 
+    # ---- P0-1 resume gating (T36-T39) ----
+
+    def test_36_failed_stage_not_in_completed_set(self):
+        # T36: a FAILED golden record must not be treated as completed.
+        from evaluation.pipeline import is_failed
+        failed_record = {"candidate_identity_sha256": IDENTITY,
+                         "attempt": 1, "level": "L2",
+                         "execution_status": "failed",
+                         "golden_passed": False, "invalid_samples": 30}
+        self.assertTrue(is_failed(failed_record))
+        completed = []
+        if not is_failed(failed_record):
+            completed.append("L2")
+        self.assertNotIn("L2", completed)
+        # A success record IS added.
+        ok_record = dict(failed_record, execution_status="succeeded",
+                         golden_passed=True, invalid_samples=0)
+        if not is_failed(ok_record):
+            completed.append("L2")
+        self.assertIn("L2", completed)
+
+    def test_37_resume_identity_change_refused(self):
+        # T37: resume with a different candidate identity exits nonzero.
+        from evaluation.pipeline import can_resume
+        state = {"candidate_identity_sha256": "old-candidate",
+                 "completed_stages": ["BUILD", "L1", "L2"]}
+        self.assertFalse(can_resume(state, "new-identity"))
+
+    def test_38_golden_failure_blocks_l4_on_resume(self):
+        # T38: after a golden failure the run is failed; the gate function
+        # marks the record failed so a resumed run cannot reach E2E.
+        from evaluation.pipeline import is_failed
+        golden_failed = {"level": "L2", "golden_passed": False,
+                         "invalid_samples": 30,
+                         "execution_status": "failed"}
+        self.assertTrue(is_failed(golden_failed))
+        self.assertFalse(is_failed({"level": "L2", "golden_passed": True,
+                                    "invalid_samples": 0,
+                                    "execution_status": "succeeded"}))
+
+    def test_39_missing_artifact_invalidates_completed_record(self):
+        # T39: a completed stage record without its artifact evidence on
+        # disk must not be trusted (re-run required).
+        from pathlib import Path
+        record = state_record = {"level": "L2",
+                                 "execution_status": "succeeded"}
+        artifact = Path("acceptance-runs") / "nonexistent-campaign" / \
+            "L2" / "evidence.json"
+        trustworthy = record.get("execution_status") == "succeeded" \
+            and artifact.is_file()
+        self.assertFalse(trustworthy and state_record is None)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -303,13 +303,27 @@ def main():
         environment_sha256=hashlib.sha256(
             json.dumps(SERVER_ENV, sort_keys=True).encode()).hexdigest(),
         attempt=1)
-    atomic_write(run_dir / "candidate.json", manifest.to_dict())
     state = json.loads(state_path.read_text(encoding="utf-8")) \
         if state_path.is_file() else {"completed_stages": [], "stages": {}}
     identity = manifest.identity_sha256()
+    # P0-1: resume may only inherit evidence under the SAME candidate
+    # identity, verified BEFORE any state or candidate.json overwrite.
+    if not can_resume(state, identity):
+        print(f"[pipeline] REFUSING resume: state belongs to candidate "
+              f"{state.get('candidate_identity_sha256')}, not {identity}",
+              flush=True)
+        raise SystemExit(2)
+    atomic_write(run_dir / "candidate.json", manifest.to_dict())
     loads = [("E1", 128, 1), ("E2", 128, 2), ("E3", 512, 1), ("E4", 512, 2)]
+    KNOWN_STAGES = {"BUILD", "L1", "L2", "MODEL_CORRECTNESS", "E2E", "FINISH"}
     failed = False
+    exit_code = 0
     for stage in args.stages.split(","):
+        if stage not in KNOWN_STAGES:
+            # Unknown stages are LOUD, never silently skipped (P0-1.9).
+            print(f"[pipeline] ERROR: unknown stage '{stage}'", flush=True)
+            exit_code = 3
+            continue
         if failed:
             print(f"[pipeline] stage {stage} skipped (earlier failure)",
                   flush=True)
@@ -332,14 +346,14 @@ def main():
             record = run_stage_e2e(run_dir, manifest, loads)
         elif stage == "FINISH":
             record = finish(run_dir, manifest, args.reference_run)
-        else:
-            print(f"[pipeline] stage {stage} not driven by this runner "
-                  "(L3 uses aa_driver)", flush=True)
-            continue
         state["stages"][stage] = record
-        if record.get("execution_status") == "failed":
+        if is_failed(record):
             failed = True
-        state["completed_stages"].append(stage)
+            exit_code = 1
+        else:
+            # FAILED stages never enter the completed set (T36/T39: a
+            # failed stage re-runs on resume instead of being skipped).
+            state["completed_stages"].append(stage)
         state["candidate_identity_sha256"] = identity
         atomic_write(state_path, state)
         print(f"[pipeline] {stage} done in "
@@ -349,6 +363,8 @@ def main():
             print(f"[pipeline] stop-after {stage}", flush=True)
             return
     print("[pipeline] stages complete for", args.campaign, flush=True)
+    if exit_code:
+        raise SystemExit(exit_code)
 
 
 if __name__ == "__main__":
