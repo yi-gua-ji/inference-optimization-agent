@@ -1,0 +1,41 @@
+{
+  "pair": "pair02",
+  "per_scenario": {
+    "S1": {
+      "latency_change_pct": 8.643,
+      "improvement_pct": -8.643,
+      "baseline_median_ns": 168252.0,
+      "candidate_median_ns": 182794.0
+    },
+    "S2": {
+      "latency_change_pct": 6.302,
+      "improvement_pct": -6.302,
+      "baseline_median_ns": 348619.5,
+      "candidate_median_ns": 370589.5
+    },
+    "S3": {
+      "latency_change_pct": 7.671,
+      "improvement_pct": -7.671,
+      "baseline_median_ns": 898313.5,
+      "candidate_median_ns": 967220.5
+    },
+    "S4": {
+      "latency_change_pct": 31.037,
+      "improvement_pct": -31.037,
+      "baseline_median_ns": 1808207.5,
+      "candidate_median_ns": 2369422.0
+    },
+    "S5": {
+      "latency_change_pct": 28.52,
+      "improvement_pct": -28.52,
+      "baseline_median_ns": 1713209.5,
+      "candidate_median_ns": 2201825.0
+    },
+    "S6": {
+      "latency_change_pct": 22.871,
+      "improvement_pct": -22.871,
+      "baseline_median_ns": 731820.0,
+      "candidate_median_ns": 899194.0
+    }
+  }
+}
