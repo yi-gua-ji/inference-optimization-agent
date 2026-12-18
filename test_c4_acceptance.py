@@ -1,8 +1,15 @@
 ﻿"""Commits C4-04 + C4-02.5: the 24 acceptance counter-example scenarios,
 exercised locally with recorded evidence only (no GPU)."""
+import hashlib
 import json
+import shutil
+import tempfile
 import unittest
+from contextlib import ExitStack
+from pathlib import Path
+from unittest import mock
 
+import evaluation.pipeline as pipeline
 from evaluation.acceptance_evidence import level_record, sanitize
 from evaluation.acceptance_engine import judge, status_triplet
 from evaluation.acceptance_policy import AcceptancePolicy
@@ -370,57 +377,159 @@ class AcceptanceEngineTests(unittest.TestCase):
         self.assertTrue(can_resume({"completed_stages": []}, IDENTITY))
         self.assertTrue(can_resume({}, IDENTITY))
 
-    # ---- P0-1 resume gating (T36-T39) ----
+    # ---- P0-1.9 resume hardening: replaced by PipelineResumeTests below,
+    # which drive pipeline.main() directly through the four real
+    # counter-examples (A-D) with all stage runners mocked. ----
 
-    def test_36_failed_stage_not_in_completed_set(self):
-        # T36: a FAILED golden record must not be treated as completed.
-        from evaluation.pipeline import is_failed
-        failed_record = {"candidate_identity_sha256": IDENTITY,
-                         "attempt": 1, "level": "L2",
-                         "execution_status": "failed",
-                         "golden_passed": False, "invalid_samples": 30}
-        self.assertTrue(is_failed(failed_record))
-        completed = []
-        if not is_failed(failed_record):
-            completed.append("L2")
-        self.assertNotIn("L2", completed)
-        # A success record IS added.
-        ok_record = dict(failed_record, execution_status="succeeded",
-                         golden_passed=True, invalid_samples=0)
-        if not is_failed(ok_record):
-            completed.append("L2")
-        self.assertIn("L2", completed)
 
-    def test_37_resume_identity_change_refused(self):
-        # T37: resume with a different candidate identity exits nonzero.
-        from evaluation.pipeline import can_resume
-        state = {"candidate_identity_sha256": "old-candidate",
-                 "completed_stages": ["BUILD", "L1", "L2"]}
-        self.assertFalse(can_resume(state, "new-identity"))
+class PipelineResumeTests(unittest.TestCase):
+    """Counter-examples A-D against the pipeline main loop's resume
+    behaviour. Every stage runner is a Mock; state.json + candidate.json
+    are constructed in a temporary acceptance-runs/<campaign> directory
+    and pipeline.ROOT is redirected there, so no GPU/subprocess runs."""
 
-    def test_38_golden_failure_blocks_l4_on_resume(self):
-        # T38: after a golden failure the run is failed; the gate function
-        # marks the record failed so a resumed run cannot reach E2E.
-        from evaluation.pipeline import is_failed
-        golden_failed = {"level": "L2", "golden_passed": False,
-                         "invalid_samples": 30,
-                         "execution_status": "failed"}
-        self.assertTrue(is_failed(golden_failed))
-        self.assertFalse(is_failed({"level": "L2", "golden_passed": True,
-                                    "invalid_samples": 0,
-                                    "execution_status": "succeeded"}))
+    CAMPAIGN = "c4-test"
+    STAGE_RUNNERS = ("run_stage_build", "run_stage_l1", "run_stage_l2",
+                     "run_stage_model_correctness", "run_stage_e2e",
+                     "finish")
 
-    def test_39_missing_artifact_invalidates_completed_record(self):
-        # T39: a completed stage record without its artifact evidence on
-        # disk must not be trusted (re-run required).
-        from pathlib import Path
-        record = state_record = {"level": "L2",
-                                 "execution_status": "succeeded"}
-        artifact = Path("acceptance-runs") / "nonexistent-campaign" / \
-            "L2" / "evidence.json"
-        trustworthy = record.get("execution_status") == "succeeded" \
-            and artifact.is_file()
-        self.assertFalse(trustworthy and state_record is None)
+    def setUp(self):
+        tmp = tempfile.mkdtemp(prefix="ioa-pipeline-test-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        self.root = Path(tmp)
+        fixture = self.root / "microbench" / "scheduler_fixture.py"
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text("# fixture for identity hashing\n",
+                           encoding="utf-8")
+        # Identity must be derived from the SAME fixture bytes main() will
+        # read under the redirected ROOT.
+        with mock.patch.object(pipeline, "ROOT", self.root):
+            self.identity = pipeline.build_manifest(
+                self.CAMPAIGN).identity_sha256()
+        self.run_dir = self.root / "acceptance-runs" / self.CAMPAIGN
+        self.state_path = self.run_dir / "state.json"
+
+    def _write_state(self, state):
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.state_path.write_text(json.dumps(state, indent=2) + "\n",
+                                   encoding="utf-8")
+
+    def _read_state(self):
+        return json.loads(self.state_path.read_text(encoding="utf-8"))
+
+    def _patch_stages(self, statuses=None):
+        """Patch every stage runner into a Mock returning a record with the
+        requested execution_status (default succeeded)."""
+        statuses = statuses or {}
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        mocks = {}
+        for name in self.STAGE_RUNNERS:
+            record = {"level": "L1",
+                      "execution_status": statuses.get(name, "succeeded")}
+            mocks[name] = stack.enter_context(mock.patch.object(
+                pipeline, name, mock.Mock(return_value=record)))
+        return mocks
+
+    def _run_main(self, *flags):
+        argv = ["pipeline.py", "--campaign", self.CAMPAIGN, *flags]
+        with mock.patch("sys.argv", argv), \
+                mock.patch.object(pipeline, "ROOT", self.root):
+            pipeline.main()
+
+    def test_36_resume_after_failed_l2_refuses_e2e(self):
+        # Counter-example A: L2 recorded failed in state, completed_stages
+        # empty, resume with --stages E2E -> E2E must be refused (a required
+        # stage failed and is not re-run this invocation).
+        mocks = self._patch_stages()
+        self._write_state({
+            "completed_stages": [],
+            "stages": {"L2": {"level": "L2", "execution_status": "failed",
+                              "golden_passed": False,
+                              "invalid_samples": 30}},
+            "candidate_identity_sha256": self.identity})
+        with self.assertRaises(SystemExit) as caught:
+            self._run_main("--stages", "E2E")
+        self.assertEqual(caught.exception.code, 2)
+        for name in self.STAGE_RUNNERS:
+            mocks[name].assert_not_called()
+        state = self._read_state()
+        self.assertEqual(state["completed_stages"], [])
+        self.assertNotIn("E2E", state["stages"])
+        self.assertEqual(state["stages"]["L2"]["execution_status"],
+                         "failed")
+
+    def test_37_completed_l2_without_evidence_is_rerun(self):
+        # Counter-example B: completed_stages contains L2 but no L2
+        # evidence file exists -> the completed entry must NOT be trusted;
+        # L2 re-runs before E2E. BUILD/L1 have valid artifacts and are
+        # inherited without re-execution.
+        mocks = self._patch_stages()
+        l1_dir = self.run_dir / "L1"
+        l1_dir.mkdir(parents=True)
+        (l1_dir / "build.json").write_text("{}\n", encoding="utf-8")
+        (l1_dir / "evidence.json").write_text("{}\n", encoding="utf-8")
+        self._write_state({
+            "completed_stages": ["BUILD", "L1", "L2"],
+            "stages": {"BUILD": {"execution_status": "succeeded"},
+                       "L1": {"execution_status": "succeeded"},
+                       "L2": {"execution_status": "succeeded"}},
+            "candidate_identity_sha256": self.identity})
+        self._run_main("--stages", "E2E")  # no SystemExit: exit code 0
+        mocks["run_stage_l2"].assert_called_once()
+        mocks["run_stage_model_correctness"].assert_called_once()
+        mocks["run_stage_e2e"].assert_called_once()
+        mocks["run_stage_build"].assert_not_called()
+        mocks["run_stage_l1"].assert_not_called()
+        mocks["finish"].assert_not_called()
+        state = self._read_state()
+        self.assertEqual(state["completed_stages"],
+                         ["BUILD", "L1", "L2", "MODEL_CORRECTNESS", "E2E"])
+        self.assertEqual(state["stages"]["L2"]["execution_status"],
+                         "succeeded")
+
+    def test_38_stop_after_failed_stage_exits_nonzero(self):
+        # Counter-example C: run_stage_l2 returns failed with
+        # --stop-after L2 -> the stop must not swallow the failure.
+        mocks = self._patch_stages({"run_stage_l2": "failed"})
+        with self.assertRaises(SystemExit) as caught:
+            self._run_main("--stages", "L2", "--stop-after", "L2")
+        self.assertEqual(caught.exception.code, 1)
+        mocks["run_stage_l2"].assert_called_once()
+        mocks["run_stage_e2e"].assert_not_called()
+        mocks["finish"].assert_not_called()
+        state = self._read_state()
+        self.assertNotIn("L2", state["completed_stages"])
+        self.assertEqual(state["stages"]["L2"]["execution_status"],
+                         "failed")
+
+    def test_39_unknown_stage_refuses_entire_run(self):
+        # Counter-example D: --stages L3,E2E -> the unknown stage must
+        # refuse the WHOLE run before the main loop (never start GPU).
+        mocks = self._patch_stages()
+        with self.assertRaises(SystemExit) as caught:
+            self._run_main("--stages", "L3,E2E")
+        self.assertEqual(caught.exception.code, 3)
+        for name in self.STAGE_RUNNERS:
+            mocks[name].assert_not_called()
+        self.assertFalse(self.run_dir.exists())
+
+    def test_40_state_without_identity_but_with_history_refused(self):
+        # Rule 4: a state missing candidate_identity_sha256 but holding
+        # stage history is NOT a fresh run and must be refused.
+        self._patch_stages()
+        self._write_state({
+            "completed_stages": ["L1"],
+            "stages": {"L1": {"execution_status": "succeeded"}}})
+        self.assertFalse(pipeline.can_resume(
+            {"completed_stages": ["L1"], "stages": {}}, self.identity))
+        self.assertTrue(pipeline.can_resume(
+            {"completed_stages": [], "stages": {}}, self.identity))
+        with self.assertRaises(SystemExit) as caught:
+            self._run_main("--stages", "L1")
+        self.assertEqual(caught.exception.code, 2)
+        state = self._read_state()
+        self.assertEqual(state["completed_stages"], ["L1"])
 
 
 if __name__ == "__main__":

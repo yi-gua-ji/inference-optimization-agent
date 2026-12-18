@@ -28,6 +28,33 @@ SERVER_ENV = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
               "HF_HUB_CACHE": "cache/test-fixtures"}
 PYTHON = ".venv/bin/python"
 
+# Stage dependency chain (P0-1 resume hardening): BUILD and L1 feed L2,
+# L2 feeds MODEL_CORRECTNESS, which feeds E2E; FINISH closes the run. A
+# required stage whose historical record is failed (or has an unknown
+# execution status) blocks every downstream stage of THIS resume unless it
+# is explicitly re-run in the same invocation and succeeds.
+STAGE_CHAIN = ("BUILD", "L1", "L2", "MODEL_CORRECTNESS", "E2E", "FINISH")
+KNOWN_STAGES = frozenset(STAGE_CHAIN)
+REQUIRED_BEFORE = {
+    "BUILD": (),
+    "L1": (),
+    "L2": ("BUILD", "L1"),
+    "MODEL_CORRECTNESS": ("L2",),
+    "E2E": ("L2", "MODEL_CORRECTNESS"),
+    "FINISH": ("E2E",),
+}
+# On-disk artifact each completed_stages entry must still have for the
+# completion to be trusted on resume (T39: a completed marker without its
+# artifact is NOT trusted and the stage re-executes). MODEL_CORRECTNESS
+# keeps no dedicated artifact - its state record is the evidence.
+STAGE_EVIDENCE = {
+    "BUILD": ("L1", "build.json"),
+    "L1": ("L1", "evidence.json"),
+    "L2": ("L2", "evidence.json"),
+    "E2E": ("L4", "evidence.json"),
+    "FINISH": ("verdict.json",),
+}
+
 
 def atomic_write(path, payload):
     tmp = Path(str(path) + ".tmp")
@@ -240,13 +267,101 @@ def is_failed(record):
 
 def can_resume(state, identity):
     """Resuming may only inherit evidence collected under the SAME
-    candidate identity (T34)."""
+    candidate identity (T34). A state WITHOUT a recorded identity is only
+    fresh when it carries NO historical stage records - otherwise we
+    cannot prove whose evidence it holds and the resume is refused."""
     if not isinstance(state, dict):
         return False
     recorded = state.get("candidate_identity_sha256")
     if recorded is None:
-        return True  # fresh run dir, nothing to inherit
+        has_history = bool(state.get("completed_stages")
+                           or state.get("stages"))
+        return not has_history  # fresh run dir, nothing to inherit
     return recorded == identity
+
+
+def candidate_json_matches(run_dir, identity):
+    """True when the persisted candidate.json hashes to exactly this
+    identity - the only allowed recovery for a state that lost its
+    candidate_identity_sha256 field while holding stage history."""
+    path = Path(run_dir) / "candidate.json"
+    if not path.is_file():
+        return False
+    try:
+        stored = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(stored, dict):
+        return False
+    digest = hashlib.sha256(
+        json.dumps(stored, sort_keys=True).encode()).hexdigest()
+    return digest == identity
+
+
+def stage_record_status(state, stage):
+    """The execution_status of the stage's historical record, or None when
+    no (usable) record exists."""
+    record = state.get("stages", {}).get(stage)
+    if isinstance(record, dict):
+        return record.get("execution_status")
+    return None
+
+
+def stage_trusted(state, stage, run_dir):
+    """A completed_stages entry is trusted only when its state record says
+    succeeded AND its evidence artifact still exists on disk (T39)."""
+    if stage not in state.get("completed_stages", []):
+        return False
+    if stage_record_status(state, stage) != "succeeded":
+        return False
+    artifact = STAGE_EVIDENCE.get(stage)
+    if artifact is not None \
+            and not Path(run_dir).joinpath(*artifact).is_file():
+        return False
+    return True
+
+
+def required_before_closure(stage):
+    """All stages that must have succeeded before `stage` may execute
+    (transitive closure of REQUIRED_BEFORE)."""
+    required, stack = [], list(REQUIRED_BEFORE[stage])
+    while stack:
+        name = stack.pop()
+        if name not in required:
+            required.append(name)
+            stack.extend(REQUIRED_BEFORE[name])
+    return required
+
+
+def plan_stages(requested, state, run_dir):
+    """Resolve the requested stages into an executable plan (chain order).
+
+    Required stages that are untrusted (completed entry without a succeeded
+    record or without its evidence artifact) or never attempted are
+    re-executed before their dependent stage. A required stage whose
+    historical record is failed/unknown blocks its downstream stage unless
+    it is explicitly requested in this invocation (counter-example A).
+
+    Returns (plan, refusal): refusal is a message when the run must not
+    start, otherwise None."""
+    requested_set = set(requested)
+    execute = set()
+    for stage in requested:
+        if stage_trusted(state, stage, run_dir):
+            continue  # genuinely completed; inherited, not re-run
+        for prereq in required_before_closure(stage):
+            if stage_trusted(state, prereq, run_dir) \
+                    or prereq in requested_set:
+                continue
+            status = stage_record_status(state, prereq)
+            if status is not None and status != "succeeded":
+                return None, (f"stage {stage} requires {prereq}, whose "
+                              f"last record has execution_status "
+                              f"'{status}' and it is not re-run in this "
+                              f"invocation")
+            execute.add(prereq)
+        execute.add(stage)
+    return [name for name in STAGE_CHAIN if name in execute], None
 
 
 def sha256_file(path):
@@ -279,6 +394,21 @@ def run_stage_build(run_dir, manifest, worktree):
     return record
 
 
+def build_manifest(campaign):
+    """The CandidateManifest for a campaign; identity binds the current
+    scheduler fixture bytes, so tests and main() agree on it."""
+    scheduler_sha = hashlib.sha256(
+        (ROOT / "microbench" / "scheduler_fixture.py").read_bytes()).hexdigest()
+    return CandidateManifest(
+        candidate_id=campaign,
+        base_commit="01efc7ef781391e744ed08c3292817a773d654e6",
+        patch_sha256="no-patch-reference-run",
+        source_sha256=scheduler_sha,
+        environment_sha256=hashlib.sha256(
+            json.dumps(SERVER_ENV, sort_keys=True).encode()).hexdigest(),
+        attempt=1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign", required=True)
@@ -290,81 +420,107 @@ def main():
     parser.add_argument("--reference-run", action="store_true")
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
+    # P0-1.9 (counter-example D): validate the WHOLE stage list and
+    # stop-after BEFORE anything runs - an unknown stage refuses the
+    # entire run up front, never mid-loop after earlier stages (GPU work)
+    # already executed.
+    requested = [s.strip() for s in args.stages.split(",") if s.strip()]
+    unknown = [s for s in requested if s not in KNOWN_STAGES]
+    if unknown:
+        for name in unknown:
+            print(f"[pipeline] ERROR: unknown stage '{name}'", flush=True)
+        raise SystemExit(3)
+    if args.stop_after and args.stop_after not in KNOWN_STAGES:
+        print(f"[pipeline] ERROR: unknown --stop-after stage "
+              f"'{args.stop_after}'", flush=True)
+        raise SystemExit(3)
     run_dir = ROOT / "acceptance-runs" / args.campaign
     run_dir.mkdir(parents=True, exist_ok=True)
     state_path = run_dir / "state.json"
-    scheduler_sha = hashlib.sha256(
-        (ROOT / "microbench" / "scheduler_fixture.py").read_bytes())
-    manifest = CandidateManifest(
-        candidate_id=args.campaign, base_commit="01efc7ef781391e744ed08c3292"
-        "817a773d654e6",
-        patch_sha256="no-patch-reference-run",
-        source_sha256=scheduler_sha.hexdigest(),
-        environment_sha256=hashlib.sha256(
-            json.dumps(SERVER_ENV, sort_keys=True).encode()).hexdigest(),
-        attempt=1)
+    manifest = build_manifest(args.campaign)
     state = json.loads(state_path.read_text(encoding="utf-8")) \
         if state_path.is_file() else {"completed_stages": [], "stages": {}}
     identity = manifest.identity_sha256()
+    if not isinstance(state, dict):
+        print("[pipeline] REFUSING resume: state.json is not a JSON "
+              "object", flush=True)
+        raise SystemExit(2)
+    state.setdefault("completed_stages", [])
+    state.setdefault("stages", {})
     # P0-1: resume may only inherit evidence under the SAME candidate
     # identity, verified BEFORE any state or candidate.json overwrite.
     if not can_resume(state, identity):
-        print(f"[pipeline] REFUSING resume: state belongs to candidate "
-              f"{state.get('candidate_identity_sha256')}, not {identity}",
-              flush=True)
-        raise SystemExit(2)
+        # A state without a recorded identity but WITH stage history is
+        # not a fresh run; allow it only when the persisted candidate.json
+        # hashes to exactly this identity (lost-field recovery).
+        if state.get("candidate_identity_sha256") is None \
+                and candidate_json_matches(run_dir, identity):
+            print("[pipeline] identity recovered from candidate.json",
+                  flush=True)
+        else:
+            print(f"[pipeline] REFUSING resume: state belongs to candidate "
+                  f"{state.get('candidate_identity_sha256')}, not {identity}",
+                  flush=True)
+            raise SystemExit(2)
     atomic_write(run_dir / "candidate.json", manifest.to_dict())
     loads = [("E1", 128, 1), ("E2", 128, 2), ("E3", 512, 1), ("E4", 512, 2)]
-    KNOWN_STAGES = {"BUILD", "L1", "L2", "MODEL_CORRECTNESS", "E2E", "FINISH"}
+    plan, refusal = plan_stages(requested, state, run_dir)
+    if refusal:
+        print(f"[pipeline] REFUSING: {refusal}", flush=True)
+        raise SystemExit(2)
     failed = False
     exit_code = 0
-    for stage in args.stages.split(","):
-        if stage not in KNOWN_STAGES:
-            # Unknown stages are LOUD, never silently skipped (P0-1.9).
-            print(f"[pipeline] ERROR: unknown stage '{stage}'", flush=True)
-            exit_code = 3
+    planned = set(plan)
+    for stage in STAGE_CHAIN:
+        if stage not in planned and stage not in requested:
             continue
-        if failed:
-            print(f"[pipeline] stage {stage} skipped (earlier failure)",
-                  flush=True)
-            continue
-        if stage in state["completed_stages"]:
+        if stage not in planned:
+            # Trusted-completed: inherited from state, not re-run.
             print(f"[pipeline] {stage} already completed, skipping",
                   flush=True)
-            continue
-        started = time.monotonic()
-        if stage == "BUILD":
-            record = run_stage_build(run_dir, manifest, args.worktree)
-        elif stage == "L1":
-            record = run_stage_l1(run_dir, manifest, args.suite)
-        elif stage == "L2":
-            record = run_stage_l2(run_dir, manifest, args.worktree)
-        elif stage == "MODEL_CORRECTNESS":
-            record = run_stage_model_correctness(run_dir, manifest,
-                                                 limit=args.limit)
-        elif stage == "E2E":
-            record = run_stage_e2e(run_dir, manifest, loads)
-        elif stage == "FINISH":
-            record = finish(run_dir, manifest, args.reference_run)
-        state["stages"][stage] = record
-        if is_failed(record):
-            failed = True
-            exit_code = 1
+        elif failed:
+            print(f"[pipeline] stage {stage} skipped (earlier failure)",
+                  flush=True)
         else:
-            # FAILED stages never enter the completed set (T36/T39: a
-            # failed stage re-runs on resume instead of being skipped).
-            state["completed_stages"].append(stage)
-        state["candidate_identity_sha256"] = identity
-        atomic_write(state_path, state)
-        print(f"[pipeline] {stage} done in "
-              f"{time.monotonic() - started:.1f}s"
-              + (" FAILED" if failed else ""), flush=True)
+            started = time.monotonic()
+            if stage == "BUILD":
+                record = run_stage_build(run_dir, manifest, args.worktree)
+            elif stage == "L1":
+                record = run_stage_l1(run_dir, manifest, args.suite)
+            elif stage == "L2":
+                record = run_stage_l2(run_dir, manifest, args.worktree)
+            elif stage == "MODEL_CORRECTNESS":
+                record = run_stage_model_correctness(run_dir, manifest,
+                                                     limit=args.limit)
+            elif stage == "E2E":
+                record = run_stage_e2e(run_dir, manifest, loads)
+            else:
+                record = finish(run_dir, manifest, args.reference_run)
+            state["stages"][stage] = record
+            if is_failed(record):
+                failed = True
+                exit_code = 1
+                # A re-run failure also drops a stale completed entry so
+                # the next resume re-executes the stage (T36).
+                if stage in state["completed_stages"]:
+                    state["completed_stages"].remove(stage)
+            elif stage not in state["completed_stages"]:
+                # FAILED stages never enter the completed set (T36/T39: a
+                # failed stage re-runs on resume instead of being skipped).
+                state["completed_stages"].append(stage)
+            state["candidate_identity_sha256"] = identity
+            atomic_write(state_path, state)
+            print(f"[pipeline] {stage} done in "
+                  f"{time.monotonic() - started:.1f}s"
+                  + (" FAILED" if failed else ""), flush=True)
         if args.stop_after and stage == args.stop_after:
+            # stop-after must not swallow an earlier failure
+            # (counter-example C).
             print(f"[pipeline] stop-after {stage}", flush=True)
-            return
-    print("[pipeline] stages complete for", args.campaign, flush=True)
+            break
     if exit_code:
         raise SystemExit(exit_code)
+    print("[pipeline] stages complete for", args.campaign, flush=True)
 
 
 if __name__ == "__main__":
