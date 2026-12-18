@@ -1,0 +1,148 @@
+{
+  "spin_7us": {
+    "scenarios": {
+      "S1": {
+        "median_improvement_pct": -8.054,
+        "pairs": 3,
+        "threshold_pct": 5.0,
+        "regression_beyond_tolerance": true
+      },
+      "S2": {
+        "median_improvement_pct": -3.687,
+        "pairs": 3,
+        "threshold_pct": 3.0,
+        "regression_beyond_tolerance": true
+      },
+      "S3": {
+        "median_improvement_pct": -1.175,
+        "pairs": 3,
+        "threshold_pct": 3.5,
+        "regression_beyond_tolerance": false
+      },
+      "S4": {
+        "median_improvement_pct": -31.037,
+        "pairs": 3,
+        "threshold_pct": 3.5,
+        "regression_beyond_tolerance": true
+      },
+      "S5": {
+        "median_improvement_pct": -28.52,
+        "pairs": 3,
+        "threshold_pct": 3.0,
+        "regression_beyond_tolerance": true
+      },
+      "S6": {
+        "median_improvement_pct": -22.871,
+        "pairs": 3,
+        "threshold_pct": 2.0,
+        "regression_beyond_tolerance": true
+      }
+    },
+    "regressed_scenarios": [
+      "S1",
+      "S2",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "l3_verdict": "PERFORMANCE_REGRESSION"
+  },
+  "spin_37us": {
+    "scenarios": {
+      "S1": {
+        "median_improvement_pct": -25.922,
+        "pairs": 3,
+        "threshold_pct": 5.0,
+        "regression_beyond_tolerance": true
+      },
+      "S2": {
+        "median_improvement_pct": -13.123,
+        "pairs": 3,
+        "threshold_pct": 3.0,
+        "regression_beyond_tolerance": true
+      },
+      "S3": {
+        "median_improvement_pct": -6.652,
+        "pairs": 3,
+        "threshold_pct": 3.5,
+        "regression_beyond_tolerance": true
+      },
+      "S4": {
+        "median_improvement_pct": -27.582,
+        "pairs": 3,
+        "threshold_pct": 3.5,
+        "regression_beyond_tolerance": true
+      },
+      "S5": {
+        "median_improvement_pct": -29.25,
+        "pairs": 3,
+        "threshold_pct": 3.0,
+        "regression_beyond_tolerance": true
+      },
+      "S6": {
+        "median_improvement_pct": -24.79,
+        "pairs": 3,
+        "threshold_pct": 2.0,
+        "regression_beyond_tolerance": true
+      }
+    },
+    "regressed_scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "l3_verdict": "PERFORMANCE_REGRESSION"
+  },
+  "spin_111us": {
+    "scenarios": {
+      "S1": {
+        "median_improvement_pct": -75.776,
+        "pairs": 3,
+        "threshold_pct": 5.0,
+        "regression_beyond_tolerance": true
+      },
+      "S2": {
+        "median_improvement_pct": -36.495,
+        "pairs": 3,
+        "threshold_pct": 3.0,
+        "regression_beyond_tolerance": true
+      },
+      "S3": {
+        "median_improvement_pct": -18.799,
+        "pairs": 3,
+        "threshold_pct": 3.5,
+        "regression_beyond_tolerance": true
+      },
+      "S4": {
+        "median_improvement_pct": -8.456,
+        "pairs": 3,
+        "threshold_pct": 3.5,
+        "regression_beyond_tolerance": true
+      },
+      "S5": {
+        "median_improvement_pct": -6.042,
+        "pairs": 3,
+        "threshold_pct": 3.0,
+        "regression_beyond_tolerance": true
+      },
+      "S6": {
+        "median_improvement_pct": -17.903,
+        "pairs": 3,
+        "threshold_pct": 2.0,
+        "regression_beyond_tolerance": true
+      }
+    },
+    "regressed_scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "l3_verdict": "PERFORMANCE_REGRESSION"
+  }
+}
