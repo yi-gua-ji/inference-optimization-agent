@@ -27,8 +27,11 @@ def commands(c):
     for key in ("input_len", "output_len", "requests", "concurrency", "repeats", "port", "seed"):
         if type(c[key]) is not int or c[key] < (0 if key == "seed" else 1):
             raise ValueError(key)
-    if c["output_len"] < 2 or c["input_len"] + c["output_len"] > 1024:
-        raise ValueError("Need >=2 output tokens and <=1024 total tokens")
+    max_model_len = c.get("max_model_len", 1024)
+    if type(max_model_len) is not int or max_model_len < 1:
+        raise ValueError("max_model_len")
+    if c["output_len"] < 2 or c["input_len"] + c["output_len"] > max_model_len:
+        raise ValueError("Need >=2 output tokens and total tokens within max_model_len")
     if c["port"] > 65535 or c["concurrency"] > c["requests"]:
         raise ValueError("Invalid port or concurrency")
     gpu_memory_utilization = c.get("gpu_memory_utilization", 0.55)
@@ -36,7 +39,7 @@ def commands(c):
         raise ValueError("gpu_memory_utilization must be in (0, 1]")
     model = str(Path(c["model"]).expanduser().resolve())
     addr = ["--host", "127.0.0.1", "--port", str(c["port"])]
-    server = ["vllm", "serve", model, *addr, "--max-model-len", "1024",
+    server = ["vllm", "serve", model, *addr, "--max-model-len", str(max_model_len),
               "--gpu-memory-utilization", str(gpu_memory_utilization), "--enforce-eager",
               "--no-enable-prefix-caching", "--seed", str(c["seed"])]
     client = ["vllm", "bench", "serve", *addr, "--model", model,
@@ -143,7 +146,7 @@ def freeze_workload(c, model, path):
     data = "".join(json.dumps({"prompt": s.prompt}) + "\n" for s in samples).encode()
     path.write_bytes(data)
     lengths = [len(tokenizer(s.prompt).input_ids) for s in samples]
-    if min(lengths) < 1 or max(lengths) + c["output_len"] > 1024:
+    if min(lengths) < 1 or max(lengths) + c["output_len"] > c.get("max_model_len", 1024):
         raise ValueError("Generated workload exceeds the supported context")
     return {"sha256": hashlib.sha256(data).hexdigest(), "input_lengths": lengths}
 
@@ -193,6 +196,8 @@ if __name__ == "__main__":
     parser.add_argument("--config", default="smoke.json")
     parser.add_argument("--model", help="Override the local model directory")
     parser.add_argument("--input-len", type=int, help="Override the target input token count")
+    parser.add_argument("--max-model-len", type=int, help="Override the served context length cap")
+    parser.add_argument("--num-requests", type=int, help="Override the number of benchmark requests")
     parser.add_argument("--concurrency", type=int, help="Override the concurrency limit")
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--nvtx", action="store_true", help="Mark benchmark rounds in an Nsight trace")
@@ -201,6 +206,12 @@ if __name__ == "__main__":
     for key in ("model", "input_len", "concurrency"):
         if getattr(args, key) is not None:
             config[key] = getattr(args, key)
+    if args.num_requests is not None:
+        config["requests"] = args.num_requests
+    if args.max_model_len is not None:
+        config["max_model_len"] = args.max_model_len
+    else:
+        config.setdefault("max_model_len", 1024)
     cmds = commands(config)
     if args.plan:
         print(json.dumps(cmds, indent=2))
