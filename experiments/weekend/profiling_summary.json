@@ -1,0 +1,852 @@
+{
+  "note": "Stats restricted to the 'ioa-benchmark:run-1' NVTX window of each capture; kernel time = cumulative (summed) kernel duration.",
+  "groups": {
+    "g1-128c1": {
+      "group": "g1-128c1",
+      "config": {
+        "model": "~/experiments/inference-optimization-agent/models/Qwen3-8B",
+        "seed": 42,
+        "input_len": 128,
+        "output_len": 32,
+        "concurrency": 1,
+        "requests": 16,
+        "repeats": 1,
+        "port": 8137,
+        "gpu_memory_utilization": 0.85
+      },
+      "median": {
+        "request_throughput": 1.6664928946422914,
+        "output_throughput": 53.327772628553326,
+        "p50_ttft_ms": 29.684891924262047,
+        "p95_ttft_ms": 30.38640390150249,
+        "p99_ttft_ms": 30.585082387551665,
+        "p50_tpot_ms": 18.377407806955517,
+        "p95_tpot_ms": 18.52710242007649,
+        "p99_tpot_ms": 18.64530752458039,
+        "p50_e2el_ms": 599.7064164839685,
+        "p95_e2el_ms": 603.817263385281,
+        "p99_e2el_ms": 607.5534861069173
+      },
+      "marked_window": {
+        "marker": "ioa-benchmark:run-1",
+        "duration_ms": 15062.176058,
+        "n_matching_ranges": 1
+      },
+      "kernel_summary": {
+        "kernel_count": 280596,
+        "cumulative_kernel_ms": 9383.916237,
+        "kernel_span_ms": 10195.536671,
+        "active_share_of_kernel_span": 0.9203945353550089
+      },
+      "kernel_categories": {
+        "gemm": {
+          "calls": 116716,
+          "total_ms": 9071.655625,
+          "share_of_kernel_time_pct": 96.67238491783652
+        },
+        "norm": {
+          "calls": 78880,
+          "total_ms": 131.47965499999998,
+          "share_of_kernel_time_pct": 1.4011170995067779
+        },
+        "activation": {
+          "calls": 19584,
+          "total_ms": 77.38197,
+          "share_of_kernel_time_pct": 0.8246234093063335
+        },
+        "elementwise_misc": {
+          "calls": 20128,
+          "total_ms": 42.519381,
+          "share_of_kernel_time_pct": 0.4531091276406499
+        },
+        "attention": {
+          "calls": 19584,
+          "total_ms": 32.320057,
+          "share_of_kernel_time_pct": 0.34441970903965136
+        },
+        "cache_kv": {
+          "calls": 25160,
+          "total_ms": 25.696509,
+          "share_of_kernel_time_pct": 0.27383566041095725
+        },
+        "sampling": {
+          "calls": 544,
+          "total_ms": 2.86304,
+          "share_of_kernel_time_pct": 0.03051007625911314
+        }
+      },
+      "top_kernels": [
+        {
+          "rank": 1,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)7, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 56916,
+          "total_ms": 7128.326494,
+          "share_of_kernel_time_pct": 75.96323660577448,
+          "avg_us": 125.24292806943566
+        },
+        {
+          "rank": 2,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 19516,
+          "total_ms": 1428.195702,
+          "share_of_kernel_time_pct": 15.219612642840346,
+          "avg_us": 73.18075947940152
+        },
+        {
+          "rank": 3,
+          "name": "ampere_bf16_s1688gemm_bf16_128x64_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 612,
+          "total_ms": 168.119236,
+          "share_of_kernel_time_pct": 1.7915679525901975,
+          "avg_us": 274.7046339869281
+        },
+        {
+          "rank": 4,
+          "name": "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (bool)0, (bool)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)1, (bool)0>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 18252,
+          "total_ms": 120.170536,
+          "share_of_kernel_time_pct": 1.2806011154082726,
+          "avg_us": 6.583965373657681
+        },
+        {
+          "rank": 5,
+          "name": "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 576,
+          "total_ms": 85.042858,
+          "share_of_kernel_time_pct": 0.9062619044347721,
+          "avg_us": 147.64385069444444
+        },
+        {
+          "rank": 6,
+          "name": "void vllm::act_and_mul_kernel<c10::BFloat16, &vllm::silu_kernel<c10::BFloat16>, (bool)1>(T1 *, const T1 *, int)",
+          "category": "activation",
+          "calls": 19584,
+          "total_ms": 77.38197,
+          "share_of_kernel_time_pct": 0.8246234093063335,
+          "avg_us": 3.951285232843137
+        },
+        {
+          "rank": 7,
+          "name": "std::enable_if<T2>(int)0&&vllm::_typeConvert<T1>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::BFloat16, (int)8>(T1 *, long, T1 *, const T1 *, float, int, int)",
+          "category": "norm",
+          "calls": 39168,
+          "total_ms": 76.114836,
+          "share_of_kernel_time_pct": 0.8111201557819275,
+          "avg_us": 1.9432913602941175
+        },
+        {
+          "rank": 8,
+          "name": "void vllm::rms_norm_kernel<c10::BFloat16>(T1 *, const T1 *, long, const T1 *, float, int, int)",
+          "category": "norm",
+          "calls": 39712,
+          "total_ms": 55.364819,
+          "share_of_kernel_time_pct": 0.5899969437248506,
+          "avg_us": 1.3941584155922642
+        },
+        {
+          "rank": 9,
+          "name": "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (int)4, (int)1, (bool)1>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 18252,
+          "total_ms": 54.474034,
+          "share_of_kernel_time_pct": 0.5805042652151287,
+          "avg_us": 2.9845515012053476
+        },
+        {
+          "rank": 10,
+          "name": "ampere_bf16_s1688gemm_bf16_64x64_sliced1x4_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 576,
+          "total_ms": 43.803383,
+          "share_of_kernel_time_pct": 0.46679213554024396,
+          "avg_us": 76.04753993055556
+        }
+      ],
+      "cuda_api_top": [
+        {
+          "name": "cudaEventSynchronize_v3020",
+          "calls": 544,
+          "total_ms": 4576.798718
+        },
+        {
+          "name": "cudaLaunchKernel_v7000",
+          "calls": 280524,
+          "total_ms": 758.587143
+        },
+        {
+          "name": "cudaMemcpyAsync_v3020",
+          "calls": 22780,
+          "total_ms": 130.85223
+        },
+        {
+          "name": "cudaMemsetAsync_v3020",
+          "calls": 1768,
+          "total_ms": 6.549027
+        },
+        {
+          "name": "cudaEventRecordWithFlags_v11010",
+          "calls": 544,
+          "total_ms": 1.478022
+        },
+        {
+          "name": "cudaStreamIsCapturing_v10000",
+          "calls": 544,
+          "total_ms": 0.418028
+        },
+        {
+          "name": "cuLaunchKernel",
+          "calls": 72,
+          "total_ms": 0.183013
+        },
+        {
+          "name": "cuKernelGetFunction",
+          "calls": 72,
+          "total_ms": 0.036044
+        }
+      ],
+      "memcpy": {
+        "gpu_busy_ms_union": 9404.661865,
+        "gpu_idle_pct_of_window": 37.561068010456
+      },
+      "errors": []
+    },
+    "g2-128c8": {
+      "group": "g2-128c8",
+      "config": {
+        "model": "~/experiments/inference-optimization-agent/models/Qwen3-8B",
+        "seed": 42,
+        "input_len": 128,
+        "output_len": 32,
+        "concurrency": 8,
+        "requests": 16,
+        "repeats": 1,
+        "port": 8137,
+        "gpu_memory_utilization": 0.85
+      },
+      "median": {
+        "request_throughput": 10.745986575903142,
+        "output_throughput": 343.87157042890055,
+        "p50_ttft_ms": 122.83219816163182,
+        "p95_ttft_ms": 126.28372188191861,
+        "p99_ttft_ms": 126.47764643188566,
+        "p50_tpot_ms": 20.002537955259605,
+        "p95_tpot_ms": 22.367331987967894,
+        "p99_tpot_ms": 22.523196541794366,
+        "p50_e2el_ms": 742.9954789113253,
+        "p95_e2el_ms": 745.060674729757,
+        "p99_e2el_ms": 745.8315670257434
+      },
+      "marked_window": {
+        "marker": "ioa-benchmark:run-1",
+        "duration_ms": 6889.41184,
+        "n_matching_ranges": 1
+      },
+      "kernel_summary": {
+        "kernel_count": 61908,
+        "cumulative_kernel_ms": 1937.067521,
+        "kernel_span_ms": 2085.316872,
+        "active_share_of_kernel_span": 0.9289079981126245
+      },
+      "kernel_categories": {
+        "gemm": {
+          "calls": 21086,
+          "total_ms": 1844.4287989999998,
+          "share_of_kernel_time_pct": 95.21757909852435
+        },
+        "norm": {
+          "calls": 14210,
+          "total_ms": 30.308833,
+          "share_of_kernel_time_pct": 1.5646761236465954
+        },
+        "cache_kv": {
+          "calls": 15832,
+          "total_ms": 25.029952,
+          "share_of_kernel_time_pct": 1.2921569190875923
+        },
+        "activation": {
+          "calls": 3528,
+          "total_ms": 21.250817,
+          "share_of_kernel_time_pct": 1.0970612417800176
+        },
+        "elementwise_misc": {
+          "calls": 3626,
+          "total_ms": 8.789824000000001,
+          "share_of_kernel_time_pct": 0.45376962365577767
+        },
+        "attention": {
+          "calls": 3528,
+          "total_ms": 6.624416,
+          "share_of_kernel_time_pct": 0.34198167736456514
+        },
+        "sampling": {
+          "calls": 98,
+          "total_ms": 0.63488,
+          "share_of_kernel_time_pct": 0.032775315941090524
+        }
+      },
+      "top_kernels": [
+        {
+          "rank": 1,
+          "name": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8>(T1::Params)",
+          "category": "gemm",
+          "calls": 8992,
+          "total_ms": 1062.292757,
+          "share_of_kernel_time_pct": 54.84025443013971,
+          "avg_us": 118.1375397019573
+        },
+        {
+          "rank": 2,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)7, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 3348,
+          "total_ms": 419.566712,
+          "share_of_kernel_time_pct": 21.65989091507771,
+          "avg_us": 125.31861170848266
+        },
+        {
+          "rank": 3,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 1150,
+          "total_ms": 86.7129,
+          "share_of_kernel_time_pct": 4.476503738766677,
+          "avg_us": 75.40252173913044
+        },
+        {
+          "rank": 4,
+          "name": "ampere_bf16_s1688gemm_bf16_128x64_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 216,
+          "total_ms": 86.3089,
+          "share_of_kernel_time_pct": 4.455647470432188,
+          "avg_us": 399.57824074074074
+        },
+        {
+          "rank": 5,
+          "name": "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 216,
+          "total_ms": 78.270308,
+          "share_of_kernel_time_pct": 4.040659767997834,
+          "avg_us": 362.36253703703704
+        },
+        {
+          "rank": 6,
+          "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 36,
+          "total_ms": 47.686244,
+          "share_of_kernel_time_pct": 2.4617750018018087,
+          "avg_us": 1324.617888888889
+        },
+        {
+          "rank": 7,
+          "name": "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (bool)0, (bool)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)1, (bool)0>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 3348,
+          "total_ms": 29.564961,
+          "share_of_kernel_time_pct": 1.526274158204731,
+          "avg_us": 8.830633512544802
+        },
+        {
+          "rank": 8,
+          "name": "void vllm::act_and_mul_kernel<c10::BFloat16, &vllm::silu_kernel<c10::BFloat16>, (bool)1>(T1 *, const T1 *, int)",
+          "category": "activation",
+          "calls": 3528,
+          "total_ms": 21.250817,
+          "share_of_kernel_time_pct": 1.0970612417800174,
+          "avg_us": 6.023474206349206
+        },
+        {
+          "rank": 9,
+          "name": "std::enable_if<T2>(int)0&&vllm::_typeConvert<T1>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::BFloat16, (int)8>(T1 *, long, T1 *, const T1 *, float, int, int)",
+          "category": "norm",
+          "calls": 7056,
+          "total_ms": 17.619744,
+          "share_of_kernel_time_pct": 0.9096091803193266,
+          "avg_us": 2.4971292517006805
+        },
+        {
+          "rank": 10,
+          "name": "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+          "category": "cache_kv",
+          "calls": 9288,
+          "total_ms": 17.015168,
+          "share_of_kernel_time_pct": 0.8783982910010291,
+          "avg_us": 1.8319517657192075
+        }
+      ],
+      "cuda_api_top": [
+        {
+          "name": "cudaEventSynchronize_v3020",
+          "calls": 98,
+          "total_ms": 992.674045
+        },
+        {
+          "name": "cudaLaunchKernel_v7000",
+          "calls": 52916,
+          "total_ms": 145.937627
+        },
+        {
+          "name": "cuLaunchKernel",
+          "calls": 8992,
+          "total_ms": 22.59424
+        },
+        {
+          "name": "cudaMemcpyAsync_v3020",
+          "calls": 1802,
+          "total_ms": 10.626821
+        },
+        {
+          "name": "cuKernelGetFunction",
+          "calls": 8992,
+          "total_ms": 3.161926
+        },
+        {
+          "name": "cudaMemsetAsync_v3020",
+          "calls": 458,
+          "total_ms": 1.629692
+        },
+        {
+          "name": "cudaEventRecordWithFlags_v11010",
+          "calls": 98,
+          "total_ms": 0.272552
+        },
+        {
+          "name": "cudaStreamIsCapturing_v10000",
+          "calls": 98,
+          "total_ms": 0.074652
+        }
+      ],
+      "memcpy": {
+        "gpu_busy_ms_union": 1938.789953,
+        "gpu_idle_pct_of_window": 71.85841116736026
+      },
+      "errors": []
+    },
+    "g3-512c4": {
+      "group": "g3-512c4",
+      "config": {
+        "model": "~/experiments/inference-optimization-agent/models/Qwen3-8B",
+        "seed": 42,
+        "input_len": 512,
+        "output_len": 32,
+        "concurrency": 4,
+        "requests": 16,
+        "repeats": 1,
+        "port": 8137,
+        "gpu_memory_utilization": 0.85
+      },
+      "median": {
+        "request_throughput": 4.783337431800257,
+        "output_throughput": 153.06679781760823,
+        "p50_ttft_ms": 217.04454673454165,
+        "p95_ttft_ms": 224.82977318577468,
+        "p99_ttft_ms": 224.98105368576944,
+        "p50_tpot_ms": 20.01522614380285,
+        "p95_tpot_ms": 24.540604516533357,
+        "p99_tpot_ms": 24.572037707924125,
+        "p50_e2el_ms": 835.7226324733347,
+        "p95_e2el_ms": 842.4340278143063,
+        "p99_e2el_ms": 842.4659575568512
+      },
+      "marked_window": {
+        "marker": "ioa-benchmark:run-1",
+        "duration_ms": 8742.463139,
+        "n_matching_ranges": 1
+      },
+      "kernel_summary": {
+        "kernel_count": 107268,
+        "cumulative_kernel_ms": 3741.212944,
+        "kernel_span_ms": 3972.020321,
+        "active_share_of_kernel_span": 0.9418916928043581
+      },
+      "kernel_categories": {
+        "gemm": {
+          "calls": 35264,
+          "total_ms": 3553.131719,
+          "share_of_kernel_time_pct": 94.97272067066814
+        },
+        "norm": {
+          "calls": 23780,
+          "total_ms": 61.28205,
+          "share_of_kernel_time_pct": 1.638026247564485
+        },
+        "cache_kv": {
+          "calls": 30184,
+          "total_ms": 49.676258,
+          "share_of_kernel_time_pct": 1.3278115612122185
+        },
+        "activation": {
+          "calls": 5904,
+          "total_ms": 48.118053,
+          "share_of_kernel_time_pct": 1.2861618336152105
+        },
+        "elementwise_misc": {
+          "calls": 6068,
+          "total_ms": 15.942464000000001,
+          "share_of_kernel_time_pct": 0.42613088959739265
+        },
+        "attention": {
+          "calls": 5904,
+          "total_ms": 12.098784,
+          "share_of_kernel_time_pct": 0.32339201700356357
+        },
+        "sampling": {
+          "calls": 164,
+          "total_ms": 0.963616,
+          "share_of_kernel_time_pct": 0.025756780338991578
+        }
+      },
+      "top_kernels": [
+        {
+          "rank": 1,
+          "name": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8>(T1::Params)",
+          "category": "gemm",
+          "calls": 17984,
+          "total_ms": 2112.282904,
+          "share_of_kernel_time_pct": 56.45984165075636,
+          "avg_us": 117.45345329181495
+        },
+        {
+          "rank": 2,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)7, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 3348,
+          "total_ms": 419.86048,
+          "share_of_kernel_time_pct": 11.222576375219555,
+          "avg_us": 125.4063560334528
+        },
+        {
+          "rank": 3,
+          "name": "ampere_bf16_s1688gemm_bf16_128x64_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 576,
+          "total_ms": 272.979627,
+          "share_of_kernel_time_pct": 7.296554114563119,
+          "avg_us": 473.92296354166666
+        },
+        {
+          "rank": 4,
+          "name": "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 324,
+          "total_ms": 235.696176,
+          "share_of_kernel_time_pct": 6.299993599081271,
+          "avg_us": 727.4573333333334
+        },
+        {
+          "rank": 5,
+          "name": "ampere_bf16_s16816gemm_bf16_128x64_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 108,
+          "total_ms": 230.608492,
+          "share_of_kernel_time_pct": 6.164003371415685,
+          "avg_us": 2135.263814814815
+        },
+        {
+          "rank": 6,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 1152,
+          "total_ms": 89.389664,
+          "share_of_kernel_time_pct": 2.389323070833468,
+          "avg_us": 77.59519444444445
+        },
+        {
+          "rank": 7,
+          "name": "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (bool)0, (bool)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)1, (bool)0>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 5580,
+          "total_ms": 75.065796,
+          "share_of_kernel_time_pct": 2.006456117938632,
+          "avg_us": 13.452651612903226
+        },
+        {
+          "rank": 8,
+          "name": "ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 108,
+          "total_ms": 57.794019,
+          "share_of_kernel_time_pct": 1.544793623487474,
+          "avg_us": 535.1298055555555
+        },
+        {
+          "rank": 9,
+          "name": "void vllm::act_and_mul_kernel<c10::BFloat16, &vllm::silu_kernel<c10::BFloat16>, (bool)1>(T1 *, const T1 *, int)",
+          "category": "activation",
+          "calls": 5904,
+          "total_ms": 48.118053,
+          "share_of_kernel_time_pct": 1.2861618336152105,
+          "avg_us": 8.150076727642277
+        },
+        {
+          "rank": 10,
+          "name": "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 12)]::operator ()() const::[lambda(c10::BFloat16) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+          "category": "cache_kv",
+          "calls": 18504,
+          "total_ms": 35.815714,
+          "share_of_kernel_time_pct": 0.9573289341212117,
+          "avg_us": 1.9355660397751837
+        }
+      ],
+      "cuda_api_top": [
+        {
+          "name": "cudaEventSynchronize_v3020",
+          "calls": 164,
+          "total_ms": 2141.480372
+        },
+        {
+          "name": "cudaLaunchKernel_v7000",
+          "calls": 89284,
+          "total_ms": 239.748079
+        },
+        {
+          "name": "cuLaunchKernel",
+          "calls": 17984,
+          "total_ms": 44.69502
+        },
+        {
+          "name": "cudaMemcpyAsync_v3020",
+          "calls": 2264,
+          "total_ms": 12.289462
+        },
+        {
+          "name": "cuKernelGetFunction",
+          "calls": 17984,
+          "total_ms": 6.273501
+        },
+        {
+          "name": "cudaMemsetAsync_v3020",
+          "calls": 596,
+          "total_ms": 2.209632
+        },
+        {
+          "name": "cudaEventRecordWithFlags_v11010",
+          "calls": 164,
+          "total_ms": 0.43017
+        },
+        {
+          "name": "cudaStreamIsCapturing_v10000",
+          "calls": 164,
+          "total_ms": 0.126534
+        }
+      ],
+      "memcpy": {
+        "gpu_busy_ms_union": 3743.290704,
+        "gpu_idle_pct_of_window": 57.18265385299441
+      },
+      "errors": []
+    },
+    "g4-2048c1": {
+      "group": "g4-2048c1",
+      "config": {
+        "model": "~/experiments/inference-optimization-agent/models/Qwen3-8B",
+        "seed": 42,
+        "input_len": 2048,
+        "output_len": 32,
+        "concurrency": 1,
+        "requests": 16,
+        "repeats": 1,
+        "port": 8137,
+        "gpu_memory_utilization": 0.85,
+        "max_model_len": 4096
+      },
+      "median": {
+        "request_throughput": 1.244003151583754,
+        "output_throughput": 39.80810085068013,
+        "p50_ttft_ms": 222.455675015226,
+        "p95_ttft_ms": 225.46571562997997,
+        "p99_ttft_ms": 227.2640512790531,
+        "p50_tpot_ms": 18.7256203348478,
+        "p95_tpot_ms": 18.821073865007246,
+        "p99_tpot_ms": 18.855559835661083,
+        "p50_e2el_ms": 803.5190869122744,
+        "p95_e2el_ms": 807.7844065846875,
+        "p99_e2el_ms": 808.4156099939719
+      },
+      "marked_window": {
+        "marker": "ioa-benchmark:run-1",
+        "duration_ms": 18467.344661,
+        "n_matching_ranges": 1
+      },
+      "kernel_summary": {
+        "kernel_count": 281300,
+        "cumulative_kernel_ms": 12803.585291,
+        "kernel_span_ms": 13649.613555,
+        "active_share_of_kernel_span": 0.9380181526318677
+      },
+      "kernel_categories": {
+        "gemm": {
+          "calls": 117436,
+          "total_ms": 12277.421429,
+          "share_of_kernel_time_pct": 95.89049590375397
+        },
+        "norm": {
+          "calls": 78880,
+          "total_ms": 207.754668,
+          "share_of_kernel_time_pct": 1.6226288440163446
+        },
+        "activation": {
+          "calls": 19584,
+          "total_ms": 171.108798,
+          "share_of_kernel_time_pct": 1.336413153902112
+        },
+        "elementwise_misc": {
+          "calls": 20128,
+          "total_ms": 52.22383,
+          "share_of_kernel_time_pct": 0.40788442309756473
+        },
+        "cache_kv": {
+          "calls": 25144,
+          "total_ms": 48.86750999999999,
+          "share_of_kernel_time_pct": 0.3816705156355723
+        },
+        "attention": {
+          "calls": 19584,
+          "total_ms": 43.19763,
+          "share_of_kernel_time_pct": 0.33738698199140227
+        },
+        "sampling": {
+          "calls": 544,
+          "total_ms": 3.011426,
+          "share_of_kernel_time_pct": 0.02352017760304074
+        }
+      },
+      "top_kernels": [
+        {
+          "rank": 1,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)7, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 56916,
+          "total_ms": 7133.683648,
+          "share_of_kernel_time_pct": 55.71629731724025,
+          "avg_us": 125.33705193618665
+        },
+        {
+          "rank": 2,
+          "name": "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 1224,
+          "total_ms": 2034.40752,
+          "share_of_kernel_time_pct": 15.889358127133674,
+          "avg_us": 1662.0976470588237
+        },
+        {
+          "rank": 3,
+          "name": "std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, (bool)0, (bool)1, (bool)1, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<const __nv_bfloat16>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>>(T13)",
+          "category": "gemm",
+          "calls": 19516,
+          "total_ms": 1430.652374,
+          "share_of_kernel_time_pct": 11.173841869164928,
+          "avg_us": 73.3066393728223
+        },
+        {
+          "rank": 4,
+          "name": "ampere_bf16_s1688gemm_bf16_128x64_sliced1x2_ldg8_f2f_tn",
+          "category": "gemm",
+          "calls": 1224,
+          "total_ms": 1097.300334,
+          "share_of_kernel_time_pct": 8.570258322653759,
+          "avg_us": 896.4872009803921
+        },
+        {
+          "rank": 5,
+          "name": "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (bool)0, (bool)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)1, (bool)0>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 18972,
+          "total_ms": 282.732419,
+          "share_of_kernel_time_pct": 2.2082284967378674,
+          "avg_us": 14.902615380560826
+        },
+        {
+          "rank": 6,
+          "name": "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (bool)1, (bool)0, (bool)0, (bool)0, (bool)1, (bool)0, (bool)0, (bool)0>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 612,
+          "total_ms": 204.940779,
+          "share_of_kernel_time_pct": 1.600651492079009,
+          "avg_us": 334.8705539215686
+        },
+        {
+          "rank": 7,
+          "name": "void vllm::act_and_mul_kernel<c10::BFloat16, &vllm::silu_kernel<c10::BFloat16>, (bool)1>(T1 *, const T1 *, int)",
+          "category": "activation",
+          "calls": 19584,
+          "total_ms": 171.108798,
+          "share_of_kernel_time_pct": 1.3364131539021118,
+          "avg_us": 8.737173100490196
+        },
+        {
+          "rank": 8,
+          "name": "std::enable_if<T2>(int)0&&vllm::_typeConvert<T1>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::BFloat16, (int)8>(T1 *, long, T1 *, const T1 *, float, int, int)",
+          "category": "norm",
+          "calls": 39168,
+          "total_ms": 121.265572,
+          "share_of_kernel_time_pct": 0.9471219915662293,
+          "avg_us": 3.0960368668300653
+        },
+        {
+          "rank": 9,
+          "name": "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<(int)128, (int)64, (int)128, (int)4, (bool)0, (bool)0, cutlass::bfloat16_t, Flash_kernel_traits<(int)128, (int)64, (int)128, (int)4, cutlass::bfloat16_t>>, (int)4, (int)5, (bool)1>(flash::Flash_fwd_params)",
+          "category": "gemm",
+          "calls": 17856,
+          "total_ms": 88.354431,
+          "share_of_kernel_time_pct": 0.6900757013905067,
+          "avg_us": 4.9481648185483875
+        },
+        {
+          "rank": 10,
+          "name": "void vllm::rms_norm_kernel<c10::BFloat16>(T1 *, const T1 *, long, const T1 *, float, int, int)",
+          "category": "norm",
+          "calls": 39712,
+          "total_ms": 86.489096,
+          "share_of_kernel_time_pct": 0.675506852450115,
+          "avg_us": 2.177908340048348
+        }
+      ],
+      "cuda_api_top": [
+        {
+          "name": "cudaEventSynchronize_v3020",
+          "calls": 544,
+          "total_ms": 7980.421156
+        },
+        {
+          "name": "cudaLaunchKernel_v7000",
+          "calls": 281300,
+          "total_ms": 779.225954
+        },
+        {
+          "name": "cudaMemcpyAsync_v3020",
+          "calls": 22780,
+          "total_ms": 135.138769
+        },
+        {
+          "name": "cudaMemsetAsync_v3020",
+          "calls": 1156,
+          "total_ms": 5.333323
+        },
+        {
+          "name": "cudaEventRecordWithFlags_v11010",
+          "calls": 544,
+          "total_ms": 1.600337
+        },
+        {
+          "name": "cudaStreamIsCapturing_v10000",
+          "calls": 544,
+          "total_ms": 0.429076
+        }
+      ],
+      "memcpy": {
+        "gpu_busy_ms_union": 12824.509563,
+        "gpu_idle_pct_of_window": 30.555746922927916
+      },
+      "errors": []
+    }
+  }
+}
