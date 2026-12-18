@@ -1,0 +1,16 @@
+runs/20261218T034107800124Z
+INFO 12-18 11:41:11 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-18 11:41:14 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 1.0108923489991828,
+  "output_throughput": 32.34855516797385,
+  "p50_ttft_ms": 47.54824237897992,
+  "p95_ttft_ms": 48.95390185993165,
+  "p99_ttft_ms": 49.976747459731996,
+  "p50_tpot_ms": 31.057008241693822,
+  "p95_tpot_ms": 31.51654153160991,
+  "p99_tpot_ms": 31.636787665587278,
+  "p50_e2el_ms": 1010.1397486869246,
+  "p95_e2el_ms": 1024.8008437920362,
+  "p99_e2el_ms": 1028.81062165834
+}

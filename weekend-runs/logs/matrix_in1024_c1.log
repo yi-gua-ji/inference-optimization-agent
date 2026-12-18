@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/ycg/experiments/inference-optimization-agent/bench.py", line 215, in <module>
+    cmds = commands(config)
+  File "/home/ycg/experiments/inference-optimization-agent/bench.py", line 34, in commands
+    raise ValueError("Need >=2 output tokens and total tokens within max_model_len")
+ValueError: Need >=2 output tokens and total tokens within max_model_len

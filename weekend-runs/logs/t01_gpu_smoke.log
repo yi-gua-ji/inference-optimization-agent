@@ -1,0 +1,32 @@
+runs/20261218T022319127280Z
+INFO 12-18 10:23:21 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-18 10:23:22 [datasets.py:517] Sampling input_len from [128, 128] and output_len from [32, 32]
+{
+  "request_throughput": 1.6961772350644349,
+  "output_throughput": 54.277671522061915,
+  "p50_ttft_ms": 29.241489712148905,
+  "p95_ttft_ms": 29.75569770205766,
+  "p99_ttft_ms": 29.935137764550745,
+  "p50_tpot_ms": 18.061695808184243,
+  "p95_tpot_ms": 18.1196675215277,
+  "p99_tpot_ms": 18.122555179551483,
+  "p50_e2el_ms": 589.1420335974544,
+  "p95_e2el_ms": 590.7760318368673,
+  "p99_e2el_ms": 591.1309383809566
+}
+runs/20261218T022443352214Z
+INFO 12-18 10:24:45 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-18 10:24:46 [datasets.py:517] Sampling input_len from [512, 512] and output_len from [32, 32]
+{
+  "request_throughput": 2.784675542370318,
+  "output_throughput": 89.10961735585018,
+  "p50_ttft_ms": 91.82432433590293,
+  "p95_ttft_ms": 121.88538676127791,
+  "p99_ttft_ms": 125.89255897328258,
+  "p50_tpot_ms": 19.914915319532156,
+  "p95_tpot_ms": 20.8006224129349,
+  "p99_tpot_ms": 20.802552684120112,
+  "p50_e2el_ms": 717.7435096818954,
+  "p95_e2el_ms": 721.153630525805,
+  "p99_e2el_ms": 724.9544070335105
+}
