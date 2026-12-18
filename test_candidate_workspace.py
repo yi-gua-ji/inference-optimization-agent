@@ -327,6 +327,12 @@ class CandidateLoaderTests(FakeVllmMixin):
     def test_14_serving_wrapper_runs_probe_with_fake_vllm(self):
         """Execute the probe half of the wrapper by simulating its startup
         (without os.execve, which would replace this test process)."""
+        try:
+            import vllm  # noqa: F401
+            self.skipTest("real vllm installed; the fake-vllm probe "
+                          "simulation only runs on hosts without vllm")
+        except ImportError:
+            pass
         base = make_fake_base(self.root)
         manifest = create_candidate(
             "cand-wrap2", "candidate", patch_spec={"noop_marker": True},
