@@ -33,6 +33,7 @@ def sha256_file(path):
 
 def parse_l4_log(log_path):
     entries, pending = [], None
+    log_path = Path(log_path)
     for line in log_path.read_text(encoding="utf-8").splitlines():
         start = re.match(r"L4 (\S+) pair(\d+) (\w+) start (\S+)", line)
         if start:

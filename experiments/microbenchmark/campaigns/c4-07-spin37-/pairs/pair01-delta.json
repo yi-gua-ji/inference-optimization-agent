@@ -1,0 +1,11 @@
+{
+  "pair": "pair01",
+  "per_scenario": {
+    "S4": {
+      "latency_change_pct": 6.162,
+      "improvement_pct": -6.162,
+      "baseline_median_ns": 741172.0,
+      "candidate_median_ns": 786845.5
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "attempt": 3,
+  "candidate_id": "noop",
+  "identity_sha256": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
+  "probe": {
+    "cuda_version": "12.8",
+    "pid": 3663757,
+    "python_version": "3.10.12",
+    "role": "q6-build",
+    "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source/vllm/v1/core/sched/scheduler.py",
+    "scheduler_sha256": "3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744",
+    "source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source",
+    "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python3",
+    "torch_version": "2.8.0+cu128",
+    "vllm_available": true,
+    "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source/vllm/__init__.py",
+    "vllm_version": "0.10.2"
+  },
+  "resulting_source_sha256": "3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744",
+  "workspace": "candidate-workspaces/noop/attempt-0003"
+}

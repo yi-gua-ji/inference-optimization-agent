@@ -1,0 +1,55 @@
+{
+  "description": "CPU serial calibration: S4 median improvement_pct per spin variant, from pair_deltas over 10 AB/BA pairs",
+  "generated_utc": "2026-12-21T01:43:32.618661+00:00",
+  "regression_tolerance_pct": 3.5,
+  "variants": {
+    "C0": {
+      "variant": "spin0",
+      "campaign": "c4-07-spin0-",
+      "pairs": 10,
+      "s4_median_improvement_pct": -1.406,
+      "expected_s4_median_improvement_pct": 0.0,
+      "expected_note": "wrapper overhead only, expect ~0",
+      "s4_verdict": "WITHIN_TOLERANCE",
+      "scenario_median_improvement_pct": {
+        "S4": -1.406
+      }
+    },
+    "C1": {
+      "variant": "spin7",
+      "campaign": "c4-07-spin7-",
+      "pairs": 10,
+      "s4_median_improvement_pct": -1.524,
+      "expected_s4_median_improvement_pct": -1.0,
+      "expected_note": "sub-tolerance regression, expect ~-1%",
+      "s4_verdict": "WITHIN_TOLERANCE",
+      "scenario_median_improvement_pct": {
+        "S4": -1.524
+      }
+    },
+    "C2": {
+      "variant": "spin37",
+      "campaign": "c4-07-spin37-",
+      "pairs": 10,
+      "s4_median_improvement_pct": -5.483,
+      "expected_s4_median_improvement_pct": -5.0,
+      "expected_note": "expect ~-5%, beyond tolerance -> REGRESSION",
+      "s4_verdict": "REGRESSION",
+      "scenario_median_improvement_pct": {
+        "S4": -5.483
+      }
+    },
+    "C3": {
+      "variant": "spin111",
+      "campaign": "c4-07-spin111-",
+      "pairs": 10,
+      "s4_median_improvement_pct": -16.233,
+      "expected_s4_median_improvement_pct": -15.0,
+      "expected_note": "expect ~-15%, REGRESSION",
+      "s4_verdict": "REGRESSION",
+      "scenario_median_improvement_pct": {
+        "S4": -16.233
+      }
+    }
+  }
+}

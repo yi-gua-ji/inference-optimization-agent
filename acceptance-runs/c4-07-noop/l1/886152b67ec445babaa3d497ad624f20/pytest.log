@@ -1,0 +1,14 @@
+INFO 12-18 08:46:48 [__init__.py:216] Automatically detected platform cuda.
+Scheduler source: /tmp/source/vllm/v1/core/sched/scheduler.py
+..............................................                           [100%]
+=============================== warnings summary ===============================
+tests/v1/core/test_scheduler.py::test_schedule_multimodal_requests
+tests/v1/core/test_scheduler.py::test_schedule_multimodal_requests
+tests/v1/core/test_scheduler.py::test_schedule_multimodal_requests
+tests/v1/core/test_scheduler.py::test_schedule_multimodal_requests
+  /deps/triton/runtime/autotuner.py:97: DeprecationWarning: warmup, rep, and use_cuda_graph parameters are deprecated. See https://github.com/triton-lang/triton/pull/4496 for details.
+    warnings.warn(("warmup, rep, and use_cuda_graph parameters are deprecated. See "
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+-------------------- generated xml file: /results/junit.xml --------------------
+46 passed, 4 warnings in 24.98s
