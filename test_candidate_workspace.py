@@ -5,6 +5,7 @@ test is a synthetic package tree in a tmp dir, so patching, hashing,
 manifest writing and the actual-import probe are exercised end-to-end
 through the same code paths the GPU server uses with the real vllm tree.
 """
+import difflib
 import hashlib
 import json
 import os
@@ -364,6 +365,169 @@ print(json.dumps(probe, sort_keys=True))
         self.assertEqual(probe["role"], "serving")
         self.assertEqual(probe["scheduler_sha256"],
                          manifest.resulting_source_sha256)
+
+
+class ApplyPatchFileTests(FakeVllmMixin):
+    """F-02 C1: {"apply_patch_file": path} applies a real unified diff.
+
+    The fake base gains a kv_cache_coordinator.py-like file so a diff that
+    touches a NON-scheduler file is exercised end-to-end: modified_files,
+    the per-file binding in modified_files_sha256, the scheduler identity
+    chain staying unchanged (scheduler untouched -> resulting ==
+    base scheduler hash), and strict rejection of dirty context."""
+    COORD_REL = "vllm/v1/core/kv_cache_coordinator.py"
+
+    COORD_BASE = '''class Coordinator:
+    def get_num_blocks_to_allocate(self, request_id, num_tokens,
+                                   new_computed_blocks):
+        total = 0
+        for manager in self.managers:
+            total += manager.get_num_blocks_to_allocate(
+                request_id, num_tokens, new_computed_blocks)
+        return total
+'''
+
+    COORD_PATCHED = '''class Coordinator:
+    def get_num_blocks_to_allocate(self, request_id, num_tokens,
+                                   new_computed_blocks):
+        managers = self.managers
+        if len(managers) == 1:
+            return managers[0].get_num_blocks_to_allocate(
+                request_id, num_tokens, new_computed_blocks[0])
+        total = 0
+        for manager in managers:
+            total += manager.get_num_blocks_to_allocate(
+                request_id, num_tokens, new_computed_blocks)
+        return total
+'''
+
+    def setUp(self):
+        super().setUp()
+        self.base = make_fake_base(self.root)
+        coord_dir = self.base / self.COORD_REL
+        coord_dir.parent.mkdir(parents=True, exist_ok=True)
+        self.base_coord_bytes = self.COORD_BASE.encode("utf-8")
+        coord_dir.write_bytes(self.base_coord_bytes)
+        self.base_sched_hash = sha256_bytes(
+            (self.base / SCHED_REL).read_bytes())
+        self.diff_path = self.root / "c1-fastpath.diff"
+        self.diff_path.write_text(self.make_diff(), encoding="utf-8")
+
+    def make_diff(self, from_text=None, to_text=None, rel=None):
+        rel = rel or self.COORD_REL
+        lines = difflib.unified_diff(
+            (from_text or self.COORD_BASE).splitlines(keepends=True),
+            (to_text or self.COORD_PATCHED).splitlines(keepends=True),
+            fromfile="a/" + rel, tofile="b/" + rel)
+        payload = "".join(lines)
+        if payload and not payload.endswith("\n"):
+            payload += "\n"
+        return payload
+
+    def test_15_apply_patch_file_modifies_target_and_binds_hashes(self):
+        manifest = create_candidate(
+            "c1-fastpath", "candidate",
+            patch_spec={"apply_patch_file": str(self.diff_path)},
+            base_worktree=str(self.base), workspace_root=self.root / "ws",
+            base_commit="01efc7ef781391e744ed08c3292817a773d654e6")
+        workspace = Path(manifest.workspace_path)
+        source = source_root_of(workspace)
+        coord = source / self.COORD_REL
+        self.assertEqual(manifest.modified_files, [self.COORD_REL])
+        # The patched content is really in the workspace...
+        self.assertEqual(coord.read_bytes(),
+                         self.COORD_PATCHED.encode("utf-8"))
+        # ...and the scheduler file is byte-identical to the base, so the
+        # whole scheduler identity chain (probe vs resulting hash) stays
+        # valid for a non-scheduler patch.
+        self.assertEqual(manifest.resulting_source_sha256,
+                         self.base_sched_hash)
+        self.assertEqual((source / SCHED_REL).read_bytes(),
+                         (self.base / SCHED_REL).read_bytes())
+        # The coordinator change is cryptographically bound per file.
+        self.assertEqual(manifest.modified_files_sha256,
+                         {self.COORD_REL: sha256_bytes(coord.read_bytes())})
+        self.assertEqual(manifest.base_commit,
+                         "01efc7ef781391e744ed08c3292817a773d654e6")
+        # A real patch.diff exists and its sha matches the manifest.
+        payload = (workspace / "patch.diff").read_text(encoding="utf-8")
+        self.assertIn("--- a/" + self.COORD_REL, payload)
+        self.assertIn("+++ b/" + self.COORD_REL, payload)
+        self.assertIn("managers[0].get_num_blocks_to_allocate", payload)
+        self.assertEqual(manifest.patch_sha256,
+                         sha256_bytes(payload.encode("utf-8")))
+        # The manifest round-trips through manifest_from_record (new
+        # optional field included in the identity payload).
+        record, raw = load_manifest(workspace)
+        self.assertEqual(record.modified_files_sha256,
+                         raw["modified_files_sha256"])
+        self.assertEqual(record.identity_sha256(),
+                         manifest.identity_sha256())
+
+    def test_16_apply_patch_file_scheduler_touching_keeps_semantics(self):
+        old_sched = (self.base / SCHED_REL).read_text(encoding="utf-8")
+        new_sched = old_sched.replace(
+            "        return SchedulerOutput()\n",
+            "        marker = 1\n        return SchedulerOutput()\n")
+        self.assertNotEqual(old_sched, new_sched)
+        sched_diff_path = self.root / "sched.diff"
+        sched_diff_path.write_text(self.make_diff(old_sched, new_sched,
+                                                  rel=SCHED_REL),
+                                   encoding="utf-8")
+        manifest = create_candidate(
+            "c1-sched", "candidate",
+            patch_spec={"apply_patch_file": str(sched_diff_path)},
+            base_worktree=str(self.base), workspace_root=self.root / "ws")
+        workspace = Path(manifest.workspace_path)
+        patched = (source_root_of(workspace) / SCHED_REL).read_bytes()
+        self.assertEqual(manifest.modified_files, [SCHED_REL])
+        self.assertEqual(manifest.resulting_source_sha256,
+                         sha256_bytes(patched))
+        self.assertNotEqual(manifest.resulting_source_sha256,
+                            self.base_sched_hash)
+        self.assertEqual(manifest.modified_files_sha256,
+                         {SCHED_REL: sha256_bytes(patched)})
+        # probe/verify still holds: the imported scheduler IS the patched one
+        probe = load_candidate_source(workspace, role="candidate")
+        verify_identity(probe, manifest, "candidate")
+        self.assertEqual(probe["scheduler_sha256"],
+                         manifest.resulting_source_sha256)
+
+    def test_17_apply_patch_file_rejects_bad_context_and_cleans_up(self):
+        # A diff whose context no longer matches the base tree.
+        dirty = self.make_diff(
+            from_text=self.COORD_BASE.replace("total = 0", "total = 1"))
+        dirty_path = self.root / "dirty.diff"
+        dirty_path.write_text(dirty, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            create_candidate(
+                "c1-dirty", "candidate",
+                patch_spec={"apply_patch_file": str(dirty_path)},
+                base_worktree=str(self.base),
+                workspace_root=self.root / "ws")
+        # No half-built attempt workspace / manifest is left behind (the
+        # empty candidate parent dir may remain, as for every attempt).
+        self.assertFalse(list((self.root / "ws" / "c1-dirty").glob("attempt-*")))
+        # A missing diff file is rejected too.
+        with self.assertRaises(ValueError):
+            create_candidate(
+                "c1-missing", "candidate",
+                patch_spec={"apply_patch_file": str(self.root / "nope.diff")},
+                base_worktree=str(self.base),
+                workspace_root=self.root / "ws2")
+        self.assertFalse(list((self.root / "ws2" / "c1-missing").glob("attempt-*")))
+        # A /dev/null (file creation) entry is unsupported and rejected.
+        creation = self.make_diff().replace(
+            "--- a/" + self.COORD_REL, "--- /dev/null")
+        creation_path = self.root / "create.diff"
+        creation_path.write_text(creation, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            create_candidate(
+                "c1-create", "candidate",
+                patch_spec={"apply_patch_file": str(creation_path)},
+                base_worktree=str(self.base),
+                workspace_root=self.root / "ws3")
+        self.assertFalse(list((self.root / "ws3" / "c1-create").glob("attempt-*")))
 
 
 def subprocess_run(argv, env):

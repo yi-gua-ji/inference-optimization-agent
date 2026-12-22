@@ -42,6 +42,7 @@ class CandidateManifest:
     resulting_source_sha256: str = None # post-patch scheduler source hash
     workspace_path: str = None          # frozen candidate workspace dir
     frozen: bool = None                 # workspace write-protected marker
+    modified_files_sha256: dict = None  # post-patch SHA-256 per modified file
 
     # Extra optional keys carried in manifest.json but not part of the
     # identity payload (informational only).
@@ -59,7 +60,8 @@ class CandidateManifest:
                    "environment_sha256": self.environment_sha256,
                    "attempt": self.attempt}
         for key in ("candidate_type", "base_source_sha256", "modified_files",
-                    "resulting_source_sha256", "workspace_path", "frozen"):
+                    "resulting_source_sha256", "workspace_path", "frozen",
+                    "modified_files_sha256"):
             value = getattr(self, key)
             if value is not None:
                 payload[key] = value

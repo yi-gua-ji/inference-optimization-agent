@@ -15,6 +15,7 @@ import difflib
 import hashlib
 import json
 import os
+import re
 import shutil
 import time
 from pathlib import Path
@@ -62,11 +63,124 @@ def _copy_base_source(base_worktree, target):
                     ignore=ignore)
 
 
+def _apply_unified_diff(source_root, diff_path):
+    """Apply a real unified diff (git-style a/... b/... headers) to the
+    copied source tree. Strict and per-file all-or-nothing: every hunk
+    must apply at the stated position with exactly matching context,
+    otherwise ValueError is raised BEFORE anything is written. Returns
+    the sorted list of modified repo-relative paths. Only in-place
+    modification is supported (no /dev/null creation/deletion entries,
+    no "\ No newline at end of file" markers)."""
+    text = Path(diff_path).read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    pending = {}  # rel -> list of (old_start, old_lines, new_lines)
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("--- "):
+            old_name = line[4:].strip()
+            i += 1
+            if i >= len(lines) or not lines[i].startswith("+++ "):
+                raise ValueError("malformed diff: +++ header missing after "
+                                 f"{old_name!r}")
+            new_name = lines[i][4:].strip()
+            i += 1
+            if not old_name.startswith("a/") \
+                    or not new_name.startswith("b/") \
+                    or old_name[2:] != new_name[2:]:
+                raise ValueError("unsupported diff entry: "
+                                 f"{old_name!r} -> {new_name!r}")
+            rel = old_name[2:]
+            hunks = []
+            while i < len(lines) and lines[i].startswith("@@ "):
+                match = _HUNK_HEADER_RE.match(lines[i])
+                if not match:
+                    raise ValueError("malformed hunk header: "
+                                     f"{lines[i]!r}")
+                old_start = int(match.group(1))
+                old_count = int(match.group(2)
+                                if match.group(2) is not None else "1")
+                new_count = int(match.group(4)
+                                if match.group(4) is not None else "1")
+                i += 1
+                old_body, new_body = [], []
+                counted_old = counted_new = 0
+                while i < len(lines) and (counted_old < old_count
+                                          or counted_new < new_count):
+                    body = lines[i]
+                    if body.startswith("\\ No newline at end of file"):
+                        raise ValueError("no-newline-at-eof markers are not "
+                                         "supported in apply_patch_file")
+                    tag = body[:1]
+                    if tag == " ":
+                        old_body.append(body[1:])
+                        new_body.append(body[1:])
+                        counted_old += 1
+                        counted_new += 1
+                    elif tag == "-":
+                        old_body.append(body[1:])
+                        counted_old += 1
+                    elif tag == "+":
+                        new_body.append(body[1:])
+                        counted_new += 1
+                    elif body.strip() == "":
+                        # an empty context line without its leading space
+                        old_body.append("")
+                        new_body.append("")
+                        counted_old += 1
+                        counted_new += 1
+                    else:
+                        raise ValueError(f"malformed hunk body line: "
+                                         f"{body!r}")
+                    i += 1
+                if counted_old != old_count or counted_new != new_count:
+                    raise ValueError(f"hunk line counts do not match the "
+                                     f"header in {rel}")
+                hunks.append((old_start, old_body, new_body))
+            if not hunks:
+                raise ValueError(f"no hunks found for {rel}")
+            pending[rel] = hunks
+        elif line.strip() == "":
+            i += 1
+        else:
+            raise ValueError(f"unexpected line in diff: {line!r}")
+    if not pending:
+        raise ValueError("diff contains no file entries")
+    # Validate and rewrite file by file; each file is only written when
+    # ALL of its hunks applied.
+    for rel in sorted(pending):
+        path = Path(source_root) / rel
+        if not path.is_file():
+            raise ValueError(f"diff target does not exist: {rel}")
+        file_lines = path.read_text(encoding="utf-8") \
+            .splitlines(keepends=True)
+        offset = 0
+        for old_start, old_body, new_body in pending[rel]:
+            pos = old_start - 1 + offset
+            if file_lines[pos:pos + len(old_body)] != old_body:
+                raise ValueError(f"hunk for {rel} does not apply at line "
+                                 f"{old_start} (context mismatch)")
+            file_lines[pos:pos + len(old_body)] = new_body
+            offset += len(new_body) - len(old_body)
+        # Byte write with LF endings: write_text would translate \n to
+        # os.linesep on Windows and break the manifest's byte hashes.
+        path.write_bytes("".join(file_lines).encode("utf-8"))
+    return sorted(pending)
+
+
+_HUNK_HEADER_RE = re.compile(
+    r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
 def _apply_patch_spec(source_root, patch_spec):
     """Apply a controlled patch. Supported specs:
       {"inject_spin_us": N} - busy-wait wrap of schedule() (equivalent to
                               microbench.inject_candidate degrade mode)
       {"noop_marker": true} - one no-semantic comment line
+      {"apply_patch_file": path} - apply a real unified diff file to the
+                              source tree (strict context matching; may
+                              touch non-scheduler files, e.g. the F-02 C1
+                              kv_cache_coordinator fast path)
     Returns the list of modified repo-relative paths."""
     if patch_spec is None:
         return []
@@ -105,6 +219,16 @@ def _apply_patch_spec(source_root, patch_spec):
             text += "\n"
         sched.write_text(text + NOOP_MARKER_LINE, encoding="utf-8")
         modified.append(SCHED_REL)
+    elif "apply_patch_file" in patch_spec:
+        patch_file = patch_spec["apply_patch_file"]
+        if not isinstance(patch_file, (str, os.PathLike)) \
+                or isinstance(patch_file, bytes):
+            raise ValueError(f"apply_patch_file must be a path, got "
+                             f"{patch_file!r}")
+        diff_path = Path(patch_file)
+        if not diff_path.is_file():
+            raise ValueError(f"apply_patch_file does not exist: {diff_path}")
+        modified = _apply_unified_diff(source_root, diff_path)
     else:
         raise ValueError(f"unsupported patch_spec keys: "
                          f"{sorted(patch_spec)}")
@@ -185,7 +309,21 @@ def create_candidate(candidate_id, candidate_type, patch_spec=None,
 
     base_source_sha256 = sha256_bytes(base_sched.read_bytes())
     workspace_sched = scheduler_file_of(source_root)
-    modified_files = _apply_patch_spec(source_root, patch_spec)
+    try:
+        modified_files = _apply_patch_spec(source_root, patch_spec)
+    except Exception:
+        # A failed patch leaves no half-built workspace behind. Windows
+        # may transiently hold a handle on freshly created directories,
+        # so the removal is retried before giving up.
+        for _ in range(5):
+            shutil.rmtree(workspace, ignore_errors=True)
+            if not workspace.exists():
+                break
+            time.sleep(0.1)
+        raise
+    modified_files_sha256 = {
+        rel: sha256_bytes((Path(source_root) / rel).read_bytes())
+        for rel in modified_files} or None
     resulting_source_sha256 = sha256_bytes(
         workspace_sched.read_bytes())
     if modified_files:
@@ -211,6 +349,14 @@ def create_candidate(candidate_id, candidate_type, patch_spec=None,
         "source_sha256": base_source_sha256,
         "base_source_sha256": base_source_sha256,
         "resulting_source_sha256": resulting_source_sha256,
+        # Post-patch per-file SHA-256 of every modified repo-relative
+        # path. For scheduler-touching patches this is redundant with
+        # resulting_source_sha256; it exists so a real diff patch that
+        # touches OTHER files (e.g. kv_cache_coordinator.py) is still
+        # cryptographically bound while the scheduler identity chain
+        # (probe scheduler_sha256 vs resulting_source_sha256) stays
+        # byte-compatible with the noop/spin candidates.
+        "modified_files_sha256": modified_files_sha256,
         "modified_files": modified_files,
         "environment_sha256": environment_sha256,
         "workspace_path": str(workspace.resolve()),
