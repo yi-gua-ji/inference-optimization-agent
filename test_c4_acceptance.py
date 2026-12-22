@@ -11,7 +11,8 @@ from unittest import mock
 
 import evaluation.pipeline as pipeline
 from evaluation.acceptance_evidence import level_record, sanitize
-from evaluation.acceptance_engine import judge, status_triplet
+from evaluation.acceptance_engine import (judge, judge_with_reason,
+                                          status_triplet, REASON_FIELDS)
 from evaluation.acceptance_policy import AcceptancePolicy
 from evaluation.acceptance_schema import CandidateManifest
 
@@ -380,6 +381,62 @@ class AcceptanceEngineTests(unittest.TestCase):
     # ---- P0-1.9 resume hardening: replaced by PipelineResumeTests below,
     # which drive pipeline.main() directly through the four real
     # counter-examples (A-D) with all stage runners mocked. ----
+
+    # ---- C4-07.5 P0-1: structured decision reason ----
+
+    def test_41_judge_string_unchanged_and_reason_api_exists(self):
+        self.assertEqual(judge(_full(), MANIFEST, POLICY), "SUCCESS")
+        reason = judge_with_reason(_full(), MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertTrue(all(field in reason for field in REASON_FIELDS))
+        # judge(..., return_reason=True) is the same structure.
+        self.assertEqual(judge(_full(), MANIFEST, POLICY,
+                               return_reason=True), reason)
+
+    def test_42_missing_correctness_reason_points_to_true_exit_branch(self):
+        # The real c4-07-noop situation: no model-output correctness record.
+        evidence = _base()  # has build/unit/micro, NO e2e, NO correctness
+        del evidence["correctness"]
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["decision_stage"], "correctness")
+        self.assertEqual(reason["reason_code"], "MISSING_EVIDENCE")
+        self.assertIn("correctness", reason["missing_evidence"])
+        self.assertIn("microbenchmark", reason["skipped_stages"])
+        self.assertIn("e2e", reason["skipped_stages"])
+        self.assertEqual(reason["consumed_evidence"],
+                         ["candidate_identity", "build", "unit_tests"])
+
+    def test_43_identity_mismatch_reason(self):
+        other = CandidateManifest("cand-002", "base", "patch2", "src2",
+                                  "env", 2)
+        reason = judge_with_reason(_full(), other, POLICY)
+        self.assertEqual(reason["reason_code"], "IDENTITY_MISMATCH")
+        self.assertEqual(reason["decision_stage"], "candidate_identity")
+        self.assertEqual(reason["skipped_stages"],
+                         ["build", "unit_tests", "correctness",
+                          "microbenchmark", "e2e"])
+
+    def test_44_build_failure_reason_is_executed_not_missing(self):
+        evidence = _evidence(build=_level("L1", {"passed": False},
+                                          status="failed"))
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "BUILD_FAILURE")
+        self.assertEqual(reason["reason_code"], "EXECUTION_FAILED")
+        self.assertEqual(reason["decision_stage"], "build")
+        self.assertIn("build", reason["consumed_evidence"])
+        self.assertNotIn("build", reason["missing_evidence"])
+
+    def test_45_report_embeds_decision_reason(self):
+        from evaluation.acceptance_report import build_report
+        evidence = _base()
+        del evidence["correctness"]
+        report = build_report(sanitize(evidence), MANIFEST, POLICY)
+        self.assertIn("decision_reason", report)
+        self.assertEqual(report["decision_reason"]["reason_code"],
+                         "MISSING_EVIDENCE")
+        self.assertEqual(report["verdict"], "inconclusive")
+        json.dumps(report, allow_nan=False)  # still serializable
 
 
 class PipelineResumeTests(unittest.TestCase):

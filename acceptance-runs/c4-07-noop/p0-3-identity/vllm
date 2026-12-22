@@ -1,0 +1,8 @@
+#!/bin/bash
+# C4-07.5 P0-3 serving wrapper: put this directory FIRST on PATH so bench.py's
+# `vllm serve` resolves here. Only `serve` gets the identity sitecustomize
+# injected via PYTHONPATH; `vllm bench serve` runs unmodified.
+if [ "${1:-}" = "serve" ]; then
+  export PYTHONPATH="$IOA_SITECUSTOMIZE_DIR${PYTHONPATH:+:$PYTHONPATH}"
+fi
+exec "$IOA_REAL_VLLM" "$@"

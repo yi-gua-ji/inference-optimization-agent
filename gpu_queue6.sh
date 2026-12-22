@@ -150,7 +150,7 @@ import sys
 
 sys.path.insert(0, os.getcwd())
 from evaluation.acceptance_evidence import sanitize
-from evaluation.acceptance_engine import judge
+from evaluation.acceptance_engine import judge_with_reason
 from evaluation.acceptance_policy import AcceptancePolicy
 from evaluation.acceptance_report import build_report
 from evaluation.build_combined_evidence import parse_l4_log
@@ -294,7 +294,8 @@ evidence = {
 }
 policy = AcceptancePolicy.from_files(os.path.join(
     ROOT, "experiments", "microbenchmark", "calibration.json"))
-verdict = judge(evidence, manifest, policy)
+reason = judge_with_reason(evidence, manifest, policy)
+verdict = reason["verdict"]
 report = build_report(sanitize(evidence), manifest, policy)
 
 # --- supplementary no-regression check (explicitly labeled, NOT judge) ---
@@ -334,6 +335,7 @@ with open(os.path.join(ACC, "verdict.json"), "w",
           encoding="utf-8") as fh:
     fh.write(json.dumps({
         "judge_verdict": verdict,
+        "decision_reason": reason,
         "supplementary_no_regression": supp,
         "report": report,
     }, indent=2, allow_nan=False) + "\n")
@@ -364,8 +366,31 @@ lines.append("- L4: %d GPU bench runs from %s/gpu.log; worst hard-metric "
 lines.append("- correctness (model output): NOT RUN in this acceptance "
              "(outside queue6 scope); formal SUCCESS requires it.")
 lines.append("")
-lines.append("Reason: noop candidate; expected verdict is INCONCLUSIVE "
-             "(no gain) with no regression beyond tolerance.")
+lines.append("## Structured decision reason (C4-07.5 P0-1)")
+lines.append("")
+lines.append("- decision_stage: %s" % reason["decision_stage"])
+lines.append("- reason_code: %s" % reason["reason_code"])
+lines.append("- reason_detail: %s" % reason["reason_detail"])
+lines.append("- consumed_evidence: %s" % ", ".join(
+    reason["consumed_evidence"]))
+lines.append("- missing_evidence: %s" % ", ".join(
+    reason["missing_evidence"]))
+lines.append("- skipped_stages: %s" % ", ".join(reason["skipped_stages"]))
+lines.append("")
+if verdict == "INCONCLUSIVE" and reason["decision_stage"] == "correctness":
+    lines.append(
+        "Interpretation: this INCONCLUSIVE means acceptance could NOT be "
+        "concluded because the model-output correctness evidence (the L2 "
+        "golden/model_output_passed record) is ABSENT. It does NOT mean a "
+        "performance 'no gain' has been verified — that claim cannot be "
+        "made without a completed model-output correctness comparison and "
+        "the formal E2E judgment is short-circuited before the e2e stage.")
+else:
+    lines.append("Interpretation: verdict %s; reason_code %s."
+                 % (verdict.upper(), reason["reason_code"]))
+lines.append("")
+lines.append("The L3 S1 +55.57% figure is a separate anomaly (see P0-2 "
+             "diagnosis); it is NOT a validated performance gain.")
 with open(os.path.join(ACC, "REPORT.md"), "w",
           encoding="utf-8") as fh:
     fh.write("\n".join(lines) + "\n")

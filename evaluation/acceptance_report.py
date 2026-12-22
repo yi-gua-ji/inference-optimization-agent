@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 
 from evaluation.acceptance_evidence import sanitize
-from evaluation.acceptance_engine import judge
+from evaluation.acceptance_engine import judge_with_reason
 
 
 def build_report(evidence, manifest, policy, *, executed=True,
                  evaluation_passed=True):
-    verdict = judge(evidence, manifest, policy)
+    reason = sanitize(judge_with_reason(evidence, manifest, policy))
+    verdict = reason["verdict"]
     triplet = {"execution_status":
                "rolled_back" if (not executed and verdict
                                  == "PERFORMANCE_REGRESSION")
@@ -19,6 +20,7 @@ def build_report(evidence, manifest, policy, *, executed=True,
                "optimization_status": verdict.lower()}
     return {"verdict": verdict.lower(), "candidate": manifest.to_dict(),
             "status": triplet, "evidence": sanitize(evidence),
+            "decision_reason": reason,
             "note": "verdict computed by evaluation.acceptance_engine "
                     "(independent of the agent's own claim)"}
 

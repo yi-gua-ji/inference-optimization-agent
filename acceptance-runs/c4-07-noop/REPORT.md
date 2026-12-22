@@ -13,4 +13,15 @@ supplementary (no-regression check, NOT the formal judge): PASS_NO_REGRESSION_OB
 - L4: 24 GPU bench runs from acceptance-runs/c4-07-noop/gpu.log; worst hard-metric delta across loads: -0.385%
 - correctness (model output): NOT RUN in this acceptance (outside queue6 scope); formal SUCCESS requires it.
 
-Reason: noop candidate; expected verdict is INCONCLUSIVE (no gain) with no regression beyond tolerance.
+## Structured decision reason (C4-07.5 P0-1)
+
+- decision_stage: correctness
+- reason_code: MISSING_EVIDENCE
+- reason_detail: No model-output correctness evidence recorded; a final verdict cannot be reached (missing evidence is not a failure)
+- consumed_evidence: candidate_identity, build, unit_tests
+- missing_evidence: correctness
+- skipped_stages: microbenchmark, e2e
+
+Interpretation: this INCONCLUSIVE means acceptance could NOT be concluded because the model-output correctness evidence (the L2 golden/model_output_passed record) is ABSENT. It does NOT mean a performance 'no gain' has been verified — that claim cannot be made without a completed model-output correctness comparison and the formal E2E judgment is short-circuited before the e2e stage.
+
+The L3 S1 +55.57% figure is a separate anomaly (see P0-2 diagnosis); it is NOT a validated performance gain.

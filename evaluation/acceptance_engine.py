@@ -1,4 +1,4 @@
-"""Commit C4-02.5: the independent acceptance engine, hardened.
+"""Commit C4-02.5 + C4-07.5 P0-1: the independent acceptance engine, hardened.
 
 Evidence contract (per level):
     {"candidate_identity_sha256": <manifest identity>, "attempt": <int>,
@@ -18,6 +18,16 @@ Judgment semantics:
 - L3 evidence must come from a formal (paired) run - exploratory presets
   are rejected; only registered scenarios are consumed.
 Level priority stays fixed: L1 -> L2 -> L3 -> L4.
+
+C4-07.5 P0-1: in addition to the single verdict string, the engine now
+emits a STRUCTURED decision reason
+    decision_stage, reason_code, reason_detail,
+    consumed_evidence, missing_evidence, skipped_stages
+so an INCONCLUSIVE can be attributed to a concrete exit branch (e.g. a
+missing model-output correctness record) instead of being reported as a
+verified "no gain". `judge()` keeps returning the verdict string for full
+backward compatibility; `judge(..., return_reason=True)` and
+`judge_with_reason()` return the reason structure.
 """
 import math
 
@@ -26,6 +36,13 @@ from evaluation.acceptance_schema import CandidateManifest
 # Metrics of the real vllm bench serve artifacts, with their direction.
 HIGHER_BETTER = {"output_throughput", "request_throughput"}
 REQUIRED_E2E_METRICS = ("output_throughput", "p99_ttft_ms", "p99_e2el_ms")
+
+# Ordered acceptance stages used to derive skipped_stages. "final_aggregation"
+# is a virtual terminal stage (never listed as skipped).
+EVIDENCE_STAGES = ("candidate_identity", "build", "unit_tests",
+                   "correctness", "microbenchmark", "e2e")
+REASON_FIELDS = ("decision_stage", "reason_code", "reason_detail",
+                 "consumed_evidence", "missing_evidence", "skipped_stages")
 
 
 def _finite_positive(value):
@@ -49,67 +66,193 @@ def _passed(record):
     return isinstance(record, dict) and record.get("passed") is True
 
 
-def judge(evidence, manifest, policy):
-    """Return one of the eight optimization states for the recorded
-    evidence of `manifest`."""
+class _Reason:
+    """Accumulates the structured attribution of one judgment pass."""
+
+    def __init__(self):
+        self.consumed = []
+        self.missing = []
+
+    def consume(self, stage):
+        if stage in EVIDENCE_STAGES and stage not in self.consumed:
+            self.consumed.append(stage)
+
+    def mark_missing(self, *names):
+        for name in names:
+            if name not in self.missing:
+                self.missing.append(name)
+
+    def decide(self, verdict, stage, code, detail, *, missing=None,
+               consume=None):
+        if consume:
+            self.consume(consume)
+        if missing:
+            self.mark_missing(*missing)
+        if stage in EVIDENCE_STAGES:
+            skipped = list(EVIDENCE_STAGES[EVIDENCE_STAGES.index(stage) + 1:])
+        else:
+            skipped = []  # final_aggregation / reference_run: all consumed
+        reason = {
+            "verdict": verdict,
+            "decision_stage": stage,
+            "reason_code": code,
+            "reason_detail": detail,
+            "consumed_evidence": list(self.consumed),
+            "missing_evidence": list(self.missing),
+            "skipped_stages": skipped,
+        }
+        return verdict, reason
+
+
+def _judge_impl(evidence, manifest, policy):
+    """Return (verdict_string, structured_reason). Single source of truth for
+    both judge() and judge_with_reason()."""
+    r = _Reason()
     identity = manifest.identity_sha256()
+
+    # --- candidate identity gate ---
     if evidence.get("candidate_identity_sha256") != identity \
             or evidence.get("attempt") != manifest.attempt:
-        return "INCONCLUSIVE"
+        return r.decide(
+            "INCONCLUSIVE", "candidate_identity", "IDENTITY_MISMATCH",
+            "Evidence candidate_identity_sha256/attempt does not match the "
+            "candidate manifest", missing=["candidate_identity"])
+    r.consume("candidate_identity")
+
+    # --- build (L1) ---
     build = evidence.get("build")
     if not _valid_level(build, manifest, identity):
-        return "INCONCLUSIVE" if build is None or not isinstance(
-            build, dict) else (
-            "INCONCLUSIVE" if build.get("execution_status") != "failed"
-            else "BUILD_FAILURE")
+        if build is None or not isinstance(build, dict):
+            return r.decide(
+                "INCONCLUSIVE", "build", "MISSING_EVIDENCE",
+                "No valid build evidence recorded", missing=["build"])
+        if build.get("execution_status") == "failed":
+            return r.decide(
+                "BUILD_FAILURE", "build", "EXECUTION_FAILED",
+                "Build stage executed and failed", consume="build")
+        return r.decide(
+            "INCONCLUSIVE", "build", "STALE_OR_INVALID_EVIDENCE",
+            "Build evidence identity/attempt/execution_status is invalid",
+            missing=["build"])
+    r.consume("build")
     if not _passed(build):
-        return "INCONCLUSIVE"
+        return r.decide(
+            "INCONCLUSIVE", "build", "BUILD_NOT_PASSED",
+            "Build executed successfully but 'passed' is not the boolean True",
+            missing=["build.passed"])
+
+    # --- unit tests (L1) ---
     unit = evidence.get("unit_tests")
     if not _valid_level(unit, manifest, identity):
-        return "INCONCLUSIVE" if unit is None or not isinstance(
-            unit, dict) else (
-            "INCONCLUSIVE" if unit.get("execution_status") != "failed"
-            else "UNIT_TEST_FAILURE")
+        if unit is None or not isinstance(unit, dict):
+            return r.decide(
+                "INCONCLUSIVE", "unit_tests", "MISSING_EVIDENCE",
+                "No valid unit-test evidence recorded", missing=["unit_tests"])
+        if unit.get("execution_status") == "failed":
+            return r.decide(
+                "UNIT_TEST_FAILURE", "unit_tests", "EXECUTION_FAILED",
+                "Unit-test stage executed and failed", consume="unit_tests")
+        return r.decide(
+            "INCONCLUSIVE", "unit_tests", "STALE_OR_INVALID_EVIDENCE",
+            "Unit-test evidence identity/attempt/execution_status is invalid",
+            missing=["unit_tests"])
+    r.consume("unit_tests")
     if not _passed(unit):
-        return "INCONCLUSIVE"
+        return r.decide(
+            "INCONCLUSIVE", "unit_tests", "UNIT_TESTS_NOT_PASSED",
+            "Unit tests executed successfully but 'passed' is not True",
+            missing=["unit_tests.passed"])
+
+    # --- correctness (L2) ---
     correctness = evidence.get("correctness")
     if not _valid_level(correctness, manifest, identity):
-        return "INCONCLUSIVE" if correctness is None or not isinstance(
-            correctness, dict) else (
-            "INCONCLUSIVE" if correctness.get("execution_status") != "failed"
-            else "CORRECTNESS_FAILURE")
+        if correctness is None or not isinstance(correctness, dict):
+            return r.decide(
+                "INCONCLUSIVE", "correctness", "MISSING_EVIDENCE",
+                "No model-output correctness evidence recorded; a final "
+                "verdict cannot be reached (missing evidence is not a failure)",
+                missing=["correctness"])
+        if correctness.get("execution_status") == "failed":
+            return r.decide(
+                "CORRECTNESS_FAILURE", "correctness", "EXECUTION_FAILED",
+                "Correctness stage executed and failed", consume="correctness")
+        return r.decide(
+            "INCONCLUSIVE", "correctness", "STALE_OR_INVALID_EVIDENCE",
+            "Correctness evidence identity/attempt/execution_status is invalid",
+            missing=["correctness"])
+    r.consume("correctness")
     if not (isinstance(correctness.get("golden_passed"), bool)
             and isinstance(correctness.get("model_output_passed"), bool)):
-        return "INCONCLUSIVE"
-    if not correctness["golden_passed"] \
-            or not correctness["model_output_passed"]:
-        return "CORRECTNESS_FAILURE"
+        absent = []
+        if not isinstance(correctness.get("golden_passed"), bool):
+            absent.append("correctness.golden_passed")
+        if not isinstance(correctness.get("model_output_passed"), bool):
+            absent.append("correctness.model_output_passed")
+        return r.decide(
+            "INCONCLUSIVE", "correctness", "MISSING_BOOL_CHECKS",
+            "Correctness record lacks boolean golden_passed/model_output_passed",
+            missing=absent)
+    if not correctness["golden_passed"]:
+        return r.decide(
+            "CORRECTNESS_FAILURE", "correctness", "GOLDEN_MISMATCH",
+            "Golden/reference comparison failed", consume="correctness")
+    if not correctness["model_output_passed"]:
+        return r.decide(
+            "CORRECTNESS_FAILURE", "correctness", "MODEL_OUTPUT_MISMATCH",
+            "Model-output comparison failed", consume="correctness")
+
+    # --- microbenchmark (L3) ---
     micro = evidence.get("microbenchmark")
     micro_results = {}
     if micro is not None:
         if not _valid_level(micro, manifest, identity):
             if isinstance(micro, dict) \
                     and micro.get("execution_status") == "failed":
-                return "CORRECTNESS_FAILURE" \
-                    if not micro.get("golden_passed", True) \
-                    else "INCONCLUSIVE"
-            return "INCONCLUSIVE"
+                if not micro.get("golden_passed", True):
+                    return r.decide(
+                        "CORRECTNESS_FAILURE", "microbenchmark",
+                        "MICRO_GOLDEN_MISMATCH",
+                        "Microbenchmark execution failed its golden check",
+                        consume="microbenchmark")
+                return r.decide(
+                    "INCONCLUSIVE", "microbenchmark", "EXECUTION_FAILED",
+                    "Microbenchmark stage executed and failed",
+                    consume="microbenchmark")
+            return r.decide(
+                "INCONCLUSIVE", "microbenchmark", "STALE_OR_INVALID_EVIDENCE",
+                "Microbenchmark evidence identity/attempt/status is invalid",
+                missing=["microbenchmark"])
+        r.consume("microbenchmark")
         if micro.get("preset") != "formal":
-            return "INCONCLUSIVE"  # exploratory runs cannot justify verdicts
+            return r.decide(
+                "INCONCLUSIVE", "microbenchmark",
+                "EXPLORATORY_PRESET_REJECTED",
+                "Exploratory microbenchmark runs cannot justify a verdict",
+                missing=["microbenchmark.preset=formal"])
         workload = micro.get("workload_sha256")
         if not isinstance(workload, str) or not workload:
-            return "INCONCLUSIVE"
+            return r.decide(
+                "INCONCLUSIVE", "microbenchmark", "MISSING_WORKLOAD_IDENTITY",
+                "Microbenchmark workload_sha256 is missing",
+                missing=["microbenchmark.workload_sha256"])
         results = micro.get("results") or {}
         for scenario, record in results.items():
             if scenario not in policy.registered_scenarios \
                     or not isinstance(record, dict):
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "microbenchmark", "UNREGISTERED_SCENARIO",
+                    "Microbenchmark scenario %s is not registered" % scenario,
+                    missing=["microbenchmark.results.%s" % scenario])
             improvement = record.get("improvement_pct")
             if not isinstance(improvement, (int, float)) \
                     or isinstance(improvement, bool) \
                     or not math.isfinite(improvement) \
                     or not _finite_positive(record.get("median_ns")):
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "microbenchmark", "INVALID_METRIC",
+                    "Scenario %s has non-finite improvement or invalid "
+                    "median_ns" % scenario,
+                    missing=["microbenchmark.results.%s.metrics" % scenario])
             micro_results[scenario] = record
     micro_wins = {scenario: record["improvement_pct"]
                   >= policy.micro_thresholds.get(scenario, 3.5)
@@ -119,16 +262,29 @@ def judge(evidence, manifest, policy):
                          in micro_results.items()
                          if record["improvement_pct"]
                          <= -policy.micro_thresholds.get(scenario, 3.5)]
+
+    # --- e2e (L4) ---
     e2e = evidence.get("e2e")
     if e2e is None or not isinstance(e2e, dict) or not e2e:
         if micro_regressions:
-            return "PERFORMANCE_REGRESSION"
-        return "INCONCLUSIVE"
+            return r.decide(
+                "PERFORMANCE_REGRESSION", "e2e", "MICRO_REGRESSION_NO_E2E",
+                "Microbenchmark regression with no e2e evidence: %s"
+                % micro_regressions, missing=["e2e"])
+        return r.decide(
+            "INCONCLUSIVE", "e2e", "MISSING_EVIDENCE",
+            "No e2e (L4) evidence recorded", missing=["e2e"])
     if not _valid_level(e2e, manifest, identity):
-        return "INCONCLUSIVE"
+        return r.decide(
+            "INCONCLUSIVE", "e2e", "STALE_OR_INVALID_EVIDENCE",
+            "E2E evidence identity/attempt/execution_status is invalid",
+            missing=["e2e"])
+    r.consume("e2e")
     if e2e.get("reused"):
         # A dedup-reused result is not an independent measurement pair.
-        return "INCONCLUSIVE"
+        return r.decide(
+            "INCONCLUSIVE", "e2e", "REUSED_RESULT",
+            "E2E result was dedup-reused, not an independent measurement pair")
     loads = e2e.get("loads")
     if loads:
         # Per-load judgment (C4-06): each load validates its OWN workload
@@ -136,28 +292,42 @@ def judge(evidence, manifest, policy):
         # must hold in EVERY load (min across loads); a regression in ANY
         # load is a regression.
         per_load = []
-        for _load_name, rec in sorted(loads.items()):
+        for load_name, rec in sorted(loads.items()):
             if not isinstance(rec, dict):
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "e2e", "INVALID_LOAD_RECORD",
+                    "Load %s record is not an object" % load_name)
             base = rec.get("baseline") or {}
             cand = rec.get("candidate") or {}
             if not isinstance(base, dict) or not isinstance(cand, dict) \
                     or set(base) != set(cand) or not cand:
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "e2e", "LOAD_ARM_MISMATCH",
+                    "Load %s baseline/candidate metric sets mismatch"
+                    % load_name)
             for metric in REQUIRED_E2E_METRICS:
                 if metric not in cand:
-                    return "INCONCLUSIVE"
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "MISSING_E2E_METRIC",
+                        "Load %s is missing required metric %s"
+                        % (load_name, metric),
+                        missing=["e2e.loads.%s.%s" % (load_name, metric)])
             wl_b = rec.get("baseline_workload_sha256")
             wl_c = rec.get("candidate_workload_sha256")
             if not isinstance(wl_b, str) or not wl_b \
                     or not isinstance(wl_c, str) or not wl_c or wl_b != wl_c:
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "e2e", "WORKLOAD_MISMATCH",
+                    "Load %s a/ap workload_sha256 mismatch" % load_name)
             load_deltas = {}
             for metric in cand:
                 base_value, cand_value = base[metric], cand[metric]
                 if not _finite_positive(base_value) \
                         or not _finite_positive(cand_value):
-                    return "INCONCLUSIVE"
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "INVALID_METRIC_VALUE",
+                        "Load %s metric %s is non-finite/non-positive"
+                        % (load_name, metric))
                 if metric in policy.higher_better_metrics:
                     load_deltas[metric] = \
                         (cand_value - base_value) / base_value * 100
@@ -167,35 +337,52 @@ def judge(evidence, manifest, policy):
                 if metric in policy.hard_regression_metrics \
                         and load_deltas[metric] \
                         <= -policy.e2e_regression_tolerance_pct:
-                    return "PERFORMANCE_REGRESSION"
+                    return r.decide(
+                        "PERFORMANCE_REGRESSION", "e2e", "HARD_REGRESSION",
+                        "Load %s hard metric %s delta %.3f%% exceeds "
+                        "tolerance" % (load_name, metric, load_deltas[metric]),
+                        consume="e2e")
             per_load.append(load_deltas)
         if not per_load:
-            return "INCONCLUSIVE"
+            return r.decide(
+                "INCONCLUSIVE", "e2e", "EMPTY_LOADS",
+                "E2E loads object is empty")
         deltas = {metric: min(d[metric] for d in per_load)
                   for metric in per_load[0]}
     else:
         baseline, candidate = e2e.get("baseline") or {}, \
             e2e.get("candidate") or {}
         if not isinstance(baseline, dict) or not isinstance(candidate, dict):
-            return "INCONCLUSIVE"
+            return r.decide(
+                "INCONCLUSIVE", "e2e", "INVALID_ARM_RECORD",
+                "E2E baseline/candidate are not objects")
         if set(baseline) != set(candidate) or not candidate:
-            return "INCONCLUSIVE"
+            return r.decide(
+                "INCONCLUSIVE", "e2e", "ARM_MISMATCH",
+                "E2E baseline/candidate metric sets mismatch")
         for metric in REQUIRED_E2E_METRICS:
             if metric not in candidate:
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "e2e", "MISSING_E2E_METRIC",
+                    "E2E is missing required metric %s" % metric,
+                    missing=["e2e.%s" % metric])
         # Workload identity is MANDATORY on both arms and must be identical.
         base_wl = e2e.get("baseline_workload_sha256")
         cand_wl = e2e.get("candidate_workload_sha256")
         if not isinstance(base_wl, str) or not base_wl \
                 or not isinstance(cand_wl, str) or not cand_wl \
                 or base_wl != cand_wl:
-            return "INCONCLUSIVE"
+            return r.decide(
+                "INCONCLUSIVE", "e2e", "WORKLOAD_MISMATCH",
+                "E2E baseline/candidate workload_sha256 mismatch")
         deltas = {}
         for metric in candidate:
             base_value, cand_value = baseline[metric], candidate[metric]
             if not _finite_positive(base_value) \
                     or not _finite_positive(cand_value):
-                return "INCONCLUSIVE"
+                return r.decide(
+                    "INCONCLUSIVE", "e2e", "INVALID_METRIC_VALUE",
+                    "E2E metric %s is non-finite/non-positive" % metric)
             if metric in policy.higher_better_metrics:
                 deltas[metric] = (cand_value - base_value) / base_value * 100
             else:
@@ -204,31 +391,70 @@ def judge(evidence, manifest, policy):
             if metric in policy.hard_regression_metrics \
                     and deltas[metric] \
                     <= -policy.e2e_regression_tolerance_pct:
-                return "PERFORMANCE_REGRESSION"
+                return r.decide(
+                    "PERFORMANCE_REGRESSION", "e2e", "HARD_REGRESSION",
+                    "Hard metric %s delta %.3f%% exceeds tolerance"
+                    % (metric, deltas[metric]), consume="e2e")
     hard_gains = [deltas[m] for m in deltas
                   if m in policy.hard_regression_metrics]
     main_gain = max(hard_gains) if hard_gains else 0.0
     soft_regressions = [m for m in deltas
                         if m in policy.soft_metrics and deltas[m] < 0]
+
+    # --- final aggregation ---
     if micro_regressions:
-        verdict = "PERFORMANCE_REGRESSION"
+        verdict, code = "PERFORMANCE_REGRESSION", "MICRO_REGRESSION"
+        detail = "Microbenchmark regression: %s" % micro_regressions
     elif main_gain >= policy.min_e2e_gain_pct and soft_regressions:
-        verdict = "PERFORMANCE_TRADEOFF"
+        verdict, code = "PERFORMANCE_TRADEOFF", "GAIN_WITH_SOFT_REGRESSION"
+        detail = "E2E gain %.3f%% with soft regressions %s" % (
+            main_gain, soft_regressions)
     elif main_gain >= policy.min_e2e_gain_pct:
         verdict = "SUCCESS" if micro_win else "INCONCLUSIVE"
+        code = "E2E_GAIN" if micro_win else "E2E_GAIN_WITHOUT_MICRO_WIN"
+        detail = "E2E gain %.3f%%, micro_win=%s" % (main_gain, micro_win)
     elif soft_regressions and (main_gain > 0 or micro_win):
-        verdict = "PERFORMANCE_TRADEOFF"
+        verdict, code = "PERFORMANCE_TRADEOFF", "SOFT_REGRESSION"
+        detail = "Soft regressions %s without sufficient hard gain" % (
+            soft_regressions,)
     elif micro_win:
-        verdict = "MICROBENCHMARK_WIN_NO_E2E_GAIN"
+        verdict, code = "MICROBENCHMARK_WIN_NO_E2E_GAIN", "MICRO_ONLY"
+        detail = "Microbenchmark win but no E2E gain (%.3f%%)" % main_gain
     else:
-        verdict = "INCONCLUSIVE"
+        verdict, code = "INCONCLUSIVE", "NO_E2E_GAIN"
+        detail = ("No E2E gain (best hard delta %.3f%% < %.3f%%) and no "
+                  "microbenchmark win" % (main_gain, policy.min_e2e_gain_pct))
     # A/A reference runs can never justify a win; force INCONCLUSIVE while
     # the full judgment still runs for false-positive statistics.
     if evidence.get("reference_run") is True and verdict in (
             "SUCCESS", "MICROBENCHMARK_WIN_NO_E2E_GAIN",
             "PERFORMANCE_TRADEOFF"):
-        return "INCONCLUSIVE"
+        return r.decide(
+            "INCONCLUSIVE", "final_aggregation",
+            "REFERENCE_RUN_FORCES_INCONCLUSIVE",
+            "Reference (A/A) run cannot justify a win; original verdict "
+            "%s forced to INCONCLUSIVE" % verdict)
+    return r.decide(verdict, "final_aggregation", code, detail)
+
+
+def judge(evidence, manifest, policy, *, return_reason=False):
+    """Return one of the eight optimization states for the recorded
+    evidence of `manifest`.
+
+    Backward compatible: returns the verdict string. With
+    return_reason=True, returns the structured reason dict (which also
+    contains the 'verdict' key)."""
+    verdict, reason = _judge_impl(evidence, manifest, policy)
+    if return_reason:
+        return reason
     return verdict
+
+
+def judge_with_reason(evidence, manifest, policy):
+    """Return the structured decision reason dict, including 'verdict' and
+    decision_stage/reason_code/reason_detail/consumed_evidence/
+    missing_evidence/skipped_stages."""
+    return _judge_impl(evidence, manifest, policy)[1]
 
 
 def status_triplet(optimization_status, executed, evaluation_passed):

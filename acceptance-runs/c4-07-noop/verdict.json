@@ -1,5 +1,23 @@
 {
   "judge_verdict": "INCONCLUSIVE",
+  "decision_reason": {
+    "verdict": "INCONCLUSIVE",
+    "decision_stage": "correctness",
+    "reason_code": "MISSING_EVIDENCE",
+    "reason_detail": "No model-output correctness evidence recorded; a final verdict cannot be reached (missing evidence is not a failure)",
+    "consumed_evidence": [
+      "candidate_identity",
+      "build",
+      "unit_tests"
+    ],
+    "missing_evidence": [
+      "correctness"
+    ],
+    "skipped_stages": [
+      "microbenchmark",
+      "e2e"
+    ]
+  },
   "supplementary_no_regression": {
     "no_regression_verdict": "PASS_NO_REGRESSION_OBSERVED",
     "worst_l4_hard_metric_delta_pct": -0.385,
@@ -200,6 +218,24 @@
         },
         "runs": 24
       }
+    },
+    "decision_reason": {
+      "verdict": "INCONCLUSIVE",
+      "decision_stage": "correctness",
+      "reason_code": "MISSING_EVIDENCE",
+      "reason_detail": "No model-output correctness evidence recorded; a final verdict cannot be reached (missing evidence is not a failure)",
+      "consumed_evidence": [
+        "candidate_identity",
+        "build",
+        "unit_tests"
+      ],
+      "missing_evidence": [
+        "correctness"
+      ],
+      "skipped_stages": [
+        "microbenchmark",
+        "e2e"
+      ]
     },
     "note": "verdict computed by evaluation.acceptance_engine (independent of the agent's own claim)"
   }

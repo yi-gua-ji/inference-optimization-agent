@@ -1,0 +1,37 @@
+{
+  "marker": "EXPLORATORY_NOT_IDENTITY_BOUND",
+  "scope": "acceptance-runs/c4-07-noop/gpu.log: all 24 L4 arms (4 loads x 3 pairs x 2 variants)",
+  "historical_data_deleted": false,
+  "evidence_source": "gpu_queue6.sh (read verbatim on 2026-12-22)",
+  "source_binding_audit": {
+    "L1_unit_tests": {
+      "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core --output $ACC/l1",
+      "candidate_bound": false,
+      "finding": "L1 consumes the pinned upstream scheduler-source.tar.gz, NOT the noop candidate worktree."
+    },
+    "L1_build_probe": {
+      "command": "python3 acceptance-runs/c4-07-noop/build_probe.py using source_identity.probe_source_identity(worktree=source_root_of(ws))",
+      "candidate_bound": true,
+      "loaded_scheduler_sha256": "3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744",
+      "finding": "Standalone in-process import probe only; does not bind the GPU serving process."
+    },
+    "L3_microbenchmark": {
+      "command": "q6_l3_run $NOOP_WT $CAMP3 -> taskset -c 8 python -m microbench.benchmark_scheduler --worktree $wt",
+      "a_worktree": "/tmp/micro-src",
+      "ap_worktree": "candidate-workspaces/noop/attempt-0003/source",
+      "candidate_bound": true
+    },
+    "L4_gpu_e2e": {
+      "command": "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON",
+      "candidate_bound": false,
+      "finding": "bench_l4 invokes plain bench.py with no candidate PYTHONPATH, worktree, or serving wrapper; all 24 arms import the installed wheel's vllm scheduler."
+    }
+  },
+  "three_distinct_scheduler_sha256": {
+    "installed_wheel_2bd28fc32cea71370298bb8da0d9a0bbd163ab315b2c6428540131e3999a255f": ".venv/lib/python3.10/site-packages/vllm/v1/core/sched/scheduler.py (used by all 24 L4 arms)",
+    "pinned_micro_src_caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py (L3 baseline arm / candidate manifest base_source_sha256)",
+    "noop_candidate_3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744": "candidate-workspaces/noop/attempt-0003/source/vllm/v1/core/sched/scheduler.py (L3 ap arm / q6_build probe)"
+  },
+  "consequence": "The 24 L4 arms are exploratory measurements of the installed wheel, NOT identity-bound evaluations of the noop candidate. Their E2E numbers must not be used as candidate acceptance evidence.",
+  "remediation": "acceptance-runs/c4-07-noop/p0-3-identity/{sitecustomize.py,vllm,smoke.sh} introduce a PATH-first serving wrapper that injects an in-process identity probe into every vllm serve / EngineCore process and loads candidate pure-Python source while reusing wheel native extensions."
+}
