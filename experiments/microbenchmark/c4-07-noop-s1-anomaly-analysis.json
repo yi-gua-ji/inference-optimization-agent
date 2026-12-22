@@ -1,0 +1,255 @@
+{
+  "report_id": "c4-07-noop-s1-anomaly-local-readonly",
+  "generated_utc": "2026-12-22T01:58:42Z",
+  "scope": {
+    "task": "P0-2a local-only read-only diagnosis of noop L3 S1 +55.57%",
+    "constraints": ["no server access", "no GPU or CPU microbenchmark run", "no modification of campaign data", "no git commit"],
+    "question": "Is the reported noop L3 S1 +55.57% supported by evidence, and can any cause be established from local data alone?"
+  },
+  "data_availability": {
+    "expected_campaign_dir": "experiments/microbenchmark/campaigns/c4-07-noop-20261218-164640",
+    "status": "MISSING_LOCALLY",
+    "searched": [
+      "Glob **/c4-07-noop-20261218* (no matches)",
+      "Get-ChildItem campaigns/ (batches, c3-aa-preflight-v1, c4-07-spin0-, c4-07-spin7-, c4-07-spin37-, c4-07-spin111-, pairs)",
+      "git log --all and git ls-tree HEAD (no such path in any commit)",
+      "Get-ChildItem D:\\BME\\codex_CV_project -Recurse -Filter *noop* (only acceptance-runs/c4-07-noop)",
+      "Glob **/*.zip (no archives present)"
+    ],
+    "consequence": "Per-pair raw summary.jsonl/samples.jsonl, per-arm config/worktree/runner/golden hashes and execution timestamps are NOT available locally. Every such field below is null; nothing is inferred or fabricated. Reported aggregate numbers are copied from derived acceptance evidence, not recomputed from raw samples.",
+    "sources_used": [
+      {
+        "path": "acceptance-runs/c4-07-noop/combined_evidence.json",
+        "role": "derived L3 aggregate medians, improvement_pct, 3 pair improvements, workload_sha256",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "acceptance-runs/c4-07-noop/verdict.json",
+        "role": "independent copy of the same L3 aggregate and candidate identity",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "acceptance-runs/c4-07-noop/REPORT.md",
+        "role": "states formal campaign id, 3 AB/BA pairs, S1-S6, 500 samples",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "experiments/microbenchmark/campaigns/state.json",
+        "role": "historical A/A preflight pair01/pair02 medians for S1-S6 (campaign_id c3-aa-preflight-v1, NOT the noop campaign)",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "experiments/microbenchmark/calibration.json",
+        "role": "calibrated S1-S6 noise envelope (10 A/A pairs, off_timed)",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "acceptance-runs/c4-07-noop/l2/summary-noop-l2.json",
+        "role": "exploratory L2 single-run medians/MAD/P95/P99/valid samples and golden digests (NOT L3 paired data)",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "acceptance-runs/c4-07-noop/source_identity.json",
+        "role": "L1 build-time candidate scheduler path and SHA-256",
+        "sha256": "resolved from repository text; not recomputed"
+      },
+      {
+        "path": "experiments/microbenchmark/golden/manifest.json",
+        "role": "current frozen golden digests for S1-S6",
+        "sha256": "aa54d703493ad47aa33e32e40663e518233a1ce940433befffc101786f7ac377"
+      },
+      {
+        "path": "microbench/workloads.py",
+        "role": "workload definition hash cross-check",
+        "sha256": "ca363302e9fab0af8879e1fecdc71ab3325560eac7bb0a16f050677b16c5ceff"
+      },
+      {
+        "path": "microbench/benchmark_scheduler.py",
+        "role": "runner hash cross-check",
+        "sha256": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484"
+      }
+    ]
+  },
+  "extraction": {
+    "method": [
+      "Copy aggregate baseline_median_ns/median_ns/improvement_pct/pair_improvements from acceptance-runs/c4-07-noop/combined_evidence.json -> microbenchmark.results.<scenario>.",
+      "Map pair_improvements[index] to pair_index 1..3 by array index only; pair ids, timestamps and AB/BA order are not present in local data.",
+      "Convert ns to us by dividing by 1000; round to 3 decimals.",
+      "Set to null every field that cannot be recovered from local derived records (per-pair medians, MAD, P95/P99, valid sample counts, golden hashes, worktree, runner hash, config, GC policy, CPU affinity, workload, execution order)."
+    ],
+    "improvement_formula_checked": "improvement_pct = (baseline_median_ns - candidate_median_ns) / baseline_median_ns * 100; S1: (152103.0 - 67579.5)/152103.0*100 = 55.571%, matches reported 55.57.",
+    "pair_records": [
+      {
+        "pair_index": 1,
+        "pair_id": null,
+        "execution_order": null,
+        "provenance": "pair_improvements[0] from combined_evidence.json; index is not a verified execution order",
+        "scenarios": {
+          "S1": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 55.57},
+          "S2": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 21.136},
+          "S3": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -0.673},
+          "S4": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -0.907},
+          "S5": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -1.504},
+          "S6": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -0.182}
+        }
+      },
+      {
+        "pair_index": 2,
+        "pair_id": null,
+        "execution_order": null,
+        "provenance": "pair_improvements[1] from combined_evidence.json; index is not a verified execution order",
+        "scenarios": {
+          "S1": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -1.324},
+          "S2": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -2.839},
+          "S3": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -4.25},
+          "S4": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -5.087},
+          "S5": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": -4.598},
+          "S6": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 53.639}
+        }
+      },
+      {
+        "pair_index": 3,
+        "pair_id": null,
+        "execution_order": null,
+        "provenance": "pair_improvements[2] from combined_evidence.json; index is not a verified execution order",
+        "scenarios": {
+          "S1": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 60.705},
+          "S2": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 49.899},
+          "S3": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 19.573},
+          "S4": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 1.008},
+          "S5": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 0.755},
+          "S6": {"baseline": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "candidate": {"median_us": null, "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}, "improvement_pct": 0.335}
+        }
+      }
+    ]
+  },
+  "aggregate_from_derived_evidence": {
+    "source": "acceptance-runs/c4-07-noop/combined_evidence.json microbenchmark.results",
+    "preset": "formal",
+    "workload_sha256": "ca363302e9fab0af8879e1fecdc71ab3325560eac7bb0a16f050677b16c5ceff",
+    "note": "aggregate medians are NOT per-pair medians; MAD/P95/P99/valid_samples for the L3 campaign are not present in derived records",
+    "scenarios": {
+      "S1": {"baseline_median_us": 152.103, "candidate_median_us": 67.58, "improvement_pct": 55.57, "pair_improvements_pct": [55.57, -1.324, 60.705], "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null},
+      "S2": {"baseline_median_us": 192.806, "candidate_median_us": 152.055, "improvement_pct": 21.136, "pair_improvements_pct": [21.136, -2.839, 49.899], "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null},
+      "S3": {"baseline_median_us": 404.831, "candidate_median_us": 407.557, "improvement_pct": -0.673, "pair_improvements_pct": [-0.673, -4.25, 19.573], "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null},
+      "S4": {"baseline_median_us": 744.077, "candidate_median_us": 753.675, "improvement_pct": -0.907, "pair_improvements_pct": [-0.907, -5.087, 1.008], "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null},
+      "S5": {"baseline_median_us": 749.388, "candidate_median_us": 759.092, "improvement_pct": -1.504, "pair_improvements_pct": [-1.504, -4.598, 0.755], "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null},
+      "S6": {"baseline_median_us": 314.29, "candidate_median_us": 314.862, "improvement_pct": 0.335, "pair_improvements_pct": [-0.182, 53.639, 0.335], "mad_us": null, "p95_us": null, "p99_us": null, "valid_samples": null, "golden_hash": null, "worktree": null, "runner_hash": null, "config": null, "gc_policy": null, "cpu_affinity": null, "workload": null}
+    }
+  },
+  "context_evidence": {
+    "aa_preflight": {
+      "source": "experiments/microbenchmark/campaigns/state.json (campaign_id c3-aa-preflight-v1)",
+      "config": {"cpu_affinity": [8], "gc_policy": "off_timed", "warmup": 20, "samples": 100, "pairs": 2},
+      "S1_median_us": {"pair01_a": 68.295, "pair01_ap": 68.395, "pair02_a": 67.564, "pair02_ap": 68.585},
+      "S2_median_us": {"pair01_a": 157.733, "pair01_ap": 155.398, "pair02_a": 152.706, "pair02_ap": 154.507},
+      "S6_median_us": {"pair01_a": 325.687, "pair01_ap": 316.15, "pair02_a": 311.74, "pair02_ap": 316.163},
+      "note": "A/A of the same frozen version; used only as historical absolute-level reference, not as a noop arm"
+    },
+    "calibration": {
+      "source": "experiments/microbenchmark/calibration.json",
+      "S1": {"improvement_median_pct": -0.604, "improvement_mad_pct": 0.925, "improvement_min_pct": -4.088, "improvement_max_pct": 4.382, "max_abs_swing_pct": 4.382, "pairs": 10},
+      "S1_min_improvement_pct": 5.0
+    },
+    "l2_exploratory": {
+      "source": "acceptance-runs/c4-07-noop/l2/summary-noop-l2.json",
+      "config": {"gc_policy": "off_timed", "warmup": 50, "samples": 500, "golden_manifest_sha256": "de24a6ad5eea764652637f3e4b7edc7aeea729cd19841b9f3d2ba4e8f6e32efd", "workload_table_sha256": "0086cace7a2b97d1", "runner_sha256": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484"},
+      "S1": {"median_us": 66.869, "mad_us": 1.452, "p95_us": 73.683, "p99_us": 78.003, "valid_samples": 500, "invalid_samples": 0, "golden_reference_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c"},
+      "S2": {"median_us": 150.896, "mad_us": 2.928, "p95_us": 160.989, "p99_us": 164.861, "valid_samples": 500, "invalid_samples": 0},
+      "S6": {"median_us": 702.687, "mad_us": 43.17, "p95_us": 801.572, "p99_us": 846.57, "valid_samples": 500, "invalid_samples": 0},
+      "note": "Single exploratory L2 run, NOT L3 paired data. Its S1/S2 medians are close to historical A/A; its S5/S6 medians are roughly 2x the formal L3 medians, so cross-run absolute comparison must be qualified."
+    },
+    "identity_cross_checks": {
+      "candidate_identity_sha256": {
+        "combined_evidence": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
+        "verdict": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
+        "source_identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2"
+      },
+      "l1_build_probe": {"scheduler_sha256": "3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744", "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source/vllm/v1/core/sched/scheduler.py"},
+      "workload_hash": {"reported_in_L3_derived_evidence": "ca363302e9fab0af8879e1fecdc71ab3325560eac7bb0a16f050677b16c5ceff", "local_microbench_workloads_py": "ca363302e9fab0af8879e1fecdc71ab3325560eac7bb0a16f050677b16c5ceff", "match": true},
+      "runner_hash": {"reported_in_L2_config": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484", "local_benchmark_scheduler_py": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484", "match": true},
+      "golden_manifest": {"hash_recorded_in_L2_and_AA_configs": "de24a6ad5eea764652637f3e4b7edc7aeea729cd19841b9f3d2ba4e8f6e32efd", "current_local_manifest_sha256": "aa54d703493ad47aa33e32e40663e518233a1ce940433befffc101786f7ac377", "manifest_bytes_differ": true, "per_scenario_output_digests": "all six L2 reference_sha256 values equal the current local manifest output_sha256 values; difference is in manifest metadata, not scenario digests"}
+    }
+  },
+  "calculations": {
+    "s1_baseline_vs_historical_aa": {"reported_baseline_us": 152.103, "aa_pair01_a_us": 68.295, "aa_pair02_a_us": 67.564, "ratio_vs_pair01": 2.227, "ratio_vs_pair02": 2.251},
+    "s1_candidate_vs_historical_aa": {"reported_candidate_us": 67.58, "aa_pair01_ap_us": 68.395, "aa_pair02_ap_us": 68.585, "ratio_vs_pair01": 0.988, "ratio_vs_pair02": 0.985},
+    "s1_reported_vs_l2": {"baseline_over_l2": 2.275, "candidate_over_l2": 1.011},
+    "s2_reported_vs_aa": {"baseline_over_aa_pair01_a": 1.223, "candidate_over_aa_pair01_ap": 0.979},
+    "s1_outlier_vs_calibration": {"reported_median_improvement_pct": 55.57, "calibration_max_abs_swing_pct": 4.382, "ratio": 12.68, "largest_pair_improvement_pct": 60.705, "largest_pair_ratio": 13.85}
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "question": "冷启动迹象(第一对/第一轮 S1 系统性偏离)",
+      "verdict": "证据不足",
+      "evidence": "REPORT.md states 3 AB/BA pairs and 500 samples, but local records contain neither per-batch timestamps nor first-sample data nor verified pair order; pair_improvements array index is not an execution order. The observed baseline-arm inflation is compatible with cold start but does not establish it."
+    },
+    {
+      "id": "F2",
+      "question": "baseline/ap 是否同一计时边界",
+      "verdict": "证据不足",
+      "evidence": "Per-arm config/timing-boundary records are absent. Runner hash 41d9d5a0 matches local benchmark_scheduler.py in L2 config only; no L3 arm runner hash is available. No mismatch observed in available records, but L3 cannot be verified."
+    },
+    {
+      "id": "F3",
+      "question": "GC 策略一致性",
+      "verdict": "证据不足",
+      "evidence": "L2 config, calibration and c3-aa preflight all record gc_policy=off_timed; L3 per-arm gc_policy is null because the campaign dir is missing. No inconsistency found in the records that exist."
+    },
+    {
+      "id": "F4",
+      "question": "CPU 频率/后台负载导致偏离",
+      "verdict": "证据不足",
+      "evidence": "No telemetry, affinity-at-run, frequency or background-load record is present locally for the noop L3 campaign. A transient load effect cannot be confirmed or excluded."
+    },
+    {
+      "id": "F5",
+      "question": "错误导入/身份不一致",
+      "verdict": "证据不足",
+      "evidence": "L1 build probe shows the candidate scheduler loaded from candidate-workspaces/noop/attempt-0003 with sha 3041a6e3; candidate identity sha 64410645 is consistent across combined_evidence, verdict and source_identity. L3 per-arm scheduler path/hash is null, so runtime import identity for L3 is not verifiable locally."
+    },
+    {
+      "id": "F6",
+      "question": "归档串用(worktree/golden hash 是否一致)",
+      "verdict": "证据不足",
+      "evidence": "L3 per-arm worktree/golden hashes are null. Positive cross-checks: L3 workload_sha256 equals local microbench/workloads.py sha; L2 runner hash equals local benchmark_scheduler.py sha; all six L2 golden output digests equal current local manifest digests even though the manifest file bytes differ (de24a6ad historically vs aa54d703 now). None of these can verify L3 arm pairing."
+    },
+    {
+      "id": "F7",
+      "question": "执行顺序引入偏差",
+      "verdict": "证据不足",
+      "evidence": "Only the statement '3 AB/BA pairs' exists locally; per-batch arm order and timestamps are absent. S1 pair improvements [55.57, -1.324, 60.705] are bimodal, which is compatible with an order-dependent effect but does not identify one."
+    },
+    {
+      "id": "F8",
+      "question": "S1 大幅偏离是否为 S1 专属",
+      "verdict": "有证据支持(非 S1 专属)",
+      "evidence": "S2 pair improvements include +21.136% and +49.899%, and S6 pair 2 is +53.639% while its aggregate is only +0.335%. Large pair-level positive outliers therefore occur in at least S1, S2 and S6."
+    },
+    {
+      "id": "F9",
+      "question": "S1 幅度是否超出校准噪声",
+      "verdict": "有证据支持",
+      "evidence": "Calibration S1 max_abs_swing=4.382% over 10 A/A pairs, MAD=0.925%; reported S1 median +55.57% is 12.7x the max swing, and the largest pair +60.705% is 13.9x. The reported value is also above the configured S1 min_improvement_pct=5."
+    },
+    {
+      "id": "F10",
+      "question": "异常来自 baseline 臂偏慢还是 candidate 臂偏快",
+      "verdict": "有证据支持(baseline 臂偏慢)",
+      "evidence": "Historical A/A S1 medians: pair01 a=68.295us, ap=68.395us; pair02 a=67.564us, ap=68.585us. Reported L3 S1 candidate=67.58us (0.985-0.988x of historical), baseline=152.103us (2.227-2.251x of historical). S2 shows the same pattern (baseline 192.806us vs A/A a 157.733us; candidate 152.055us vs A/A ap 155.398us). The reported gain is therefore driven by an inflated baseline arm in these derived aggregates, not by an unusually fast candidate arm. The cause of that inflation remains 证据不足."
+    },
+    {
+      "id": "F11",
+      "question": "结论是否为已验证的性能增益",
+      "verdict": "有证据支持(不是)",
+      "evidence": "A no-op source patch producing +55.57% on S1 with pair-level values [+55.57, -1.324, +60.705], combined with F9/F10, does not constitute a validated source-level gain. REPORT.md itself states the S1 figure is a separate anomaly and NOT a validated performance gain."
+    }
+  ],
+  "limitations": [
+    "Raw L3 campaign directory is absent locally; no per-pair raw summary/samples were read.",
+    "No server, GPU or CPU microbenchmark was run for this analysis.",
+    "Candidate arm medians are published aggregates; without per-sample data, dispersion and validity counts for L3 remain unknown.",
+    "Three-tier conclusions are deliberately limited to what local files support; no cold-start, GC, frequency, import-error or order attribution is asserted."
+  ]
+}
