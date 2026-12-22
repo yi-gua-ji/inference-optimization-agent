@@ -1,0 +1,147 @@
+{
+  "campaign_id": "c4-07-noop-formal-v1",
+  "generated_utc": "2026-12-22T05:37:29Z",
+  "candidate_identity_sha256": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
+  "attempt": 3,
+  "task_markers": {
+    "preflight": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "l1_probe": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "l1_archive": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "l1_tests": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "l2_golden": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "l2_model": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "l3_pilot": {
+      "executed": false,
+      "exit_code": null
+    },
+    "l3_formal": {
+      "executed": false,
+      "exit_code": null
+    },
+    "l4_arms": {
+      "executed": true,
+      "exit_code": "0"
+    },
+    "verdict": {
+      "executed": true,
+      "exit_code": "0"
+    }
+  },
+  "stage_execution": {
+    "L1_build_probe": {
+      "executed": true,
+      "pass": true,
+      "identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2"
+    },
+    "L1_upstream_46_tests": {
+      "executed": true,
+      "pass": true,
+      "identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
+      "counts": {
+        "tests": 46,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 46
+      }
+    },
+    "L2_golden": {
+      "executed": true,
+      "pass": true,
+      "identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2"
+    },
+    "L2_model": {
+      "executed": true,
+      "pass": true,
+      "identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2"
+    },
+    "L3_formal": {
+      "executed": false,
+      "skipped": false,
+      "pass": false,
+      "identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2"
+    },
+    "L4_e2e": {
+      "executed": true,
+      "pass": true,
+      "identity": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2"
+    }
+  },
+  "consumed_evidence": [
+    "candidate_identity",
+    "build",
+    "unit_tests",
+    "correctness",
+    "microbenchmark"
+  ],
+  "missing_evidence": [],
+  "skipped_stages": [
+    "e2e"
+  ],
+  "judge_reason": {
+    "verdict": "INCONCLUSIVE",
+    "decision_stage": "microbenchmark",
+    "reason_code": "EXECUTION_FAILED",
+    "reason_detail": "Microbenchmark stage executed and failed",
+    "consumed_evidence": [
+      "candidate_identity",
+      "build",
+      "unit_tests",
+      "correctness",
+      "microbenchmark"
+    ],
+    "missing_evidence": [],
+    "skipped_stages": [
+      "e2e"
+    ]
+  },
+  "verdict": "INCONCLUSIVE",
+  "contamination_or_missing": [
+    "L3 formal microbenchmark not fully executed"
+  ],
+  "unconsumed_evidence": [
+    {
+      "artifact": "acceptance-runs/c4-07-noop/* (old campaign)",
+      "reason": "historical, explicitly not overwritten/consumed"
+    },
+    {
+      "artifact": "cache/source/scheduler-source.tar.gz",
+      "reason": "old cached archive deliberately NOT used for L1"
+    },
+    {
+      "artifact": "acceptance-runs/weekend-20261218/correctness/ref-1/2/3",
+      "reason": "consumed indirectly via L2-Model compare reports"
+    },
+    {
+      "artifact": "preflight.json",
+      "reason": "informational machine state, not an acceptance level"
+    },
+    {
+      "artifact": "l3-pilot/*",
+      "reason": "anomaly gate only; not a formal L3 measurement"
+    },
+    {
+      "artifact": "experiments/microbenchmark/campaigns/c4-07-noop-*",
+      "reason": "old campaign L3, not consumed by this new campaign"
+    }
+  ],
+  "frozen_sha256": "54aa33d8f6dc7644d226761c845b6a8db2893cec248fa1b6dc021a9e30552780"
+}
