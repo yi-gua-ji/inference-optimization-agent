@@ -48,4 +48,12 @@ done
 echo "$(date -Is) F01 PROFILING COMPLETE" >> $B/events.jsonl
 
 echo "$(date -Is) POST-CHAIN COMPLETE" >> weekend-runs/weekend-20261218/events.jsonl
+# durable result bundle on disk
+{
+  echo "# Post-chain result ($(date -Is))"
+  echo "## Verdict"
+  cat acceptance-runs/c4-07-noop-formal-v1/REPORT.md 2>/dev/null | head -40
+  echo "## F-01 hotspots"
+  cat experiments/profiling-v2/HOTSPOTS.md 2>/dev/null | head -60
+} > experiments/profiling-v2/POST_CHAIN_RESULTS.md 2>&1
 echo POST-CHAIN COMPLETE
