@@ -3,6 +3,7 @@ exercised locally with recorded evidence only (no GPU)."""
 import hashlib
 import json
 import shutil
+import statistics
 import tempfile
 import unittest
 from contextlib import ExitStack
@@ -437,6 +438,146 @@ class AcceptanceEngineTests(unittest.TestCase):
                          "MISSING_EVIDENCE")
         self.assertEqual(report["verdict"], "inconclusive")
         json.dumps(report, allow_nan=False)  # still serializable
+
+    # ---- C4-07.5 P0-4.1: paired L3 evidence schema ----
+    #
+    # The REAL c4-07-noop-formal-v1 l3/aggregate.json records per scenario:
+    # improvement_pct (median of the per-pair AB/BA improvements),
+    # pair_improvements, independent_pairs, baseline_median_ns and
+    # candidate_median_ns - there is NO single median_ns field. The fixture
+    # below shrinks that real structure to test size (6 scenarios x 5
+    # pairs, all field names exactly as recorded on the server).
+
+    def _paired_record(self, pairs, baseline_ns, candidate_ns):
+        """One L3 scenario record in the REAL aggregate.json format."""
+        return {
+            "improvement_pct": statistics.median(pairs),
+            "pair_improvements": list(pairs),
+            "baseline_median_ns": baseline_ns,
+            "candidate_median_ns": candidate_ns,
+            "independent_pairs": len(pairs)}
+
+    def _paired_micro(self, win=None):
+        """Full paired microbenchmark evidence: 6 registered scenarios x 5
+        independent pairs, every batch golden-valid (real campaign shape).
+        Optional `win` scenario gets a clear microbenchmark win."""
+        results = {}
+        for index, scenario in enumerate(
+                ("S1", "S2", "S3", "S4", "S5", "S6")):
+            if scenario == win:
+                pairs = [15.2, 14.8, 15.0, 15.1, 14.9]  # median 15.0
+            else:
+                pairs = [-1.0, -0.75, -0.5, -0.25, 0.0]  # median -0.5
+            results[scenario] = self._paired_record(
+                pairs, 68551.0 + 100000 * index,
+                68921.5 + 100000 * index)
+        return _level("L3", {"preset": "formal",
+                             "all_batches_golden_valid": True,
+                             "results": results})
+
+    def _paired_full(self, win=None):
+        evidence = _full()
+        evidence["microbenchmark"] = self._paired_micro(win=win)
+        return evidence
+
+    def test_46_real_paired_aggregate_schema_judges_end_to_end(self):
+        # Real aggregate format (no median_ns field anywhere) judged end to
+        # end: verdict correct and ALL six evidence stages consumed.
+        evidence = self._paired_full(win="S4")
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "SUCCESS")
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertIn("microbenchmark", reason["consumed_evidence"])
+        self.assertIn("e2e", reason["consumed_evidence"])
+        self.assertEqual(reason["skipped_stages"], [])
+        self.assertEqual(reason["missing_evidence"], [])
+        self.assertNotIn(reason["reason_code"],
+                         ("EXECUTION_FAILED", "INVALID_METRIC"))
+
+    def test_47_paired_bool_arm_median_rejected(self):
+        # True/False are not measurements; either arm median being a bool
+        # must invalidate the record.
+        evidence = self._paired_full(win="S4")
+        evidence["microbenchmark"]["results"]["S4"]["baseline_median_ns"] = True
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "INCONCLUSIVE")
+        evidence = self._paired_full(win="S4")
+        evidence["microbenchmark"]["results"]["S4"]["candidate_median_ns"] = False
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["reason_code"], "INVALID_METRIC")
+
+    def test_48_paired_negative_and_nan_medians_rejected(self):
+        for bad in (-68921.5, float("nan"), 0.0):
+            evidence = self._paired_full(win="S4")
+            evidence["microbenchmark"]["results"]["S4"][
+                "candidate_median_ns"] = bad
+            reason = judge_with_reason(evidence, MANIFEST, POLICY)
+            self.assertEqual(reason["verdict"], "INCONCLUSIVE", bad)
+            self.assertEqual(reason["reason_code"], "INVALID_METRIC", bad)
+
+    def test_49_paired_ratio_of_arm_medians_rejected(self):
+        # The user rule: formal conclusions use the PER-PAIR improvement
+        # median. An improvement_pct that is actually a ratio of the two
+        # arm medians (inconsistent with pair_improvements) is rejected.
+        evidence = self._paired_full(win="S4")
+        record = evidence["microbenchmark"]["results"]["S4"]
+        record["improvement_pct"] = round(
+            (1 - record["candidate_median_ns"]
+             / record["baseline_median_ns"]) * 100, 3)
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "INVALID_METRIC")
+
+    def test_50_paired_pair_count_mismatch_rejected(self):
+        evidence = self._paired_full(win="S4")
+        evidence["microbenchmark"]["results"]["S4"]["independent_pairs"] = 4
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["reason_code"], "INVALID_METRIC")
+        # A single "pair" is not independent replication either.
+        evidence = self._paired_full(win="S4")
+        record = evidence["microbenchmark"]["results"]["S4"]
+        record["pair_improvements"] = [15.0]
+        record["independent_pairs"] = 1
+        record["improvement_pct"] = 15.0
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["reason_code"], "INVALID_METRIC")
+
+    def test_51_paired_missing_scenario_rejected(self):
+        evidence = self._paired_full(win="S4")
+        del evidence["microbenchmark"]["results"]["S6"]
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "INCOMPLETE_PAIRED_SCENARIOS")
+        self.assertIn("microbenchmark.results.S6", reason["missing_evidence"])
+
+    def test_52_paired_golden_unproven_rejected(self):
+        evidence = self._paired_full(win="S4")
+        evidence["microbenchmark"]["all_batches_golden_valid"] = False
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "MICRO_GOLDEN_UNPROVEN")
+        evidence = self._paired_full(win="S4")
+        del evidence["microbenchmark"]["all_batches_golden_valid"]
+        self.assertEqual(judge(evidence, MANIFEST, POLICY), "INCONCLUSIVE")
+
+    def test_53_partial_arm_medians_rejected(self):
+        # Carrying only ONE of the two arm medians is neither the legacy
+        # schema nor the paired schema -> rejected, never defaulted.
+        evidence = self._paired_full(win="S4")
+        record = evidence["microbenchmark"]["results"]["S4"]
+        del record["candidate_median_ns"]
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "INVALID_METRIC")
+
+    def test_54_legacy_median_ns_schema_still_accepted(self):
+        # Backward compatibility: the old single-median_ns records keep
+        # judging exactly as before.
+        evidence = _full()
+        self.assertEqual(
+            judge(evidence, MANIFEST, POLICY), "SUCCESS")
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+        self.assertIn("microbenchmark", reason["consumed_evidence"])
 
 
 class PipelineResumeTests(unittest.TestCase):

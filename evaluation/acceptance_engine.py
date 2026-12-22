@@ -17,6 +17,11 @@ Judgment semantics:
 - L2/L3/L4 baseline and candidate arms must share one workload_sha256;
 - L3 evidence must come from a formal (paired) run - exploratory presets
   are rejected; only registered scenarios are consumed.
+- L3 metrics accept TWO schemas (C4-07.5 P0-4.1): the formal paired schema
+  (baseline_median_ns + candidate_median_ns + per-pair
+  improvements, where improvement_pct must equal the median of the pairs)
+  and the legacy single-median_ns schema. Paired evidence must cover all
+  registered scenarios and prove every batch golden-valid.
 Level priority stays fixed: L1 -> L2 -> L3 -> L4.
 
 C4-07.5 P0-1: in addition to the single verdict string, the engine now
@@ -47,6 +52,58 @@ REASON_FIELDS = ("decision_stage", "reason_code", "reason_detail",
 
 def _finite_positive(value):
     return type(value) in (int, float) and math.isfinite(value) and value > 0
+
+
+def _finite_number(value):
+    """Finite real number, booleans explicitly excluded (True/False are not
+    measurements)."""
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def _median(values):
+    ordered = sorted(values)
+    n = len(ordered)
+    mid = n // 2
+    if n % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def _micro_record_metrics_valid(record):
+    """C4-07.5 P0-4.1 metric validation for one L3 scenario record.
+
+    Two accepted schemas:
+    - PAIRED (formal, current): baseline_median_ns + candidate_median_ns
+      (both finite positive non-bool), plus pair_improvements (list of
+      finite non-bool values) with independent_pairs == len(pairs) >= 2.
+      The judged improvement_pct MUST be the median of the per-pair
+      improvements - a ratio of the two arm medians is NOT accepted as a
+      substitute (user rule: formal conclusions use the per-pair
+      improvement median).
+    - LEGACY (backward compatible): a single median_ns, finite positive.
+    A record that carries only one of the two arm medians, or broken pair
+    data, is rejected."""
+    improvement = record.get("improvement_pct")
+    if not _finite_number(improvement):
+        return False
+    base = record.get("baseline_median_ns")
+    cand = record.get("candidate_median_ns")
+    if base is None and cand is None:
+        return _finite_positive(record.get("median_ns"))
+    if not _finite_positive(base) or not _finite_positive(cand):
+        return False
+    pairs = record.get("pair_improvements")
+    if not isinstance(pairs, list) or not pairs:
+        return False
+    if not all(_finite_number(value) for value in pairs):
+        return False
+    count = record.get("independent_pairs")
+    if isinstance(count, bool) or not isinstance(count, int) \
+            or count != len(pairs) or count < 2:
+        return False
+    # improvement_pct must agree with the per-pair median (rounding of the
+    # individual pair values gives a small slack of 0.01 percentage points).
+    return abs(improvement - _median(pairs)) <= 0.01
 
 
 def _valid_level(record, manifest, identity):
@@ -243,17 +300,39 @@ def _judge_impl(evidence, manifest, policy):
                     "INCONCLUSIVE", "microbenchmark", "UNREGISTERED_SCENARIO",
                     "Microbenchmark scenario %s is not registered" % scenario,
                     missing=["microbenchmark.results.%s" % scenario])
-            improvement = record.get("improvement_pct")
-            if not isinstance(improvement, (int, float)) \
-                    or isinstance(improvement, bool) \
-                    or not math.isfinite(improvement) \
-                    or not _finite_positive(record.get("median_ns")):
+            micro_results[scenario] = record
+        paired_schema = any(
+            record.get("baseline_median_ns") is not None
+            or record.get("candidate_median_ns") is not None
+            for record in micro_results.values())
+        if paired_schema:
+            # Formal paired evidence must cover EVERY registered scenario
+            # and prove golden validity of every measurement batch.
+            absent = [scenario for scenario in policy.registered_scenarios
+                      if scenario not in results]
+            if absent:
+                return r.decide(
+                    "INCONCLUSIVE", "microbenchmark",
+                    "INCOMPLETE_PAIRED_SCENARIOS",
+                    "Paired microbenchmark evidence is missing registered "
+                    "scenarios: %s" % ", ".join(sorted(absent)),
+                    missing=["microbenchmark.results.%s" % scenario
+                             for scenario in sorted(absent)])
+            if micro.get("all_batches_golden_valid") is not True:
+                return r.decide(
+                    "INCONCLUSIVE", "microbenchmark",
+                    "MICRO_GOLDEN_UNPROVEN",
+                    "Paired microbenchmark evidence does not prove all "
+                    "batches were golden-valid",
+                    missing=["microbenchmark.all_batches_golden_valid"])
+        for scenario, record in micro_results.items():
+            if not _micro_record_metrics_valid(record):
                 return r.decide(
                     "INCONCLUSIVE", "microbenchmark", "INVALID_METRIC",
-                    "Scenario %s has non-finite improvement or invalid "
-                    "median_ns" % scenario,
+                    "Scenario %s has non-finite improvement, invalid arm "
+                    "medians, or pair data inconsistent with improvement_pct"
+                    % scenario,
                     missing=["microbenchmark.results.%s.metrics" % scenario])
-            micro_results[scenario] = record
     micro_wins = {scenario: record["improvement_pct"]
                   >= policy.micro_thresholds.get(scenario, 3.5)
                   for scenario, record in micro_results.items()}

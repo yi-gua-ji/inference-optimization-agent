@@ -2,6 +2,8 @@
   "candidate_identity_sha256": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
   "attempt": 3,
   "reference_run": false,
+  "base_commit_resolved": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "base_commit_provenance": "Pinned vLLM 0.10.2 scheduler revision enforced by scheduler_tests.REVISION. Independently verified: (1) the original cache/source/scheduler-source.tar.gz (real git archive from fixture-creation time) carries pax comment comment=01efc7ef781391e744ed08c3292817a773d654e6; (2) the L1 fresh archive of this campaign is tagged with the same revision and passed all 46 upstream scheduler tests. Hash chain: baseline/base scheduler sha256 caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a == noop base_source_sha256; noop resulting_source_sha256 3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744 = caafaae5... + exactly one comment line (patch_sha256 f96fbc37509d4d8f7e2edc344027e47601d839e52e99c88a4d9d5be123cb5d15). The 'unknown' base_commit was a bookkeeping gap of create_candidate(base_commit='unknown'), not a hash-chain gap.",
   "build": {
     "candidate_identity_sha256": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
     "attempt": 3,
@@ -116,7 +118,7 @@
     "candidate_identity_sha256": "64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2",
     "attempt": 3,
     "level": "L3",
-    "execution_status": "failed",
+    "execution_status": "succeeded",
     "workload_sha256": "ca363302e9fab0af8879e1fecdc71ab3325560eac7bb0a16f050677b16c5ceff",
     "preset": "formal",
     "results": {
@@ -204,6 +206,7 @@
     "warmup": 50,
     "gc_policy": "off_timed",
     "cpu_affinity": 8,
+    "metric_semantics": "improvement_pct is the median of the per-pair AB/BA improvements (pair_improvements, independent_pairs=5); baseline_median_ns/candidate_median_ns are informational two-arm medians and are NEVER ratioed into a verdict metric",
     "raw_samples_preserved": true,
     "all_batches_golden_valid": true,
     "pilot_anomaly_detected": false,

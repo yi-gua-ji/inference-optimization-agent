@@ -2,18 +2,18 @@
 
 campaign: `acceptance-runs/c4-07-noop-formal-v1`
 candidate identity: `64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2` (attempt 3, noop workspace candidate-workspaces/noop/attempt-0003)
-generated: 2026-12-22T05:37:29Z
+generated: 2026-12-22T06:12:32Z
 
 ## verdict
 
 **INCONCLUSIVE**
 
-- decision_stage: microbenchmark
-- reason_code: EXECUTION_FAILED
-- reason_detail: Microbenchmark stage executed and failed
-- consumed_evidence: candidate_identity, build, unit_tests, correctness, microbenchmark
+- decision_stage: final_aggregation
+- reason_code: NO_E2E_GAIN
+- reason_detail: No E2E gain (best hard delta -0.086% < 5.000%) and no microbenchmark win
+- consumed_evidence: candidate_identity, build, unit_tests, correctness, microbenchmark, e2e
 - missing_evidence: 
-- skipped_stages: e2e
+- skipped_stages: 
 
 The verdict above is the direct output of evaluation.acceptance_engine.judge_with_reason(); it was NOT forced to INCONCLUSIVE by hand.
 
@@ -23,10 +23,17 @@ The verdict above is the direct output of evaluation.acceptance_engine.judge_wit
 - L1_upstream_46_tests: executed=True, pass=True, candidate_identity=64410645cbd9099a...
 - L2_golden: executed=True, pass=True, candidate_identity=64410645cbd9099a...
 - L2_model: executed=True, pass=True, candidate_identity=64410645cbd9099a...
-- L3_formal: executed=False, pass=False, candidate_identity=64410645cbd9099a...
+- L3_formal: executed=True, pass=True, candidate_identity=64410645cbd9099a...
 - L4_e2e: executed=True, pass=True, candidate_identity=64410645cbd9099a...
 
-Actual judge-consumed evidence stages: candidate_identity, build, unit_tests, correctness, microbenchmark.
+Actual judge-consumed evidence stages: candidate_identity, build, unit_tests, correctness, microbenchmark, e2e.
+
+## base_commit provenance (P0-4.1)
+
+- manifest base_commit field: `unknown` (recorded at workspace creation; the base worktree /tmp/micro-src is a git archive extraction without .git)
+- resolved base_commit: `01efc7ef781391e744ed08c3292817a773d654e6`
+- provenance: Pinned vLLM 0.10.2 scheduler revision enforced by scheduler_tests.REVISION. Independently verified: (1) the original cache/source/scheduler-source.tar.gz (real git archive from fixture-creation time) carries pax comment comment=01efc7ef781391e744ed08c3292817a773d654e6; (2) the L1 fresh archive of this campaign is tagged with the same revision and passed all 46 upstream scheduler tests. Hash chain: baseline/base scheduler sha256 caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a == noop base_source_sha256; noop resulting_source_sha256 3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744 = caafaae5... + exactly one comment line (patch_sha256 f96fbc37509d4d8f7e2edc344027e47601d839e52e99c88a4d9d5be123cb5d15). The 'unknown' base_commit was a bookkeeping gap of create_candidate(base_commit='unknown'), not a hash-chain gap.
+- the identity-bearing base_commit field was NOT rewritten: candidate identity `64410645cbd9099a9792ee113605eb237c5d49e776aa83f321b9c006c29427b2` binds all four evidence levels; an identity change would invalidate every recorded artifact. The resolved commit is carried as informational evidence only.
 
 ## Unconsumed evidence and why
 
@@ -55,7 +62,7 @@ Actual judge-consumed evidence stages: candidate_identity, build, unit_tests, co
 
 ## Evidence gaps / contaminated samples
 
-- L3 formal microbenchmark not fully executed
+- none recorded
 
 ## Abnormally large gain analysis
 
@@ -63,4 +70,4 @@ Actual judge-consumed evidence stages: candidate_identity, build, unit_tests, co
 
 ## Interpretation
 
-Verdict `INCONCLUSIVE` at stage `microbenchmark` (reason `EXECUTION_FAILED`).
+Verdict `INCONCLUSIVE` at stage `final_aggregation` (reason `NO_E2E_GAIN`).
