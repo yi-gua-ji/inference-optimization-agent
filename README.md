@@ -1,6 +1,18 @@
 # Inference Optimization Agent
 
-目标是让 Agent 在隔离环境中修改 vLLM，并用独立测试和多负载实验验证收益。当前是 Phase A 的第一步，先建立可重复的测量流程。原始范围见 [项目书](项目书.md)。
+目标是让 Agent 在隔离环境中修改 vLLM，并用独立测试和多负载实验验证收益。原始范围见 [项目书](项目书.md)。
+
+## 当前阶段（2026-12-22）
+
+基础验收体系已建成并通过真实 GPU 实测；当前进入**首个真实 vLLM Scheduler 源码优化**阶段（C4-07.5 → F-01 → F-02）：
+
+- **验收体系**：C4 四级（Build/L1 → Golden+模型输出/L2 → 微基准/L3 → GPU E2E/L4）由统一 `AcceptanceEngine` 判定，输出结构化判定原因（`decision_trace.json`）。候选源码通过 `candidate-workspaces/` 隔离，真实服务进程用探针证明实际加载的 scheduler 路径与 SHA-256（`source_identity.py` / `candidate_loader.py`）。
+- **串行注入校准已冻结**：spin 0/7/37/111µs 在 S4 上 10 对 AB/BA 的中位数为 −1.406% / −1.524% / −5.483% / −16.233%，C2/C3 超 3.5% 容差被正确判为回归（`experiments/microbenchmark/c4-07-serial-calibration.json`）。此前并行实验因 SMT 兄弟核争用被标 `INVALID_FOR_ACCEPTANCE`，仅作历史负面记录。
+- **正运行**：`c4-07-noop-formal-v1` 正式四级验收（服务器 `acceptance-runs/c4-07-noop-formal-v1/`，flock 互斥、断点续跑）；完成后同一把锁自动接力 F-01 Profiling V2（`gpu_queue_f01.sh`）。
+- **Profiling V2**：`microbench/profile_v2.py` 三场景（Fresh Prefill / Decode / Mixed），每次重建 Scheduler、构造排除在计时外、只对 `schedule()` 启用 cProfile、逐样本 Golden 校验，输出 callers 链与原始 `.prof`。热点排序与正式性能测量严格分离。
+- **查询命令**：`ssh chunge "tail -12 ~/experiments/inference-optimization-agent/acceptance-runs/c4-07-noop-formal-v1/events.jsonl"`。
+
+周末无人值守实验的详细结果与结论见 [WEEKEND_RESULTS.md](experiments/weekend/WEEKEND_RESULTS.md)。
 
 ## 在 GPU 服务器上运行
 

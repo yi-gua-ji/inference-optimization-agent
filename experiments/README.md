@@ -29,6 +29,10 @@
 | Phase C-1 独立评测层 | [评测器](../evaluation/evaluator.py) · [冻结事实](../evaluation/ground_truth.json) · [重评](agent/b6-03-rescored.json) | 事实与模型分离：oracle 基线/容差/verdict 独立裁决；三态结果；反例 A/B 均被否决 |
 | Phase C-1.5 评测边界修复 | [评测器 v3](../evaluation/evaluator.py) · [反例测试](../../test_evaluation.py) | 真实产物计算 delta/verdict；复现/优化语义分离；正式模式严格校验 |
 | Phase C-2 任务集 | [15 任务定义](../evaluation/tasks.json) · [独立 oracle](../evaluation/oracles/tasks.json) · [分类评测器](../evaluation/evaluators.py) | 5 类×3 任务，开发 10 + 保留 5；诚实拒判可通过 |
+| 周末 GPU 战役（80 次 A/A + Profiling） | [汇总](weekend/WEEKEND_RESULTS.md) · [配对数据](weekend/aa_weekend_summary.json) | 40 对 A/A 中位偏差 ≤0.74%；发现并保留一个异常慢窗口（未归因） |
+| C4-07.5 串行注入校准（冻结） | [四档结果](../experiments/microbenchmark/c4-07-serial-calibration.json) | spin 0/7/37/111µs 在 S4 上 −1.41/−1.52/−5.48/−16.23%；后两档正确判回归；并行旧数据标 `INVALID_FOR_ACCEPTANCE` |
+| noop 候选四级验收（P0-4） | [Campaign](../acceptance-runs/c4-07-noop-formal-v1/) · [引擎原因](../evaluation/acceptance_engine.py) | L1 46 测试通过、L2 模型输出 100 条×3 参考比较 0 差异、L2 Golden 运行中；服务器自主接力 F-01 Profiling |
+| F-01 Profiling V2 队列 | [脚本](../campaigns/weekend_gpu/gpu_queue_f01.sh) · [实现](../microbench/profile_v2.py) | Fresh Prefill / Decode / Mixed 三场景每次重建 Scheduler，3 独立进程/场景；等 P0-4 释放锁自动启动 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 
