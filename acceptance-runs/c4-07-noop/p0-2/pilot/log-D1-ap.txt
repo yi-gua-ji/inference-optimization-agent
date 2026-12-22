@@ -1,0 +1,608 @@
+INFO 12-22 10:27:35 [__init__.py:216] Automatically detected platform cuda.
+INFO 12-22 10:27:36 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:40 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:40 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:40 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:40 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:40 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:40 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:40 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:40 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:41 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:41 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:41 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:42 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:42 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:42 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:43 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:43 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:43 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:44 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:44 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:44 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:45 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:45 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:45 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+S1 {"median_ns": 69102.5, "mean_ns": 69509, "p95_ns": 73352, "p99_ns": 76081, "mad_ns": 1077.5, "valid_samples": 40, "invalid_samples": 0, "invalid_sample_ids": [], "scheduled_requests": 1, "scheduled_tokens": 128, "ns_per_request": 69102.5, "ns_per_token": 539.9}
+INFO 12-22 10:27:46 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:46 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:46 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:47 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:47 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:47 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:48 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:48 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:48 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:49 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:49 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:49 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:50 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:50 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:50 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:51 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:51 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:51 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:52 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:52 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:52 [__init__.py:1815] Using max model len 2048
+S2 {"median_ns": 153003.5, "mean_ns": 153695, "p95_ns": 157875, "p99_ns": 167016, "mad_ns": 1033.5, "valid_samples": 40, "invalid_samples": 0, "invalid_sample_ids": [], "scheduled_requests": 8, "scheduled_tokens": 1024, "ns_per_request": 19125.4, "ns_per_token": 149.4}
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:53 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:53 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:53 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:54 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:54 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:54 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:55 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:55 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:55 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:56 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:56 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:56 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:57 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:57 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:57 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:58 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:58 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:58 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:59 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:59 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:59 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:59 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:59 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:59 [__init__.py:1815] Using max model len 2048
+INFO 12-22 10:27:59 [scheduler.py:222] Chunked prefill is enabled with max_num_batched_tokens=8192.
+The argument `trust_remote_code` is to be used with Auto classes. It has no effect here and is ignored.
+INFO 12-22 10:27:59 [__init__.py:742] Resolved architecture: OPTForCausalLM
+INFO 12-22 10:27:59 [__init__.py:1815] Using max model len 2048
+S4 {"median_ns": 725852.0, "mean_ns": 727095, "p95_ns": 749733, "p99_ns": 761495, "mad_ns": 6637.0, "valid_samples": 40, "invalid_samples": 0, "invalid_sample_ids": [], "scheduled_requests": 64, "scheduled_tokens": 8192, "ns_per_request": 11341.4, "ns_per_token": 88.6}
+
+real	0m26.637s
+user	0m25.325s
+sys	0m0.898s

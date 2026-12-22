@@ -1,0 +1,13 @@
+{
+  "pid": 325330,
+  "ppid": 325168,
+  "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+  "role": "serving_process",
+  "arm": "baseline",
+  "run_id": "smoke128x32c1-baseline",
+  "candidate_source_env": "",
+  "vllm_file": "/home/ycg/experiments/inference-optimization-agent/.venv/lib/python3.10/site-packages/vllm/__init__.py",
+  "vllm_version": "0.10.2",
+  "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/.venv/lib/python3.10/site-packages/vllm/v1/core/sched/scheduler.py",
+  "scheduler_sha256": "2bd28fc32cea71370298bb8da0d9a0bbd163ab315b2c6428540131e3999a255f"
+}

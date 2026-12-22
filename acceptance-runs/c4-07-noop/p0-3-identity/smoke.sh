@@ -2,8 +2,8 @@
 # C4-07.5 P0-3: real GPU smoke (128/32/c1), baseline once + noop once, using
 # the identity-bound serving wrapper so both arms record the scheduler that
 # the ACTUAL vllm serve / EngineCore process imported (path + SHA-256).
-exec 9>/tmp/weekend-gpu.lock
-flock 9
+# NOTE: called from gpu_queue_catchup.sh which ALREADY holds the flock.
+# Do NOT flock again here - flock on the same fd from a child would deadlock.
 set -u
 ROOT=~/experiments/inference-optimization-agent
 cd $ROOT
@@ -26,7 +26,7 @@ for arm in baseline noop; do
   else
     export IOA_CANDIDATE_SOURCE=""
   fi
-  python bench.py --config smoke-4090.json --input-len 128 --concurrency 32 \
+  python bench.py --config smoke-4090.json --input-len 128 --concurrency 1 \
     > "$ADIR/bench-$arm.log" 2>&1
   echo "$arm bench rc=$?" | tee -a "$ADIR/smoke.log"
 done
@@ -52,6 +52,7 @@ out["expected"] = {
 }
 with open(os.path.join(adir, "identity_summary.json"), "w") as fh:
     fh.write(json.dumps(out, indent=2, allow_nan=False) + "\n")
-print(json.dumps({k: {"shas": v["scheduler_shas"], "n_probes": len(v["probes"])}
-                  for k, v in out.items() if isinstance(v, dict)}, indent=2))
+print(json.dumps({k: {"shas": out[k]["scheduler_shas"],
+                      "n_probes": len(out[k]["probes"])}
+                  for k in ("baseline", "noop")}, indent=2))
 PY

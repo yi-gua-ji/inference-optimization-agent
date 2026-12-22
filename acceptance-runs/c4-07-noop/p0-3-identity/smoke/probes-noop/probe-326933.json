@@ -1,0 +1,13 @@
+{
+  "pid": 326933,
+  "ppid": 326693,
+  "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+  "role": "serving_process",
+  "arm": "noop",
+  "run_id": "smoke128x32c1-noop",
+  "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source",
+  "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source/vllm/__init__.py",
+  "vllm_version": "0.10.2",
+  "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/noop/attempt-0003/source/vllm/v1/core/sched/scheduler.py",
+  "scheduler_sha256": "3041a6e3a25902141063cdd3157523844d4eab8d9a235f03a50805dcd2c02744"
+}

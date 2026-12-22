@@ -1,0 +1,14 @@
+{
+  "S1": {
+    "reference_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c",
+    "invalid_sample_ids": []
+  },
+  "S2": {
+    "reference_sha256": "e4acdaae615f1de7790a3528cf9c2b0f0c2f0c281aa5c53734cc4f863ac9421a",
+    "invalid_sample_ids": []
+  },
+  "S4": {
+    "reference_sha256": "48afad965bf2cfcfa461071bdf0dea4ed93841a1e407c269819d7c7511e0a2a2",
+    "invalid_sample_ids": []
+  }
+}

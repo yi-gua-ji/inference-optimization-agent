@@ -6,8 +6,8 @@
 #   D2 independent same-source copy vs original (/tmp/micro-src copy)
 #   D3 baseline vs noop
 #   D4 noop vs baseline (reverse order)
-exec 9>/tmp/weekend-gpu.lock
-flock 9
+# NOTE: called from gpu_queue_catchup.sh which ALREADY holds the flock.
+# Do NOT flock again here - flock on the same fd from a child would deadlock.
 set -u
 ROOT=~/experiments/inference-optimization-agent
 cd $ROOT

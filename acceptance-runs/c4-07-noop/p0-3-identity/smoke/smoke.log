@@ -1,0 +1,4 @@
+baseline bench rc=1
+noop bench rc=1
+baseline bench rc=0
+noop bench rc=0
