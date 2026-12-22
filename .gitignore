@@ -8,3 +8,7 @@ data/
 !experiments/microbenchmark/figures/data/
 !experiments/microbenchmark/figures/data/**
 *.pyc
+# D2 pilot's full vLLM source copy is a temporary experiment artifact.
+# Keep the commit/rebuild command, SHA-256 manifest and results in Git;
+# the 3200-file source tree itself is reproducible and must not be tracked.
+acceptance-runs/c4-07-noop/p0-2/pilot/src-copy-base/
