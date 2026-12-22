@@ -1,0 +1,4 @@
+{"time": "2026-12-22T06:49:10.684+00:00", "state": "Task", "event": "started", "task_id": "d7606b77b60e446a8df343bae507d689", "workflow": "scheduler_unit_tests"}
+{"time": "2026-12-22T06:49:10.684+00:00", "state": "Plan", "event": "selected", "tools": ["run_unit_test"], "revision": "01efc7ef781391e744ed08c3292817a773d654e6"}
+{"time": "2026-12-22T06:49:10.685+00:00", "state": "Test", "event": "tool_finished", "tool": "run_unit_test", "status": "failed", "duration_seconds": 0.0, "exit_code": null, "counts": null, "failure": "empty file", "cleanup_error": null, "result": null, "log": null}
+{"time": "2026-12-22T06:49:10.685+00:00", "state": "Report", "event": "finished", "status": "failed", "counts": null, "failure": "empty file"}

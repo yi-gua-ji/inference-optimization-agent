@@ -1,0 +1,27 @@
+--- a/vllm/v1/core/kv_cache_coordinator.py
++++ b/vllm/v1/core/kv_cache_coordinator.py
+@@ -63,8 +63,23 @@
+         Returns:
+             The number of blocks.
+         """
++        # Fast path: single full-attention group. Avoids the per-group
++        # loop, the abc __instancecheck__ overhead and one Python frame
++        # per call (F-02 C1, experiments/analysis/f02-patch-candidates.md
++        # 3.1). The MRO membership test routes CrossAttentionManager
++        # SUBCLASSES to the generic path exactly like the original
++        # isinstance() did (unlike an exact type() check, which would
++        # wrongly take cross-attention subclasses down this fast path).
++        managers = self.single_type_managers
++        if len(managers) == 1:
++            manager = managers[0]
++            if CrossAttentionManager not in type(manager).__mro__:
++                return manager.get_num_blocks_to_allocate(
++                    request_id, num_tokens, new_computed_blocks[0])
++        # Generic path: original semantics for multi-group and
++        # cross-attention coordinators.
+         num_blocks_to_allocate = 0
+-        for i, manager in enumerate(self.single_type_managers):
++        for i, manager in enumerate(managers):
+             if isinstance(manager, CrossAttentionManager):
+                 # For cross-attention, we issue a single static allocation
+                 # of blocks based on the number of encoder input tokens.

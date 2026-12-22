@@ -1,0 +1,75 @@
+{
+  "batch_id": "pair01-a",
+  "config_sha256": "4fb1a7833636724ea0c1f0772998f32c3ede8f95031586cb4ba843283214b904",
+  "config": {
+    "scenarios": [
+      "S1",
+      "S4"
+    ],
+    "samples": 40,
+    "warmup": 10,
+    "gc_policy": "off_timed",
+    "golden_manifest_sha256": "de24a6ad5eea764652637f3e4b7edc7aeea729cd19841b9f3d2ba4e8f6e32efd",
+    "workload_table_sha256": "0086cace7a2b97d1",
+    "runner_sha256": "41d9d5a0b435ceacdb68f8cd50b621b5ea1560a77fd4b3fbdedb24f507e37484"
+  },
+  "workload_table_sha256": "0086cace7a2b97d1",
+  "results": {
+    "S1": {
+      "workload": {
+        "queued_requests": 1,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 74601.0,
+        "mean_ns": 74534,
+        "p95_ns": 78223,
+        "p99_ns": 80608,
+        "mad_ns": 1772.5,
+        "valid_samples": 40,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 1,
+        "scheduled_tokens": 128,
+        "ns_per_request": 74601.0,
+        "ns_per_token": 582.8
+      },
+      "output_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c"
+    },
+    "S4": {
+      "workload": {
+        "queued_requests": 64,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192
+      },
+      "stats": {
+        "median_ns": 752954.5,
+        "mean_ns": 751319,
+        "p95_ns": 774303,
+        "p99_ns": 789662,
+        "mad_ns": 10293.0,
+        "valid_samples": 40,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 64,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 11764.9,
+        "ns_per_token": 91.9
+      },
+      "output_sha256": "48afad965bf2cfcfa461071bdf0dea4ed93841a1e407c269819d7c7511e0a2a2"
+    }
+  },
+  "correctness": {
+    "S1": {
+      "reference_sha256": "a40d3d56bcdd578f889167bb26f307050be086394767bff61422daf1e97f856c",
+      "invalid_sample_ids": []
+    },
+    "S4": {
+      "reference_sha256": "48afad965bf2cfcfa461071bdf0dea4ed93841a1e407c269819d7c7511e0a2a2",
+      "invalid_sample_ids": []
+    }
+  }
+}

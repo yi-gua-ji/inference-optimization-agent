@@ -1,0 +1,16 @@
+INFO 12-22 14:45:33 [__init__.py:216] Automatically detected platform cuda.
+test_01_single_group_equivalence_prefix_caching_off (__main__.C1FastPathTests) ... ok
+test_02_single_group_equivalence_prefix_caching_on (__main__.C1FastPathTests) ... ok
+test_03_multi_group_sum_full_full (__main__.C1FastPathTests) ... ok
+test_04_multi_group_sum_cross_full (__main__.C1FastPathTests) ... ok
+test_05_cross_attention_branch_routes_encoder_tokens (__main__.C1FastPathTests) ... ok
+test_06_cross_attention_subclass_never_takes_fast_path (__main__.C1FastPathTests) ... ok
+test_07_evictable_computed_blocks_counted (__main__.C1FastPathTests) ... ok
+test_08_boundary_inputs (__main__.C1FastPathTests) ... ok
+test_09_allocation_flow_equivalence (__main__.C1FastPathTests)
+End-to-end style: drive the real allocate/save/free flow on TWO ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.024s
+
+OK

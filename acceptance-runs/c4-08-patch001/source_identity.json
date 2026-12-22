@@ -1,0 +1,27 @@
+{
+  "attempt": 2,
+  "base_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "candidate_id": "scheduler-patch-001",
+  "coordinator_expected_sha256": "702ceb15cc9fee9f753c4a39d3f65867b6c85f6d985bd09feaf9d3c7f9d35f74",
+  "coordinator_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-001/attempt-0002/source/vllm/v1/core/kv_cache_coordinator.py",
+  "coordinator_identity_ok": true,
+  "coordinator_sha256": "702ceb15cc9fee9f753c4a39d3f65867b6c85f6d985bd09feaf9d3c7f9d35f74",
+  "identity_sha256": "3ed91983c3bf47784e527fd5fd04d8e2855f815a72b93213b054b8c3449b360a",
+  "probe": {
+    "cuda_version": "12.8",
+    "pid": 980328,
+    "python_version": "3.10.12",
+    "role": "c4-08-build",
+    "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-001/attempt-0002/source/vllm/v1/core/sched/scheduler.py",
+    "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+    "source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-001/attempt-0002/source",
+    "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python3",
+    "torch_version": "2.8.0+cu128",
+    "vllm_available": true,
+    "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-001/attempt-0002/source/vllm/__init__.py",
+    "vllm_version": "0.10.2"
+  },
+  "resulting_source_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+  "scheduler_unchanged_note": "apply_patch_file touches kv_cache_coordinator.py only; resulting_source_sha256 (scheduler scope) equals the base hash by design and the coordinator is bound via modified_files_sha256",
+  "workspace": "candidate-workspaces/scheduler-patch-001/attempt-0002"
+}
