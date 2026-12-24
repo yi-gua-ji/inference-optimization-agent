@@ -1,0 +1,8 @@
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "pid=1943199 cpu=8 preset=formal samples=500 warmup=50 gc=off_timed", "ts": "2026-12-24T17:49:10+08:00", "type": "CAMPAIGN_START"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S7-D-a (1/80) kind=aa pair=p01 scenario=S7-D side=a order=1 worktree=/tmp/micro-src", "ts": "2026-12-24T17:49:10+08:00", "type": "START"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S7-D-a (1/80) golden_ok=1 samples=500", "ts": "2026-12-24T17:50:29+08:00", "type": "END"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S7-D-ap (2/80) kind=aa pair=p01 scenario=S7-D side=ap order=2 worktree=/tmp/micro-src", "ts": "2026-12-24T17:50:29+08:00", "type": "START"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S7-D-ap (2/80) golden_ok=1 samples=500", "ts": "2026-12-24T17:51:49+08:00", "type": "END"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S8-M-a (3/80) kind=aa pair=p01 scenario=S8-M side=a order=1 worktree=/tmp/micro-src", "ts": "2026-12-24T17:51:49+08:00", "type": "START"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S8-M-a (3/80) golden_ok=1 samples=500", "ts": "2026-12-24T17:53:10+08:00", "type": "END"}
+{"campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199", "message": "aa-p01-S8-M-ap (4/80) kind=aa pair=p01 scenario=S8-M side=ap order=2 worktree=/tmp/micro-src", "ts": "2026-12-24T17:53:10+08:00", "type": "START"}
