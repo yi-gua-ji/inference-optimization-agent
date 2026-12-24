@@ -1,0 +1,9 @@
+{
+  "archive": "cache/source/scheduler-source-c4-08-patch002.tar.gz",
+  "archive_sha256": "51d1f58f885d813a2cabf0bd439d1b7aca85fa786766e67b90563bbef6e10464",
+  "files": 3041,
+  "kv_cache_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+  "pax_comment": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+  "source_root": "candidate-workspaces/scheduler-patch-002/attempt-0001/source"
+}

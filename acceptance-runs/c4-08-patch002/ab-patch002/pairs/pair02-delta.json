@@ -1,0 +1,53 @@
+{
+  "pair": "pair02",
+  "per_scenario": {
+    "S1": {
+      "latency_change_pct": 10.093,
+      "improvement_pct": -10.093,
+      "baseline_median_ns": 69476.0,
+      "candidate_median_ns": 76488.5
+    },
+    "S2": {
+      "latency_change_pct": 1.408,
+      "improvement_pct": -1.408,
+      "baseline_median_ns": 160137.0,
+      "candidate_median_ns": 162391.0
+    },
+    "S3": {
+      "latency_change_pct": 1.053,
+      "improvement_pct": -1.053,
+      "baseline_median_ns": 411932.5,
+      "candidate_median_ns": 416270.5
+    },
+    "S4": {
+      "latency_change_pct": 0.459,
+      "improvement_pct": -0.459,
+      "baseline_median_ns": 750381.5,
+      "candidate_median_ns": 753824.0
+    },
+    "S5": {
+      "latency_change_pct": 0.334,
+      "improvement_pct": -0.334,
+      "baseline_median_ns": 758249.0,
+      "candidate_median_ns": 760780.0
+    },
+    "S6": {
+      "latency_change_pct": -0.824,
+      "improvement_pct": 0.824,
+      "baseline_median_ns": 321487.5,
+      "candidate_median_ns": 318837.5
+    },
+    "S7-D": {
+      "latency_change_pct": -7.872,
+      "improvement_pct": 7.872,
+      "baseline_median_ns": 426937.5,
+      "candidate_median_ns": 393329.5
+    },
+    "S8-M": {
+      "latency_change_pct": -2.404,
+      "improvement_pct": 2.404,
+      "baseline_median_ns": 1120018.0,
+      "candidate_median_ns": 1093092.5
+    }
+  }
+}

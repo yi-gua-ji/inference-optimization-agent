@@ -1,0 +1,14 @@
+{
+  "overall": "SUCCESS",
+  "rule": "SUCCESS if scenario median improvement > A/A max_abs_swing and all pair improvements > 0; NO_GAIN if |median| <= A/A max_abs_swing; REGRESSION if median < -A/A max_abs_swing",
+  "scenarios": {
+    "S1": "NO_GAIN",
+    "S2": "NO_GAIN",
+    "S3": "NO_GAIN",
+    "S4": "NO_GAIN",
+    "S5": "NO_GAIN",
+    "S6": "NO_GAIN",
+    "S7-D": "SUCCESS",
+    "S8-M": "SUCCESS"
+  }
+}

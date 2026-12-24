@@ -1,0 +1,1236 @@
+{
+  "batch_id": "pair04-ap",
+  "config_sha256": "fd5f99044ba046084f6bf0798973924d49c7374c96239e42f232eea0fe2a168f",
+  "config": {
+    "scenarios": [
+      "S7-D",
+      "S8-M"
+    ],
+    "samples": 500,
+    "warmup": 50,
+    "gc_policy": "off_timed",
+    "golden_manifest_sha256": "78a7120ea814b3cc5d58844f91007aab06004f27d23c7b01eaaa8b112ddd60a8",
+    "workload_table_sha256": "4f1e23e359083fe0",
+    "runner_sha256": "bc911efd759537870441de070f0038e391d62239d98583323a3f68d0aec5d400"
+  },
+  "simulation_note": "F03 S7-D/S8-M use an explicit stub transition: one un-timed schedule() establishes RUNNING, then simulated_output_tokens generated ids are appended to output_token_ids and mirrored as pending spec_token_ids, and num_computed_tokens is advanced by the same count. Boundary: exactly one generated token per request; multi-step decode evolution, sampling and CUDA execution are NOT simulated. The transition is validated outside the timed region.",
+  "workload_table_sha256": "4f1e23e359083fe0",
+  "results": {
+    "S7-D": {
+      "workload": {
+        "queued_requests": 64,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192,
+        "kind": "decode"
+      },
+      "stats": {
+        "median_ns": 434582.0,
+        "mean_ns": 435492,
+        "p95_ns": 451387,
+        "p99_ns": 464543,
+        "mad_ns": 5668.5,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 64,
+        "scheduled_tokens": 64,
+        "ns_per_request": 6790.3,
+        "ns_per_token": 6790.3
+      },
+      "output_sha256": "82b16f917d0a8e661468bd564345cbe3ac0d2e9fc4a208b28ee1d046658d8bbd",
+      "simulation_note": "F03 S7-D/S8-M use an explicit stub transition: one un-timed schedule() establishes RUNNING, then simulated_output_tokens generated ids are appended to output_token_ids and mirrored as pending spec_token_ids, and num_computed_tokens is advanced by the same count. Boundary: exactly one generated token per request; multi-step decode evolution, sampling and CUDA execution are NOT simulated. The transition is validated outside the timed region.",
+      "transition": [
+        {
+          "request_id": "0",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "1",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "2",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "3",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "4",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "5",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "6",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "7",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "8",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "9",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "10",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "11",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "12",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "13",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "14",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "15",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "16",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "17",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "18",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "19",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "20",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "21",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "22",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "23",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "24",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "25",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "26",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "27",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "28",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "29",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "30",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "31",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "32",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "33",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "34",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "35",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "36",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "37",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "38",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "39",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "40",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "41",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "42",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "43",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "44",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "45",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "46",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "47",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "48",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "49",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "50",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "51",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "52",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "53",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "54",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "55",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "56",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "57",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "58",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "59",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "60",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "61",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "62",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "63",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        }
+      ]
+    },
+    "S8-M": {
+      "workload": {
+        "queued_requests": 128,
+        "prompt_tokens": 128,
+        "max_num_seqs": 128,
+        "max_num_batched_tokens": 8192,
+        "kind": "mixed"
+      },
+      "stats": {
+        "median_ns": 1092991.0,
+        "mean_ns": 1108466,
+        "p95_ns": 1227469,
+        "p99_ns": 1276340,
+        "mad_ns": 10066.0,
+        "valid_samples": 500,
+        "invalid_samples": 0,
+        "invalid_sample_ids": [],
+        "scheduled_requests": 128,
+        "scheduled_tokens": 8192,
+        "ns_per_request": 8539.0,
+        "ns_per_token": 133.4
+      },
+      "output_sha256": "dd665042734849ea99d0e2def2bcd2fbb48332b610b6deee0c7dcd53df7991b2",
+      "simulation_note": "F03 S7-D/S8-M use an explicit stub transition: one un-timed schedule() establishes RUNNING, then simulated_output_tokens generated ids are appended to output_token_ids and mirrored as pending spec_token_ids, and num_computed_tokens is advanced by the same count. Boundary: exactly one generated token per request; multi-step decode evolution, sampling and CUDA execution are NOT simulated. The transition is validated outside the timed region.",
+      "transition": [
+        {
+          "request_id": "0",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "1",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "2",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "3",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "4",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "5",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "6",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "7",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "8",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "9",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "10",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "11",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "12",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "13",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "14",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "15",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "16",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "17",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "18",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "19",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "20",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "21",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "22",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "23",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "24",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "25",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "26",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "27",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "28",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "29",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "30",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "31",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "32",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "33",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "34",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "35",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "36",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "37",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "38",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "39",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "40",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "41",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "42",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "43",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "44",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "45",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "46",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "47",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "48",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "49",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "50",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "51",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "52",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "53",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "54",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "55",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "56",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "57",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "58",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "59",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "60",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "61",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "62",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        },
+        {
+          "request_id": "63",
+          "num_computed_tokens_before": 128,
+          "num_computed_tokens_after": 129,
+          "num_prompt_tokens": 128,
+          "max_tokens": 16,
+          "simulated_output_tokens": 1,
+          "num_tokens_with_spec": 130
+        }
+      ]
+    }
+  },
+  "correctness": {
+    "S7-D": {
+      "reference_sha256": "82b16f917d0a8e661468bd564345cbe3ac0d2e9fc4a208b28ee1d046658d8bbd",
+      "invalid_sample_ids": []
+    },
+    "S8-M": {
+      "reference_sha256": "dd665042734849ea99d0e2def2bcd2fbb48332b610b6deee0c7dcd53df7991b2",
+      "invalid_sample_ids": []
+    }
+  }
+}

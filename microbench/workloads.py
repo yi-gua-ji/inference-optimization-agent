@@ -19,6 +19,14 @@ SCENARIOS = {
            "max_num_batched_tokens": 8192},
     "S6": {"queued_requests": 32, "prompt_tokens": 512, "max_num_seqs": 128,
            "max_num_batched_tokens": 8192},
+    # F-03: dedicated decode and mixed scenarios (state advanced to RUNNING
+    # by one un-timed schedule() + simulated single-token transition).
+    # `kind` is consumed by benchmark_scheduler; all four capacity keys keep
+    # the S1-S6 contract.
+    "S7-D": {"queued_requests": 64, "prompt_tokens": 128, "max_num_seqs": 128,
+             "max_num_batched_tokens": 8192, "kind": "decode"},
+    "S8-M": {"queued_requests": 128, "prompt_tokens": 128, "max_num_seqs": 128,
+             "max_num_batched_tokens": 8192, "kind": "mixed"},
     # H2 (Commit: request-granularity study): fixed 8192-token budget,
     # varying the number of scheduled requests. Queue scale follows the
     # request count so queueing depth stays comparable to S-series.

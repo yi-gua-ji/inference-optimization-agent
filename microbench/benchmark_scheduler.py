@@ -36,26 +36,95 @@ from microbench import workloads as workload_table
 from microbench.scheduler_fixture import build_state, summarize_state
 
 
+SIMULATION_NOTE = (
+    "F03 S7-D/S8-M use an explicit stub transition: one un-timed schedule() "
+    "establishes RUNNING, then simulated_output_tokens generated ids are "
+    "appended to output_token_ids and mirrored as pending spec_token_ids, and "
+    "num_computed_tokens is advanced by the same count. Boundary: exactly one "
+    "generated token per request; multi-step decode evolution, sampling and "
+    "CUDA execution are NOT simulated. The transition is validated outside "
+    "the timed region."
+)
+
+
+def advance_running_requests(scheduler, output, simulated_tokens=1):
+    """Simulate the engine's update_from_output() for RUNNING requests.
+
+    Mirrors profile_v2.advance_running_requests: legal transition checks and
+    explicit op values are validated before the next timed schedule().
+    """
+    scheduled = dict(getattr(output, "num_scheduled_tokens", {}) or {})
+    running = {getattr(req, "request_id", str(req)): req
+               for req in scheduler.running}
+    records = []
+    for request_id in scheduled:
+        req = running.get(request_id)
+        if req is None:
+            raise RuntimeError(
+                f"simulated request {request_id} is not in scheduler.running")
+        before = int(getattr(req, "num_computed_tokens", 0))
+        prompt = int(getattr(req, "num_prompt_tokens", before))
+        max_tokens = int(getattr(req, "max_tokens", 0) or 0)
+        after = before + simulated_tokens
+        if after < prompt or after > prompt + max_tokens:
+            raise RuntimeError(
+                f"illegal num_computed_tokens transition {request_id}: "
+                f"{before} -> {after}")
+        req.append_output_token_ids([0] * simulated_tokens)
+        spec = getattr(req, "spec_token_ids", None)
+        if spec is not None:
+            spec.extend([0] * simulated_tokens)
+        req.num_computed_tokens = after
+        records.append({
+            "request_id": request_id,
+            "num_computed_tokens_before": before,
+            "num_computed_tokens_after": after,
+            "num_prompt_tokens": prompt,
+            "max_tokens": max_tokens,
+            "simulated_output_tokens": simulated_tokens,
+            "num_tokens_with_spec": getattr(req, "num_tokens_with_spec", None),
+        })
+    if not records:
+        raise RuntimeError("no RUNNING request could be advanced to decode")
+    return records
+
+
+def prepare_state(worktree, workload, simulated_tokens=1):
+    """Fresh scheduler state; for decode/mixed, one un-timed schedule() plus
+    the validated simulated transition establishes the legal RUNNING state."""
+    scheduler = build_state(worktree, workload)
+    transition = []
+    if workload.get("kind") in ("decode", "mixed"):
+        warm_output = scheduler.schedule()
+        transition = advance_running_requests(
+            scheduler, warm_output, simulated_tokens=simulated_tokens)
+        del warm_output
+    return scheduler, transition
+
+
 def frozen_reference(worktree, workload):
     """A dedicated reference build freezes the expected logical state before
     any timed measurement (exploratory mode only)."""
-    scheduler = build_state(worktree, workload)
+    scheduler, transition = prepare_state(worktree, workload)
     output = scheduler.schedule()
     state, digest = summarize_state(scheduler, output)
     del output, scheduler
-    return state, digest
+    return state, digest, transition
 
 
 def measure(worktree, workload, warmup, samples, reference_digest,
             gc_policy="default"):
     """Timed samples; construction and validation outside the clock."""
     for _ in range(warmup):
-        scheduler = build_state(worktree, workload)
+        scheduler, _ = prepare_state(worktree, workload)
         scheduler.schedule()
         del scheduler
     records = []
+    transition = []
     for sample_id in range(samples):
-        scheduler = build_state(worktree, workload)
+        scheduler, step_transition = prepare_state(worktree, workload)
+        if not transition:
+            transition = step_transition
         gc_was_enabled = gc.isenabled()
         if gc_policy == "off_timed":
             gc.disable()
@@ -75,7 +144,7 @@ def measure(worktree, workload, warmup, samples, reference_digest,
                         "scheduled_tokens": state["total_num_scheduled_tokens"],
                         "output_sha256": digest, "valid": valid,
                         "state": state})
-    return records
+    return records, transition
 
 
 def percentile(values, fraction):
@@ -166,14 +235,18 @@ def main():
         if scenarios_digests is not None:
             reference_digest = scenarios_digests[name]
         else:
-            _, reference_digest = frozen_reference(args.worktree, workload)
-        records = measure(args.worktree, workload, args.warmup,
-                          args.samples, reference_digest, args.gc_policy)
+            _, reference_digest, _ = frozen_reference(args.worktree, workload)
+        records, transition = measure(args.worktree, workload, args.warmup,
+                                      args.samples, reference_digest,
+                                      args.gc_policy)
         stats = compute_statistics(records)
         correctness[name] = {"reference_sha256": reference_digest,
                              "invalid_sample_ids": stats["invalid_sample_ids"]}
         summary[name] = {"workload": workload, "stats": stats,
                          "output_sha256": reference_digest}
+        if transition:
+            summary[name]["simulation_note"] = SIMULATION_NOTE
+            summary[name]["transition"] = transition
         records_out.extend(dict(record, batch_id=args.batch_id,
                                 scenario=name) for record in records)
         print(name, json.dumps(stats), flush=True)
@@ -182,6 +255,7 @@ def main():
         encoding="utf-8")
     (out_dir / f"summary-{args.batch_id}.json").write_text(json.dumps(
         {"batch_id": args.batch_id, **fingerprint,
+         "simulation_note": SIMULATION_NOTE,
          "workload_table_sha256": workload_table.fingerprint(),
          "results": summary, "correctness": correctness}, indent=2) + "\n",
         encoding="utf-8")

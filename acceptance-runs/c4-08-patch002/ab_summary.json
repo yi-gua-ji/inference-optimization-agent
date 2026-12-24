@@ -1,0 +1,218 @@
+{
+  "S1": {
+    "aggregate": {
+      "baseline_median_ns": 71141.25,
+      "candidate_median_ns": 74107.5,
+      "mad_pct": 5.788,
+      "max_abs_swing_pct": 10.093,
+      "max_pct": 1.483,
+      "median_pct": -4.305,
+      "min_pct": -10.093,
+      "pairs": 2
+    },
+    "local_status": "NO_GAIN",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 72806.5,
+        "candidate_median_ns": 71726.5,
+        "improvement_pct": 1.483,
+        "latency_change_pct": -1.483
+      },
+      "pair02": {
+        "baseline_median_ns": 69476.0,
+        "candidate_median_ns": 76488.5,
+        "improvement_pct": -10.093,
+        "latency_change_pct": 10.093
+      }
+    }
+  },
+  "S2": {
+    "aggregate": {
+      "baseline_median_ns": 159106.25,
+      "candidate_median_ns": 159613.0,
+      "mad_pct": 1.097,
+      "max_abs_swing_pct": 1.408,
+      "max_pct": 0.785,
+      "median_pct": -0.311,
+      "min_pct": -1.408,
+      "pairs": 2
+    },
+    "local_status": "NO_GAIN",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 158075.5,
+        "candidate_median_ns": 156835.0,
+        "improvement_pct": 0.785,
+        "latency_change_pct": -0.785
+      },
+      "pair02": {
+        "baseline_median_ns": 160137.0,
+        "candidate_median_ns": 162391.0,
+        "improvement_pct": -1.408,
+        "latency_change_pct": 1.408
+      }
+    }
+  },
+  "S3": {
+    "aggregate": {
+      "baseline_median_ns": 412506.0,
+      "candidate_median_ns": 409986.25,
+      "mad_pct": 1.661,
+      "max_abs_swing_pct": 2.27,
+      "max_pct": 2.27,
+      "median_pct": 0.609,
+      "min_pct": -1.053,
+      "pairs": 2
+    },
+    "local_status": "NO_GAIN",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 413079.5,
+        "candidate_median_ns": 403702.0,
+        "improvement_pct": 2.27,
+        "latency_change_pct": -2.27
+      },
+      "pair02": {
+        "baseline_median_ns": 411932.5,
+        "candidate_median_ns": 416270.5,
+        "improvement_pct": -1.053,
+        "latency_change_pct": 1.053
+      }
+    }
+  },
+  "S4": {
+    "aggregate": {
+      "baseline_median_ns": 752868.25,
+      "candidate_median_ns": 743882.5,
+      "mad_pct": 1.647,
+      "max_abs_swing_pct": 2.835,
+      "max_pct": 2.835,
+      "median_pct": 1.188,
+      "min_pct": -0.459,
+      "pairs": 2
+    },
+    "local_status": "NO_GAIN",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 755355.0,
+        "candidate_median_ns": 733941.0,
+        "improvement_pct": 2.835,
+        "latency_change_pct": -2.835
+      },
+      "pair02": {
+        "baseline_median_ns": 750381.5,
+        "candidate_median_ns": 753824.0,
+        "improvement_pct": -0.459,
+        "latency_change_pct": 0.459
+      }
+    }
+  },
+  "S5": {
+    "aggregate": {
+      "baseline_median_ns": 759233.25,
+      "candidate_median_ns": 752229.25,
+      "mad_pct": 1.255,
+      "max_abs_swing_pct": 2.176,
+      "max_pct": 2.176,
+      "median_pct": 0.921,
+      "min_pct": -0.334,
+      "pairs": 2
+    },
+    "local_status": "NO_GAIN",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 760217.5,
+        "candidate_median_ns": 743678.5,
+        "improvement_pct": 2.176,
+        "latency_change_pct": -2.176
+      },
+      "pair02": {
+        "baseline_median_ns": 758249.0,
+        "candidate_median_ns": 760780.0,
+        "improvement_pct": -0.334,
+        "latency_change_pct": 0.334
+      }
+    }
+  },
+  "S6": {
+    "aggregate": {
+      "baseline_median_ns": 321083.0,
+      "candidate_median_ns": 317509.0,
+      "mad_pct": 0.29,
+      "max_abs_swing_pct": 1.403,
+      "max_pct": 1.403,
+      "median_pct": 1.113,
+      "min_pct": 0.824,
+      "pairs": 2
+    },
+    "local_status": "NO_GAIN",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 320678.5,
+        "candidate_median_ns": 316180.5,
+        "improvement_pct": 1.403,
+        "latency_change_pct": -1.403
+      },
+      "pair02": {
+        "baseline_median_ns": 321487.5,
+        "candidate_median_ns": 318837.5,
+        "improvement_pct": 0.824,
+        "latency_change_pct": -0.824
+      }
+    }
+  },
+  "S7-D": {
+    "aggregate": {
+      "baseline_median_ns": 432005.0,
+      "candidate_median_ns": 397441.75,
+      "mad_pct": 0.127,
+      "max_abs_swing_pct": 8.126,
+      "max_pct": 8.126,
+      "median_pct": 7.999,
+      "min_pct": 7.872,
+      "pairs": 2
+    },
+    "local_status": "SUCCESS",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 437072.5,
+        "candidate_median_ns": 401554.0,
+        "improvement_pct": 8.126,
+        "latency_change_pct": -8.126
+      },
+      "pair02": {
+        "baseline_median_ns": 426937.5,
+        "candidate_median_ns": 393329.5,
+        "improvement_pct": 7.872,
+        "latency_change_pct": -7.872
+      }
+    }
+  },
+  "S8-M": {
+    "aggregate": {
+      "baseline_median_ns": 1128735.75,
+      "candidate_median_ns": 1089019.25,
+      "mad_pct": 1.106,
+      "max_abs_swing_pct": 4.616,
+      "max_pct": 4.616,
+      "median_pct": 3.51,
+      "min_pct": 2.404,
+      "pairs": 2
+    },
+    "local_status": "SUCCESS",
+    "pairs": {
+      "pair01": {
+        "baseline_median_ns": 1137453.5,
+        "candidate_median_ns": 1084946.0,
+        "improvement_pct": 4.616,
+        "latency_change_pct": -4.616
+      },
+      "pair02": {
+        "baseline_median_ns": 1120018.0,
+        "candidate_median_ns": 1093092.5,
+        "improvement_pct": 2.404,
+        "latency_change_pct": -2.404
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+[2026-12-24T14:13:50+08:00] PIPELINE-START
+[2026-12-24T14:13:50+08:00] STEP 1 targeted regression
+TARGETED-EXIT 1
+ABORT: targeted regression failed, no performance experiments
+[2026-12-24T14:16:04+08:00] PIPELINE-ABORT

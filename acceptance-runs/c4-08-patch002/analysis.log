@@ -1,0 +1,28 @@
+AA-NOISE {
+  "S7-D": {
+    "median_pct": 0.126,
+    "mad_pct": 0.083,
+    "min_pct": -0.848,
+    "max_pct": 1.584,
+    "max_abs_swing_pct": 1.584,
+    "pairs": 5
+  },
+  "S8-M": {
+    "median_pct": 0.335,
+    "mad_pct": 0.57,
+    "min_pct": -0.53,
+    "max_pct": 1.302,
+    "max_abs_swing_pct": 1.302,
+    "pairs": 5
+  }
+}
+AB-SUMMARY
+S1 {'median_pct': -4.305, 'mad_pct': 5.788, 'min_pct': -10.093, 'max_pct': 1.483, 'max_abs_swing_pct': 10.093, 'pairs': 2, 'baseline_median_ns': 71141.25, 'candidate_median_ns': 74107.5} NO_GAIN
+S2 {'median_pct': -0.311, 'mad_pct': 1.097, 'min_pct': -1.408, 'max_pct': 0.785, 'max_abs_swing_pct': 1.408, 'pairs': 2, 'baseline_median_ns': 159106.25, 'candidate_median_ns': 159613.0} NO_GAIN
+S3 {'median_pct': 0.609, 'mad_pct': 1.661, 'min_pct': -1.053, 'max_pct': 2.27, 'max_abs_swing_pct': 2.27, 'pairs': 2, 'baseline_median_ns': 412506.0, 'candidate_median_ns': 409986.25} NO_GAIN
+S4 {'median_pct': 1.188, 'mad_pct': 1.647, 'min_pct': -0.459, 'max_pct': 2.835, 'max_abs_swing_pct': 2.835, 'pairs': 2, 'baseline_median_ns': 752868.25, 'candidate_median_ns': 743882.5} NO_GAIN
+S5 {'median_pct': 0.921, 'mad_pct': 1.255, 'min_pct': -0.334, 'max_pct': 2.176, 'max_abs_swing_pct': 2.176, 'pairs': 2, 'baseline_median_ns': 759233.25, 'candidate_median_ns': 752229.25} NO_GAIN
+S6 {'median_pct': 1.113, 'mad_pct': 0.29, 'min_pct': 0.824, 'max_pct': 1.403, 'max_abs_swing_pct': 1.403, 'pairs': 2, 'baseline_median_ns': 321083.0, 'candidate_median_ns': 317509.0} NO_GAIN
+S7-D {'median_pct': 7.999, 'mad_pct': 0.127, 'min_pct': 7.872, 'max_pct': 8.126, 'max_abs_swing_pct': 8.126, 'pairs': 2, 'baseline_median_ns': 432005.0, 'candidate_median_ns': 397441.75} SUCCESS
+S8-M {'median_pct': 3.51, 'mad_pct': 1.106, 'min_pct': 2.404, 'max_pct': 4.616, 'max_abs_swing_pct': 4.616, 'pairs': 2, 'baseline_median_ns': 1128735.75, 'candidate_median_ns': 1089019.25} SUCCESS
+LOCAL-VERDICT SUCCESS

@@ -1,0 +1,26 @@
+{
+  "attempt": 1,
+  "base_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "base_source_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+  "base_worktree": "/tmp/micro-src",
+  "candidate_id": "scheduler-patch-002",
+  "candidate_type": "candidate",
+  "created_utc": "2026-12-24T06:02:53Z",
+  "environment_sha256": "ad42c01504352ff428166853b72f913d9aeab8ed38037d14b4f9673f4a9cb1a6",
+  "frozen": true,
+  "modified_files": [
+    "vllm/v1/core/kv_cache_manager.py",
+    "vllm/v1/core/sched/scheduler.py"
+  ],
+  "modified_files_sha256": {
+    "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+  },
+  "patch_sha256": "2f381a06b23c793f3acf57ecf522aef5c60122d6529c960f05d3bf6819eb19b8",
+  "patch_spec": {
+    "apply_patch_file": "acceptance-runs/c4-08-patch002/d1-block-ids.diff"
+  },
+  "resulting_source_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+  "source_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+  "workspace_path": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001"
+}

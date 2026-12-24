@@ -9,7 +9,7 @@ Presets (warmup, samples per scenario):
 - formal:   final acceptance (paired, calibrated thresholds apply)
 """
 PRESETS = {"smoke": (10, 30), "standard": (20, 100), "formal": (50, 500)}
-VALID_SCENARIOS = ("S1", "S2", "S3", "S4", "S5", "S6")
+VALID_SCENARIOS = ("S1", "S2", "S3", "S4", "S5", "S6", "S7-D", "S8-M")
 # Server execution environment: matches the formal calibration conditions.
 SERVER_PYTHON = ".venv/bin/python"
 SERVER_CPU = 8

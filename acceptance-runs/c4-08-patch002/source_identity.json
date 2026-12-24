@@ -1,0 +1,30 @@
+{
+  "attempt": 1,
+  "base_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "base_source_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+  "base_worktree": "/tmp/micro-src",
+  "baseline_kv_cache_manager_sha256": "fd7124cd70cdd4a6a23a9c93d86736c89508cdcbe109496b630a20dfcab7a8d9",
+  "baseline_scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+  "candidate_id": "scheduler-patch-002",
+  "identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+  "kv_cache_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+  "modified_files": [
+    "vllm/v1/core/kv_cache_manager.py",
+    "vllm/v1/core/sched/scheduler.py"
+  ],
+  "modified_files_sha256": {
+    "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+  },
+  "patch_sha256": "2f381a06b23c793f3acf57ecf522aef5c60122d6529c960f05d3bf6819eb19b8",
+  "patch_spec": {
+    "apply_patch_file": "acceptance-runs/c4-08-patch002/d1-block-ids.diff"
+  },
+  "pinned_source_unmodified": true,
+  "platform": "posix",
+  "python_version": "3.10.12",
+  "resulting_source_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+  "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+  "source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+  "workspace": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001"
+}

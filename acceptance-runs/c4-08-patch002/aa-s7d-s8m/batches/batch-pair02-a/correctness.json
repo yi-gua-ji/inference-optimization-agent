@@ -1,0 +1,10 @@
+{
+  "S7-D": {
+    "reference_sha256": "82b16f917d0a8e661468bd564345cbe3ac0d2e9fc4a208b28ee1d046658d8bbd",
+    "invalid_sample_ids": []
+  },
+  "S8-M": {
+    "reference_sha256": "dd665042734849ea99d0e2def2bcd2fbb48332b610b6deee0c7dcd53df7991b2",
+    "invalid_sample_ids": []
+  }
+}
