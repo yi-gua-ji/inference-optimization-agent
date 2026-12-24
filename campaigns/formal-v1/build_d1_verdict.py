@@ -17,6 +17,7 @@ evaluation.acceptance_engine.judge_with_reason(). `rollback_action` is a
 clearly-labelled policy action derived from that verdict, NOT an engine
 judgment.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -40,9 +41,11 @@ from evaluation.acceptance_report import build_report  # noqa: E402
 from evaluation.candidate_workspace import load_manifest, source_root_of  # noqa: E402
 from microbench import workloads as workload_table  # noqa: E402
 
-ACC = ROOT / "acceptance-runs" / "c4-08-patch002-l4"
 D1 = ROOT / "acceptance-runs" / "c4-08-patch002"
-L4 = ACC / "l4"
+DEFAULT_OUT_DIR = ROOT / "acceptance-runs" / "c4-08-patch002-l4"
+DEFAULT_L3_CAMPAIGN = D1 / "ab-patch002"
+DEFAULT_L3_SUMMARY = D1 / "ab_summary.json"
+DEFAULT_AA_NOISE = D1 / "aa_noise.json"
 CAND = ROOT / "candidate-workspaces" / "scheduler-patch-002" / "attempt-0001"
 SCENARIOS = ("S1", "S2", "S3", "S4", "S5", "S6")
 SUPP_SCENARIOS = ("S7-D", "S8-M")
@@ -98,7 +101,29 @@ def _finite_positive(value):
     return _finite_number(value) and value > 0
 
 
-def main():
+def parse_args(argv=None):
+    """Optional versioned re-evaluation paths; defaults reproduce the
+    historical D1 verdict verbatim."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR),
+                        help="Output directory for verdict.json / "
+                             "combined_evidence.json / REPORT.md")
+    parser.add_argument("--l3-campaign", default=str(DEFAULT_L3_CAMPAIGN),
+                        help="L3 formal paired campaign directory")
+    parser.add_argument("--l3-summary", default=str(DEFAULT_L3_SUMMARY),
+                        help="L3 per-scenario aggregate summary JSON")
+    parser.add_argument("--aa-noise", default=str(DEFAULT_AA_NOISE),
+                        help="S7-D/S8-M A/A noise JSON")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    ACC = Path(args.out_dir)
+    L3_CAMPAIGN = Path(args.l3_campaign)
+    L3_SUMMARY = Path(args.l3_summary)
+    AA_NOISE = Path(args.aa_noise)
+    L4 = ACC / "l4"
     manifest, _record = load_manifest(CAND)
     identity = manifest.identity_sha256()
     source = source_root_of(CAND)
@@ -332,9 +357,9 @@ def main():
     # registered scenarios (S1-S6) via `results`; S7-D/S8-M are preserved
     # verbatim in `supplementary_results` / `all_scenario_results` and in
     # REPORT.md, not discarded.
-    ab = jload(D1 / "ab_summary.json", {})
-    aa = jload(D1 / "aa_noise.json", {})
-    ab_pair_files = sorted((D1 / "ab-patch002" / "pairs")
+    ab = jload(L3_SUMMARY, {})
+    aa = jload(AA_NOISE, {})
+    ab_pair_files = sorted((L3_CAMPAIGN / "pairs")
                            .glob("pair*-delta.json"))
     ab_pair_deltas = {
         p.stem.replace("-delta", ""): jload(p, {}) for p in ab_pair_files}
@@ -346,7 +371,7 @@ def main():
     # run_aa_ab.sh. Missing preset/cpu_affinity/gc_policy/samples/warmup/
     # scenarios/golden validity explicitly marks L3 invalid.
     l3_meta = validate_l3_metadata(
-        D1 / "ab-patch002",
+        L3_CAMPAIGN,
         expected_scenarios=ALL_SCENARIOS,
         expected_samples=500, expected_warmup=50,
         expected_gc_policy="off_timed", expected_preset="formal",
@@ -399,8 +424,10 @@ def main():
     expected_pairs = len(ab_pair_deltas)
     records_valid = {sc: _paired_record_valid(rec, expected_pairs)
                      for sc, rec in micro_records.items()}
-    aa_pairs = len(list((D1 / "aa-s7d-s8m" / "pairs")
-                        .glob("pair*-delta.json")))
+    # A/A pair count comes from the selected --aa-noise evidence itself,
+    # never from a stale A/A directory that may not match this L3 campaign.
+    aa_pairs = max([aa.get(sc, {}).get("pairs") or 0
+                    for sc in SUPP_SCENARIOS] or [0])
     aa_calibration_ok = bool(
         aa_pairs >= 3 and aa and all(
             aa.get(sc, {}).get("pairs") == aa_pairs
@@ -678,6 +705,10 @@ def main():
 
     result = {
         "campaign": "c4-08-patch002",
+        "out_dir": str(ACC),
+        "l3_campaign": str(L3_CAMPAIGN),
+        "l3_summary": str(L3_SUMMARY),
+        "aa_noise": str(AA_NOISE),
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "candidate_id": manifest.candidate_id,
         "candidate_identity_sha256": identity,
@@ -764,8 +795,12 @@ def main():
             point["pct"], point["load"], point["pair"],
             point["metric"], point["direction"])
 
+    try:
+        out_label = str(ACC.relative_to(ROOT))
+    except ValueError:
+        out_label = str(ACC)
     L = ["# C4-08 D1 (scheduler-patch-002) Formal Verdict", "",
-         "campaign: `acceptance-runs/c4-08-patch002-l4`",
+         "campaign: `%s`" % out_label,
          "candidate identity: `%s` (attempt %d)" % (identity, manifest.attempt),
          "generated: %s" % result["generated_utc"], "",
          "## 优化判定 (AcceptanceEngine optimization verdict)", "",
