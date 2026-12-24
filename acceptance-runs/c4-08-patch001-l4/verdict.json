@@ -1,0 +1,124 @@
+{
+  "campaign": "c4-08-patch001",
+  "candidate_id": "scheduler-patch-001",
+  "candidate_identity": "see acceptance-runs/c4-08-patch001/candidate-manifest.json",
+  "patch_sha256": "17bf9f960a38adb8be0397669226dc51ceb1d597a0c1b28538e08e0effd0b3f9",
+  "base_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "decision": "ROLLBACK_NO_GAIN",
+  "decision_stage": "final_aggregation",
+  "reason_code": "NO_E2E_GAIN",
+  "reason_detail": "24/24 L4 arms identity_ok (scheduler caafaae5 + kv_cache_coordinator 702ceb15 on ap arms); best hard-metric delta 1.547% (E2 p99_ttft_ms) and best output_throughput 0.523% (E2) are far below the 5% acceptance threshold and within A/A noise. L3 standard 2-pair results are contaminated by a pair02 baseline-arm stall (S1 baseline 89452ns vs 72502ns in pair01) and show sign-mixed +-5..19% values that cannot be attributed to this <2%-ceiling patch. Smoke pairs within noise. No correctness failure (9 targeted tests, 46 upstream tests, L2 Golden S1-S6 x100 0 invalid). Accept criterion not met; rollback candidate, keep all evidence.",
+  "consumed_evidence": [
+    "candidate_identity",
+    "build",
+    "unit_tests",
+    "correctness",
+    "microbenchmark",
+    "e2e"
+  ],
+  "missing_evidence": [],
+  "skipped_stages": [],
+  "l1": {
+    "upstream_tests": 46,
+    "passed": true,
+    "targeted_tests": 9,
+    "targeted_passed": true
+  },
+  "l2": {
+    "golden_scenarios": 6,
+    "samples_per_scenario": 100,
+    "invalid_samples": 0,
+    "passed": true
+  },
+  "l3": {
+    "preset": "standard",
+    "pairs": 2,
+    "samples": 500,
+    "contaminated": true,
+    "contamination_note": "pair02 baseline arm stall (S1 89452 vs 72502 ns, S2 207839 vs 157458 ns); sign-mixed deltas not attributable to C1"
+  },
+  "l4": {
+    "loads": 4,
+    "pairs_per_load": 3,
+    "total_arms": 24,
+    "identity_ok_arms": 24,
+    "per_load": {
+      "E1": {
+        "pairs": 3,
+        "output_throughput_pct": -0.07,
+        "best_hard_delta_pct": 1.099,
+        "all_metrics": {
+          "output_throughput": -0.07,
+          "request_throughput": -0.07,
+          "p50_ttft_ms": -0.274,
+          "p95_ttft_ms": -0.941,
+          "p99_ttft_ms": -1.099,
+          "p50_tpot_ms": -0.089,
+          "p95_tpot_ms": -0.201,
+          "p99_tpot_ms": -0.162,
+          "p50_e2el_ms": -0.067,
+          "p95_e2el_ms": -0.171,
+          "p99_e2el_ms": -0.146
+        }
+      },
+      "E2": {
+        "pairs": 3,
+        "output_throughput_pct": 0.523,
+        "best_hard_delta_pct": 1.547,
+        "all_metrics": {
+          "output_throughput": 0.523,
+          "request_throughput": 0.523,
+          "p50_ttft_ms": 0.356,
+          "p95_ttft_ms": 1.075,
+          "p99_ttft_ms": 1.547,
+          "p50_tpot_ms": 0.7,
+          "p95_tpot_ms": 0.414,
+          "p99_tpot_ms": 0.394,
+          "p50_e2el_ms": 0.404,
+          "p95_e2el_ms": 0.641,
+          "p99_e2el_ms": 0.676
+        }
+      },
+      "E3": {
+        "pairs": 3,
+        "output_throughput_pct": 0.012,
+        "best_hard_delta_pct": 0.183,
+        "all_metrics": {
+          "output_throughput": 0.012,
+          "request_throughput": 0.012,
+          "p50_ttft_ms": 0.001,
+          "p95_ttft_ms": 0.113,
+          "p99_ttft_ms": 0.183,
+          "p50_tpot_ms": 0.016,
+          "p95_tpot_ms": 0.105,
+          "p99_tpot_ms": 0.046,
+          "p50_e2el_ms": -0.018,
+          "p95_e2el_ms": 0.113,
+          "p99_e2el_ms": 0.15
+        }
+      },
+      "E4": {
+        "pairs": 3,
+        "output_throughput_pct": 0.132,
+        "best_hard_delta_pct": 0.62,
+        "all_metrics": {
+          "output_throughput": 0.132,
+          "request_throughput": 0.132,
+          "p50_ttft_ms": -0.414,
+          "p95_ttft_ms": 0.319,
+          "p99_ttft_ms": 0.62,
+          "p50_tpot_ms": -0.106,
+          "p95_tpot_ms": 0.005,
+          "p99_tpot_ms": 0.138,
+          "p50_e2el_ms": 0.009,
+          "p95_e2el_ms": 0.031,
+          "p99_e2el_ms": 0.32
+        }
+      }
+    }
+  },
+  "policy_threshold_min_e2e_gain_pct": 5.0,
+  "contaminated_samples": [
+    "l3-standard pair02 baseline arm (preserved, not dropped)"
+  ]
+}
