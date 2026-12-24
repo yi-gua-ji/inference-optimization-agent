@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT))
 
 from evaluation.acceptance_evidence import sanitize  # noqa: E402
 from evaluation.acceptance_engine import judge_with_reason  # noqa: E402
+from evaluation.acceptance_evidence_contract import (  # noqa: E402
+    METRIC_SEMANTICS, validate_l4_pairs)
 from evaluation.acceptance_policy import AcceptancePolicy  # noqa: E402
 from evaluation.acceptance_report import build_report  # noqa: E402
 from evaluation.candidate_workspace import load_manifest, source_root_of  # noqa: E402
@@ -84,7 +86,8 @@ def main():
     manifest, _record = load_manifest(CAND)
     identity = manifest.identity_sha256()
     policy = AcceptancePolicy.from_files(
-        ROOT / "experiments" / "microbenchmark" / "calibration.json")
+        ROOT / "experiments" / "microbenchmark" / "calibration.json",
+        ROOT / "evaluation" / "acceptance_policy_v2.json")
     contamination = []
 
     # ---------------- L1 build identity ----------------
@@ -319,56 +322,36 @@ def main():
     }, status="invalid")
 
     # ---------------- L4 e2e (24 real arms + 12 pair deltas) ----------------
+    # F-04.5: exact 3 independent (a, ap) pairs per load, strict identity /
+    # workload / raw-metric validation, and per-pair median as the PRIMARY
+    # judged metric (raw arm medians preserved for independent recompute).
     arm_records = [jload(p, {}) for p in sorted(
         (L4 / "arms").glob("*/arm_identity.json"))]
-    runs = {}
-    for rec in arm_records:
-        if rec.get("medians") and rec.get("workload_sha256"):
-            runs[(rec.get("load"), rec.get("pair"), rec.get("variant"))] = rec
-    failed_arms = [r for r in arm_records
-                   if r.get("returncode") != 0 or not r.get("identity_ok")]
-    for r in failed_arms:
-        contamination.append("L4 failed arm %s (rc=%s identity_ok=%s)" % (
-            r.get("arm_id"), r.get("returncode"), r.get("identity_ok")))
     pair_deltas = jload(L4 / "pair_deltas.json", {})
     agg = jload(L4 / "aggregate.json", {})
-
-    loads = {}
-    for load in LOADS:
-        a = [r for (l, _p, v), r in runs.items() if l == load and v == "a"]
-        ap = [r for (l, _p, v), r in runs.items() if l == load and v == "ap"]
-        if not a or not ap:
-            continue
-        wl_a = sorted({r["workload_sha256"] for r in a})
-        wl_ap = sorted({r["workload_sha256"] for r in ap})
-        if len(wl_a) != 1 or len(wl_ap) != 1 or wl_a[0] != wl_ap[0]:
-            loads[load] = {"workload_mismatch": True,
-                           "baseline_workload_sha256": wl_a,
-                           "candidate_workload_sha256": wl_ap}
-            continue
-        metrics = [m for m in E2E_METRICS if m in a[0]["medians"]]
-        loads[load] = {
-            "baseline": {m: round(statistics.median(
-                [r["medians"][m] for r in a]), 6) for m in metrics},
-            "candidate": {m: round(statistics.median(
-                [r["medians"][m] for r in ap]), 6) for m in metrics},
-            "baseline_workload_sha256": wl_a[0],
-            "candidate_workload_sha256": wl_ap[0],
-            "pairs": len(a),
-        }
-    l4_ok = bool(len(loads) == len(LOADS)
-                 and all("baseline" in r for r in loads.values())
-                 and not failed_arms and len(arm_records) == 24
-                 and len(pair_deltas) == 12)
+    l4_validation = validate_l4_pairs(
+        arm_records, manifest, loads=LOADS,
+        pairs_per_load=3, metrics=E2E_METRICS, policy=policy)
+    loads = l4_validation["loads"]
+    failed_arms = l4_validation["failed_arms"]
+    contamination.extend("L4 " + msg for msg in
+                         l4_validation["failures"])
+    if len(pair_deltas) != 12:
+        contamination.append("L4 pair_deltas count %d != 12"
+                             % len(pair_deltas))
+    l4_ok = bool(l4_validation["valid"] and len(pair_deltas) == 12
+                 and len(loads) == len(LOADS))
     e2e = level(manifest, identity, "L4", {
         "loads": loads,
         "paired_deltas": pair_deltas,
         "aggregate": agg,
-        "runs": len(runs),
-        "failed_arms": [{"arm_id": r.get("arm_id"),
-                         "returncode": r.get("returncode"),
-                         "identity_ok": r.get("identity_ok")}
-                        for r in failed_arms],
+        "runs": len(arm_records),
+        "pair_validation_valid": l4_validation["valid"],
+        "pair_validation_checks": l4_validation["checks"],
+        "pair_validation_failures": l4_validation["failures"],
+        "source_sha256": l4_validation["source_sha256"],
+        "metric_semantics": METRIC_SEMANTICS,
+        "failed_arms": failed_arms,
         "arm_identity": [{
             "arm_id": r.get("arm_id"), "variant": r.get("variant"),
             "pair_id": r.get("pair_id"), "run_id": r.get("run_id"),
@@ -384,7 +367,7 @@ def main():
             "workload_sha256": r.get("workload_sha256"),
             "identity_ok": r.get("identity_ok"),
         } for r in arm_records],
-    }, status="succeeded" if l4_ok else "failed")
+    }, status="succeeded" if l4_ok else "invalid")
 
     # ---------------- unified engine judgment ----------------
     evidence = {
@@ -550,8 +533,16 @@ def main():
                "identity_ok_arms": sum(1 for d in arm_records
                                        if d.get("identity_ok")),
                "failed_arms": len(failed_arms),
+               "pair_validation_valid": l4_validation["valid"],
+               "pair_validation_checks": l4_validation["checks"],
+               "pair_validation_failures": l4_validation["failures"],
+               "primary_metric": "median_of_signed_per_pair_improvements",
+               "metric_semantics": METRIC_SEMANTICS,
                "per_load": per_load,
                "directional_metrics": directional},
+        "policy_version": policy.policy_version,
+        "policy_soft_regression_tolerance_pct":
+            policy.soft_regression_tolerance_pct,
         "policy_threshold_min_e2e_gain_pct": policy.min_e2e_gain_pct,
         "contaminated_samples": contamination,
     }

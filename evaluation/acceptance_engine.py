@@ -22,6 +22,14 @@ Judgment semantics:
   improvements, where improvement_pct must equal the median of the pairs)
   and the legacy single-median_ns schema. Paired evidence must cover all
   registered scenarios and prove every batch golden-valid.
+- F-04.5 L4 per-load judgment: when a load record carries `pair_improvements`
+  + `improvement_pct` + `independent_pairs` + `baseline_medians`/
+  `candidate_medians`, the judged delta is the median of the signed per-pair
+  improvements (direction applied first), and raw arm medians are preserved
+  for independent recomputation only. Legacy arm-median-only loads stay
+  supported. Soft-metric negative deltas inside the A/A-derived per-metric
+  tolerance (policy.soft_regression_tolerance_pct) are normal noise, not
+  PERFORMANCE_TRADEOFF; hard regressions exit earlier at -5.0%.
 Level priority stays fixed: L1 -> L2 -> L3 -> L4.
 
 C4-07.5 P0-1: in addition to the single verdict string, the engine now
@@ -370,7 +378,13 @@ def _judge_impl(evidence, manifest, policy):
         # identity (a vs ap must match; different loads may differ). A gain
         # must hold in EVERY load (min across loads); a regression in ANY
         # load is a regression.
+        # F-04.5: when a load carries per-pair improvement data, the PRIMARY
+        # judgment metric is the median of the signed per-pair improvements
+        # (3 independent pairs); baseline_medians/candidate_medians are raw
+        # arm medians kept for independent recomputation, never ratioed into
+        # the judged delta. Legacy arm-median-only loads remain supported.
         per_load = []
+        expected_pair_count = None
         for load_name, rec in sorted(loads.items()):
             if not isinstance(rec, dict):
                 return r.decide(
@@ -398,6 +412,91 @@ def _judge_impl(evidence, manifest, policy):
                 return r.decide(
                     "INCONCLUSIVE", "e2e", "WORKLOAD_MISMATCH",
                     "Load %s a/ap workload_sha256 mismatch" % load_name)
+            pair_map = rec.get("pair_improvements")
+            pair_medians = rec.get("improvement_pct")
+            if pair_map is not None or pair_medians is not None:
+                if not isinstance(pair_map, dict) \
+                        or not isinstance(pair_medians, dict) \
+                        or set(pair_map) != set(pair_medians):
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "INVALID_METRIC",
+                        "Load %s per-pair improvement schema is incomplete"
+                        % load_name)
+                for metric in REQUIRED_E2E_METRICS:
+                    if metric not in pair_medians:
+                        return r.decide(
+                            "INCONCLUSIVE", "e2e", "MISSING_E2E_METRIC",
+                            "Load %s is missing required metric %s"
+                            % (load_name, metric),
+                            missing=["e2e.loads.%s.%s" % (load_name, metric)])
+                pair_count = rec.get("independent_pairs")
+                if isinstance(pair_count, bool) or not isinstance(pair_count, int) \
+                        or pair_count < 2:
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "INVALID_PAIR_COUNT",
+                        "Load %s independent_pairs is not an int >= 2"
+                        % load_name)
+                if expected_pair_count is None:
+                    expected_pair_count = pair_count
+                elif pair_count != expected_pair_count:
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "INCONSISTENT_PAIR_COUNT",
+                        "Load %s has %d independent pairs, expected %d"
+                        % (load_name, pair_count, expected_pair_count))
+                semantics = rec.get("metric_semantics")
+                if not isinstance(semantics, str) or not semantics:
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "MISSING_METRIC_SEMANTICS",
+                        "Load %s lacks metric_semantics for per-pair deltas"
+                        % load_name)
+                base_med = rec.get("baseline_medians")
+                cand_med = rec.get("candidate_medians")
+                if not isinstance(base_med, dict) \
+                        or not isinstance(cand_med, dict) \
+                        or set(base_med) != set(pair_medians) \
+                        or set(cand_med) != set(pair_medians):
+                    return r.decide(
+                        "INCONCLUSIVE", "e2e", "MISSING_RAW_ARM_MEDIANS",
+                        "Load %s lacks complete baseline_medians/"
+                        "candidate_medians for independent recomputation"
+                        % load_name)
+                load_deltas = {}
+                for metric in pair_medians:
+                    values = pair_map.get(metric)
+                    median_value = pair_medians[metric]
+                    if not isinstance(values, list) \
+                            or len(values) != pair_count \
+                            or not all(_finite_number(v) for v in values):
+                        return r.decide(
+                            "INCONCLUSIVE", "e2e", "INVALID_METRIC_VALUE",
+                            "Load %s metric %s has invalid per-pair deltas"
+                            % (load_name, metric))
+                    if not _finite_number(median_value) \
+                            or abs(median_value - _median(values)) > 0.01:
+                        return r.decide(
+                            "INCONCLUSIVE", "e2e", "INVALID_METRIC_VALUE",
+                            "Load %s metric %s improvement_pct is not the "
+                            "median of its per-pair improvements"
+                            % (load_name, metric))
+                    if not _finite_positive(base_med[metric]) \
+                            or not _finite_positive(cand_med[metric]):
+                        return r.decide(
+                            "INCONCLUSIVE", "e2e", "INVALID_METRIC_VALUE",
+                            "Load %s raw arm median %s is non-finite/"
+                            "non-positive" % (load_name, metric))
+                    load_deltas[metric] = median_value
+                    if metric in policy.hard_regression_metrics \
+                            and load_deltas[metric] \
+                            <= -policy.e2e_regression_tolerance_pct:
+                        return r.decide(
+                            "PERFORMANCE_REGRESSION", "e2e",
+                            "HARD_REGRESSION",
+                            "Load %s hard metric %s per-pair median delta "
+                            "%.3f%% exceeds tolerance"
+                            % (load_name, metric, load_deltas[metric]),
+                            consume="e2e")
+                per_load.append(load_deltas)
+                continue
             load_deltas = {}
             for metric in cand:
                 base_value, cand_value = base[metric], cand[metric]
@@ -477,8 +576,18 @@ def _judge_impl(evidence, manifest, policy):
     hard_gains = [deltas[m] for m in deltas
                   if m in policy.hard_regression_metrics]
     main_gain = max(hard_gains) if hard_gains else 0.0
+    # F-04.5: distinguish A/A noise, real soft regression and hard regression.
+    # Hard regressions already exited above (delta <= -e2e_regression_tolerance_pct).
+    # Within the A/A-derived soft tolerance, a negative soft delta is normal
+    # noise and MUST NOT produce PERFORMANCE_TRADEOFF.
     soft_regressions = [m for m in deltas
-                        if m in policy.soft_metrics and deltas[m] < 0]
+                        if m in policy.soft_metrics
+                        and deltas[m]
+                        < -policy.soft_regression_tolerance_for(m)]
+    soft_noise = [m for m in deltas
+                  if m in policy.soft_metrics
+                  and -policy.soft_regression_tolerance_for(m)
+                  <= deltas[m] < 0]
 
     # --- final aggregation ---
     if micro_regressions:
@@ -503,6 +612,8 @@ def _judge_impl(evidence, manifest, policy):
         verdict, code = "INCONCLUSIVE", "NO_E2E_GAIN"
         detail = ("No E2E gain (best hard delta %.3f%% < %.3f%%) and no "
                   "microbenchmark win" % (main_gain, policy.min_e2e_gain_pct))
+    if soft_noise:
+        detail += "; soft_noise_within_tolerance=%s" % soft_noise
     # A/A reference runs can never justify a win; force INCONCLUSIVE while
     # the full judgment still runs for false-positive statistics.
     if evidence.get("reference_run") is True and verdict in (

@@ -5,7 +5,10 @@ Consumes real L1 logs/JUnit + build identity probe, L2 Golden 8x100 summary
 and L2 Model 100-sample Ref1/Ref2/Ref3 comparisons, L3 formal paired
 microbenchmark (S1-S6 registered scenarios + S7-D/S8-M supplementary
 scenarios, A/A calibrated, CPU8 serial, off_timed, 500 samples), and L4
-24-arm identity + 12 pair deltas + aggregate.
+24-arm identity + 12 pair deltas + aggregate. F-04.5: L3 configuration is
+verified from actual run metadata (no shell-text inference), L4 requires exact
+3 independent (a, ap) pairs per load and judges by the median of signed
+per-pair improvements while preserving raw arm medians.
 
 Writes verdict.json / combined_evidence.json / REPORT.md under
 acceptance-runs/c4-08-patch002-l4/. The optimization verdict, decision_reason,
@@ -30,6 +33,8 @@ sys.path.insert(0, str(ROOT))
 
 from evaluation.acceptance_evidence import sanitize  # noqa: E402
 from evaluation.acceptance_engine import judge_with_reason  # noqa: E402
+from evaluation.acceptance_evidence_contract import (  # noqa: E402
+    METRIC_SEMANTICS, validate_l3_metadata, validate_l4_pairs)
 from evaluation.acceptance_policy import AcceptancePolicy  # noqa: E402
 from evaluation.acceptance_report import build_report  # noqa: E402
 from evaluation.candidate_workspace import load_manifest, source_root_of  # noqa: E402
@@ -98,7 +103,8 @@ def main():
     identity = manifest.identity_sha256()
     source = source_root_of(CAND)
     policy = AcceptancePolicy.from_files(
-        ROOT / "experiments" / "microbenchmark" / "calibration.json")
+        ROOT / "experiments" / "microbenchmark" / "calibration.json",
+        ROOT / "evaluation" / "acceptance_policy_v2.json")
     contamination = []
     anti_contamination = []
 
@@ -321,7 +327,8 @@ def main():
 
     # ---------------- L3 microbenchmark: formal PAIRED evidence ----------------
     # Real 2-pair AB/BA formal preset (500 samples/scenario, off_timed,
-    # CPU8 serial) + 5-pair A/A calibration on S7-D/S8-M. Engine consumes
+    # CPU8 serial - verified from actual metadata below) + 5-pair A/A
+    # calibration on S7-D/S8-M. Engine consumes
     # registered scenarios (S1-S6) via `results`; S7-D/S8-M are preserved
     # verbatim in `supplementary_results` / `all_scenario_results` and in
     # REPORT.md, not discarded.
@@ -331,16 +338,27 @@ def main():
                            .glob("pair*-delta.json"))
     ab_pair_deltas = {
         p.stem.replace("-delta", ""): jload(p, {}) for p in ab_pair_files}
-    run_script = (D1 / "run_aa_ab.sh").read_text(encoding="utf-8") \
-        if (D1 / "run_aa_ab.sh").is_file() else ""
-    preset = ("formal" if "formal screening" in run_script
-              and "off_timed" in run_script and "taskset -c 8" in run_script
-              else "exploratory")
-    samples_match = re.search(r"--samples\s+(\d+)", run_script)
-    samples = int(samples_match.group(1)) if samples_match else None
-    gc_match = re.search(r"--gc-policy\s+(\S+)", run_script)
-    gc_policy = gc_match.group(1) if gc_match else None
-    cpu_serial = bool("taskset -c 8" in run_script)
+    workload_fp = workload_table.fingerprint()
+    golden_manifest_sha = sha(
+        ROOT / "experiments" / "microbenchmark" / "golden" / "manifest.json")
+    # F-04.5: verify the formal L3 configuration from the ACTUAL run manifest
+    # and batch summary-*.json/config/correctness.json, never from the text of
+    # run_aa_ab.sh. Missing preset/cpu_affinity/gc_policy/samples/warmup/
+    # scenarios/golden validity explicitly marks L3 invalid.
+    l3_meta = validate_l3_metadata(
+        D1 / "ab-patch002",
+        expected_scenarios=ALL_SCENARIOS,
+        expected_samples=500, expected_warmup=50,
+        expected_gc_policy="off_timed", expected_preset="formal",
+        expected_cpu_affinity=8,
+        expected_workload_table_sha256=workload_fp,
+        expected_golden_manifest_sha256=golden_manifest_sha)
+    preset = l3_meta["preset"]
+    cpu_affinity = l3_meta["cpu_affinity"]
+    samples = l3_meta["samples"]
+    warmup = l3_meta["warmup"]
+    gc_policy = l3_meta["gc_policy"]
+    cpu_serial = (cpu_affinity == 8)
 
     micro_records = {}
     for sc in ALL_SCENARIOS:
@@ -392,11 +410,13 @@ def main():
             and micro_records[sc]["improvement_pct"]
                 > aa[sc]["max_abs_swing_pct"]
             for sc in SUPP_SCENARIOS))
-    workload_fp = workload_table.fingerprint()
-    workload_fp_ok = (workload_fp == golden_sum.get("workload_table_sha256"))
+    workload_fp_ok = (workload_fp == golden_sum.get("workload_table_sha256")
+                      and l3_meta["checks"].get(
+                          "meta_workload_table_sha256", False))
     all_batches_golden_valid = bool(
-        golden_ok and workload_fp_ok and records_valid
-        and all(records_valid.values()) and aa_calibration_ok)
+        golden_ok and workload_fp_ok and l3_meta["all_batches_golden_valid"]
+        and records_valid and all(records_valid.values())
+        and aa_calibration_ok)
     # Anti-contamination: confirm no pair02 baseline-arm stall like C1's
     pair01_s1 = ((ab_pair_deltas.get("pair01", {}).get("per_scenario") or {})
                  .get("S1") or {}).get("baseline_median_ns")
@@ -410,7 +430,8 @@ def main():
         pair02_s1 and pair01_s1 and pair02_s1 > pair01_s1 * 1.2
         and pair02_s2 and pair01_s2 and pair02_s2 > pair01_s2 * 1.2)
     l3_ok = bool(
-        preset == "formal" and samples == 500 and gc_policy == "off_timed"
+        l3_meta["valid"] and preset == "formal"
+        and samples == 500 and warmup == 50 and gc_policy == "off_timed"
         and cpu_serial and expected_pairs >= 2
         and all(sc in micro_records for sc in SCENARIOS)
         and all_batches_golden_valid and not baseline_arm_stall_confirmed)
@@ -420,31 +441,41 @@ def main():
                                  pair02_s1, pair01_s1, pair02_s2, pair01_s2))
     if not l3_ok:
         contamination.append("L3 formal paired evidence incomplete/invalid: "
-                             "preset=%s samples=%s pairs=%s "
-                             "golden_valid=%s records_valid=%s "
-                             "aa_calibration_ok=%s" % (
-                                 preset, samples, expected_pairs,
-                                 all_batches_golden_valid, records_valid,
-                                 aa_calibration_ok))
+                             "preset=%s cpu_affinity=%s samples=%s warmup=%s "
+                             "pairs=%s golden_valid=%s records_valid=%s "
+                             "aa_calibration_ok=%s metadata_checks=%s "
+                             "missing_fields=%s" % (
+                                 preset, cpu_affinity, samples, warmup,
+                                 expected_pairs, all_batches_golden_valid,
+                                 records_valid, aa_calibration_ok,
+                                 {k: v for k, v in l3_meta["checks"].items()
+                                  if not v},
+                                 l3_meta["missing_fields"]))
     if l3_ok:
         anti_contamination.append(
-            "L3 formal paired evidence clean: %d AB/BA pairs x %s samples, "
-            "%s, CPU8 serial, workload_fp=%s, A/A calibrated (S7-D/S8-M), "
-            "baseline-arm stall not detected" % (
-                expected_pairs, samples, gc_policy, workload_fp))
+            "L3 formal paired evidence clean: %d AB/BA pairs x %s samples "
+            "(warmup %s), %s, CPU affinity %s, workload_fp=%s, A/A calibrated "
+            "(S7-D/S8-M), baseline-arm stall not detected" % (
+                expected_pairs, samples, warmup, gc_policy, cpu_affinity,
+                workload_fp))
     micro_note = (
         "No contamination on D1 L3: A/A calibration passed, "
         "targeted-regression.log=OK, 46 upstream tests passed, "
         "Golden 6x100 + S7-D/S8-M 0 invalid; PAIRED evidence consumed "
         "as-is (not downgraded)" if l3_ok else
-        "L3 formal paired evidence failed real-artifact validation; "
+        "L3 formal paired evidence failed real-artifact metadata/validation; "
         "engine must handle it by its own rules")
     micro = level(manifest, identity, "L3", {
         "preset": preset,
         "pairs": expected_pairs,
         "samples": samples,
+        "warmup": warmup,
         "gc_policy": gc_policy,
+        "cpu_affinity": cpu_affinity,
         "cpu_serial": cpu_serial,
+        "l3_metadata_manifest": l3_meta["manifest_path"],
+        "l3_metadata_checks": l3_meta["checks"],
+        "l3_metadata_missing_fields": l3_meta["missing_fields"],
         "workload_table_fingerprint": workload_fp,
         "golden_workload_table_sha256": golden_sum.get(
             "workload_table_sha256"),
@@ -474,62 +505,43 @@ def main():
     }, status="succeeded" if l3_ok else "failed", workload=workload_fp)
 
     # ---------------- L4 e2e (24 real arms + 12 pair deltas) ----------------
+    # F-04.5: exact 3 independent (a, ap) pairs per load, strict identity /
+    # workload / raw-metric validation, and per-pair median as the PRIMARY
+    # judged metric (raw arm medians preserved for independent recompute).
     arm_records = [jload(p, {}) for p in sorted(
         (L4 / "arms").glob("*/arm_identity.json"))]
-    runs = {}
-    for rec in arm_records:
-        if rec.get("medians") and rec.get("workload_sha256"):
-            runs[(rec.get("load"), rec.get("pair"), rec.get("variant"))] = rec
-    failed_arms = [r for r in arm_records
-                   if r.get("returncode") != 0 or not r.get("identity_ok")]
-    for r in failed_arms:
-        contamination.append("L4 failed arm %s (rc=%s identity_ok=%s)" % (
-            r.get("arm_id"), r.get("returncode"), r.get("identity_ok")))
     pair_deltas = jload(L4 / "pair_deltas.json", {})
     agg = jload(L4 / "aggregate.json", {})
-
-    loads = {}
-    for load in LOADS:
-        a = [r for (l, _p, v), r in runs.items() if l == load and v == "a"]
-        ap = [r for (l, _p, v), r in runs.items() if l == load and v == "ap"]
-        if not a or not ap:
-            continue
-        wl_a = sorted({r["workload_sha256"] for r in a})
-        wl_ap = sorted({r["workload_sha256"] for r in ap})
-        if len(wl_a) != 1 or len(wl_ap) != 1 or wl_a[0] != wl_ap[0]:
-            loads[load] = {"workload_mismatch": True,
-                           "baseline_workload_sha256": wl_a,
-                           "candidate_workload_sha256": wl_ap}
-            continue
-        metrics = [m for m in E2E_METRICS if m in a[0]["medians"]]
-        loads[load] = {
-            "baseline": {m: round(statistics.median(
-                [r["medians"][m] for r in a]), 6) for m in metrics},
-            "candidate": {m: round(statistics.median(
-                [r["medians"][m] for r in ap]), 6) for m in metrics},
-            "baseline_workload_sha256": wl_a[0],
-            "candidate_workload_sha256": wl_ap[0],
-            "pairs": len(a),
-        }
-    l4_ok = bool(len(loads) == len(LOADS)
-                 and all("baseline" in r for r in loads.values())
-                 and not failed_arms and len(arm_records) == 24
-                 and len(pair_deltas) == 12)
+    l4_validation = validate_l4_pairs(
+        arm_records, manifest, loads=LOADS,
+        pairs_per_load=3, metrics=E2E_METRICS, policy=policy)
+    loads = l4_validation["loads"]
+    failed_arms = l4_validation["failed_arms"]
+    contamination.extend("L4 " + msg for msg in
+                         l4_validation["failures"])
+    if len(pair_deltas) != 12:
+        contamination.append("L4 pair_deltas count %d != 12"
+                             % len(pair_deltas))
+    l4_ok = bool(l4_validation["valid"] and len(pair_deltas) == 12
+                 and len(loads) == len(LOADS))
     if l4_ok:
         anti_contamination.append(
             "L4 e2e: %d/%d arms identity_ok (scheduler + "
-            "kv_cache_manager), %d pairs, 4 loads" % (
+            "kv_cache_manager), 3 independent pairs x 4 loads, "
+            "per-pair median口径, %d pair_deltas" % (
                 sum(1 for d in arm_records if d.get("identity_ok")),
                 len(arm_records), len(pair_deltas)))
     e2e = level(manifest, identity, "L4", {
         "loads": loads,
         "paired_deltas": pair_deltas,
         "aggregate": agg,
-        "runs": len(runs),
-        "failed_arms": [{"arm_id": r.get("arm_id"),
-                         "returncode": r.get("returncode"),
-                         "identity_ok": r.get("identity_ok")}
-                        for r in failed_arms],
+        "runs": len(arm_records),
+        "pair_validation_valid": l4_validation["valid"],
+        "pair_validation_checks": l4_validation["checks"],
+        "pair_validation_failures": l4_validation["failures"],
+        "source_sha256": l4_validation["source_sha256"],
+        "metric_semantics": METRIC_SEMANTICS,
+        "failed_arms": failed_arms,
         "arm_identity": [{
             "arm_id": r.get("arm_id"), "variant": r.get("variant"),
             "pair_id": r.get("pair_id"), "run_id": r.get("run_id"),
@@ -545,7 +557,7 @@ def main():
             "workload_sha256": r.get("workload_sha256"),
             "identity_ok": r.get("identity_ok"),
         } for r in arm_records],
-    }, status="succeeded" if l4_ok else "failed")
+    }, status="succeeded" if l4_ok else "invalid")
 
     # ---------------- unified engine judgment ----------------
     evidence = {
@@ -699,8 +711,12 @@ def main():
         "l3": {"preset": preset,
                "pairs": expected_pairs,
                "samples": samples,
+               "warmup": warmup,
                "gc_policy": gc_policy,
+               "cpu_affinity": cpu_affinity,
                "cpu_serial": cpu_serial,
+               "l3_metadata_checks": l3_meta["checks"],
+               "l3_metadata_missing_fields": l3_meta["missing_fields"],
                "execution_status": micro["execution_status"],
                "contaminated": not l3_ok,
                "baseline_arm_stall_confirmed": baseline_arm_stall_confirmed,
@@ -716,14 +732,21 @@ def main():
                    for s in SUPP_SCENARIOS},
                "all_scenario_records": micro_records},
         "l4": {"loads": len(loads),
-               "pairs_per_load": len(pair_deltas) // len(LOADS)
-               if LOADS else None,
+               "pairs_per_load": 3,
                "total_arms": len(arm_records),
                "identity_ok_arms": sum(1 for d in arm_records
                                        if d.get("identity_ok")),
                "failed_arms": len(failed_arms),
+               "pair_validation_valid": l4_validation["valid"],
+               "pair_validation_checks": l4_validation["checks"],
+               "pair_validation_failures": l4_validation["failures"],
+               "primary_metric": "median_of_signed_per_pair_improvements",
+               "metric_semantics": METRIC_SEMANTICS,
                "per_load": per_load,
                "directional_metrics": directional},
+        "policy_version": policy.policy_version,
+        "policy_soft_regression_tolerance_pct":
+            policy.soft_regression_tolerance_pct,
         "policy_threshold_min_e2e_gain_pct": policy.min_e2e_gain_pct,
         "anti_contamination_checks": anti_contamination,
         "contaminated_samples": contamination,
@@ -790,14 +813,18 @@ def main():
              ", ".join("%s:%s" % (k, v.get("max_matched_logprob_delta"))
                        for k, v in cmp_reports.items())),
          "- L3 microbenchmark: `%s` (preset=%s, %d AB/BA pairs, %s samples, "
-         "%s, CPU8 serial=%s, workload_table_sha256=%s, "
-         "all_batches_golden_valid=%s, contaminated=%s)" % (
+         "warmup=%s, %s, cpu_affinity=%s, workload_table_sha256=%s, "
+         "all_batches_golden_valid=%s, metadata_valid=%s, "
+         "missing_fields=%s, contaminated=%s)" % (
              micro["execution_status"], preset, expected_pairs, samples,
-             gc_policy, cpu_serial, workload_fp,
-             all_batches_golden_valid, not l3_ok),
-         "- L4 e2e: %d/%d arms identity_ok, %d pairs, loads=%s" % (
+             warmup, gc_policy, cpu_affinity, workload_fp,
+             all_batches_golden_valid, l3_meta["valid"],
+             l3_meta["missing_fields"], not l3_ok),
+         "- L4 e2e: %d/%d arms identity_ok, 3 independent pairs x 4 loads, "
+         "loads=%s, pair_validation_valid=%s, primary_metric=median of "
+         "signed per-pair improvements (raw arm medians preserved)" % (
              result["l4"]["identity_ok_arms"], len(arm_records),
-             len(pair_deltas), ", ".join(LOADS)), "",
+             ", ".join(LOADS), l4_validation["valid"]), "",
          "## 污染样本 (contaminated evidence / anti-contamination)", ""]
     if contamination:
         for item in contamination:
@@ -812,6 +839,7 @@ def main():
         L.append("- %s" % item)
     L += ["", "## 方向性指标 (L4 signed improvement: + better / - worse)", "",
           "sign_convention: %s" % directional["sign_convention"],
+          "L4 primary_metric_semantics: %s" % METRIC_SEMANTICS,
           "metric_directions: higher_better=%s; lower_better=%s" % (
               ", ".join(sorted(policy.higher_better_metrics)),
               ", ".join(sorted(set(E2E_METRICS)
@@ -853,9 +881,10 @@ def main():
                 pair_name, ", ".join("%s %+.3f%%" % (m, pm[m])
                                      for m in E2E_METRICS if m in pm)))
     L += ["", "## L3 逐场景改善率 (AB/BA paired median, + better)", "",
-          "preset=%s, %d pairs, %s samples/scenario, %s, CPU8 serial; "
-          "A/A calibration on S7-D/S8-M = %s" % (
-              preset, expected_pairs, samples, gc_policy,
+          "preset=%s, %d pairs, %s samples/scenario, warmup=%s, %s, "
+          "cpu_affinity=%s; A/A calibration on S7-D/S8-M = %s" % (
+              preset, expected_pairs, samples, warmup, gc_policy,
+              cpu_affinity,
               ", ".join("%s median %+.3f%% (MAD %.3f%%, max_abs_swing "
                         "%.3f%%, %d pairs)" % (
                             s, aa[s]["median_pct"], aa[s]["mad_pct"],

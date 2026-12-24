@@ -12,6 +12,7 @@ from unittest import mock
 
 import evaluation.pipeline as pipeline
 from evaluation.acceptance_evidence import level_record, sanitize
+from evaluation.acceptance_evidence_contract import METRIC_SEMANTICS
 from evaluation.acceptance_engine import (judge, judge_with_reason,
                                           status_triplet, REASON_FIELDS,
                                           EVIDENCE_STAGES)
@@ -883,6 +884,282 @@ class F02C1CounterExampleTests(unittest.TestCase):
         self.assertEqual(reason["reason_code"], "NO_E2E_GAIN")
         self.assertEqual(reason["consumed_evidence"], list(EVIDENCE_STAGES))
         self.assertNotEqual(reason["verdict"], "SUCCESS")
+
+
+# ---- F-04.5: frozen soft tolerance + unified L4 per-pair median口径 ----
+# Every test below asserts the unmutated baseline template judges SUCCESS via
+# the REAL AcceptanceEngine.judge_with_reason(), then applies ONE minimal
+# field mutation and re-judges. The policy is the frozen v2 file (A/A-derived
+# soft tolerances, independent of any D1 verdict).
+
+
+class F045AcceptanceContractTests(unittest.TestCase):
+    """Counter-examples for F-04.5 statistical and policy semantics."""
+
+    METRICS = ("output_throughput", "request_throughput", "p50_ttft_ms",
+               "p95_ttft_ms", "p99_ttft_ms", "p50_tpot_ms", "p95_tpot_ms",
+               "p99_tpot_ms", "p50_e2el_ms", "p95_e2el_ms", "p99_e2el_ms")
+    BASE_METRICS = {
+        "output_throughput": 54.0, "request_throughput": 1.70,
+        "p50_ttft_ms": 29.0, "p95_ttft_ms": 30.0, "p99_ttft_ms": 31.0,
+        "p50_tpot_ms": 18.0, "p95_tpot_ms": 18.2, "p99_tpot_ms": 18.4,
+        "p50_e2el_ms": 588.0, "p95_e2el_ms": 592.0, "p99_e2el_ms": 595.0,
+    }
+    _ROOT = Path(__file__).resolve().parent
+    POLICY_V2 = AcceptancePolicy.from_files(
+        _ROOT / "experiments" / "microbenchmark" / "calibration.json",
+        _ROOT / "evaluation" / "acceptance_policy_v2.json")
+    BASE_SHA = "a" * 64
+    CAND_SHA = "b" * 64
+
+    def _candidate_metrics(self, gain_pct, overrides=None):
+        out = {}
+        for metric, base in self.BASE_METRICS.items():
+            factor = (1.0 + gain_pct / 100.0
+                      if metric in POLICY.higher_better_metrics
+                      else 1.0 - gain_pct / 100.0)
+            out[metric] = round(base * factor, 6)
+        if overrides:
+            out.update(overrides)
+        return out
+
+    def _paired_micro(self, win=True):
+        results = {}
+        for index, scenario in enumerate(
+                ("S1", "S2", "S3", "S4", "S5", "S6")):
+            pairs = ([15.2, 14.8, 15.0, 15.1, 14.9] if (win and scenario == "S4")
+                     else [0.0, 0.0, 0.0, 0.0, 0.0])
+            results[scenario] = {
+                "improvement_pct": statistics.median(pairs),
+                "pair_improvements": pairs,
+                "baseline_median_ns": 68551.0 + 100000 * index,
+                "candidate_median_ns": 68521.0 + 100000 * index,
+                "independent_pairs": len(pairs),
+            }
+        return _level("L3", {"preset": "formal",
+                             "all_batches_golden_valid": True,
+                             "results": results})
+
+    def _load_record(self, load, pair_values, *, gain_pct=8.0,
+                     arm_gain_pct=None, overrides=None):
+        """One real-shaped L4 load with 3 independent paired deltas."""
+        wl = "wl-%s" % load
+        arm_gain = gain_pct if arm_gain_pct is None else arm_gain_pct
+        pair_improvements = {}
+        for metric in self.METRICS:
+            if metric in pair_values:
+                pair_improvements[metric] = list(pair_values[metric])
+            else:
+                pair_improvements[metric] = [round(gain_pct - 0.1, 4),
+                                             round(gain_pct, 4),
+                                             round(gain_pct + 0.1, 4)]
+        improvement_pct = {m: round(statistics.median(v), 6)
+                           for m, v in pair_improvements.items()}
+        base_med = dict(self.BASE_METRICS)
+        cand_med = self._candidate_metrics(arm_gain, overrides)
+        return {
+            "baseline": base_med,
+            "candidate": cand_med,
+            "baseline_medians": base_med,
+            "candidate_medians": cand_med,
+            "pair_improvements": pair_improvements,
+            "improvement_pct": improvement_pct,
+            "independent_pairs": 3,
+            "baseline_workload_sha256": wl,
+            "candidate_workload_sha256": wl,
+            "pairs": 3,
+            "metric_semantics": METRIC_SEMANTICS,
+        }
+
+    def _four_load_e2e(self, *, pair_values=None, gain_pct=8.0,
+                       arm_gain_pct=None, overrides=None):
+        loads = {}
+        for load in ("E1", "E2", "E3", "E4"):
+            loads[load] = self._load_record(
+                load, (pair_values or {}).get(load, {}),
+                gain_pct=gain_pct, arm_gain_pct=arm_gain_pct,
+                overrides=overrides)
+        return _level("L4", {"loads": loads})
+
+    def _template(self, **kwargs):
+        return _evidence(
+            build=_level("L1", {"passed": True}),
+            unit_tests=_level("L1", {"passed": True}),
+            correctness=_level("L2", {"golden_passed": True,
+                                      "model_output_passed": True}),
+            microbenchmark=self._paired_micro(win=True),
+            e2e=self._four_load_e2e(**kwargs))
+
+    def _baseline_reason(self):
+        reason = judge_with_reason(self._template(), MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "SUCCESS",
+                         "baseline template must judge SUCCESS before mutation")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+        return reason
+
+    def _arm_records(self):
+        """24 real-shaped arm_identity.json records with exact 3 pairs/load."""
+        records = []
+        for load in ("E1", "E2", "E3", "E4"):
+            wl = "%s-wl" % load
+            for pair in (1, 2, 3):
+                for variant in ("a", "ap"):
+                    want_sha = self.CAND_SHA if variant == "ap" else self.BASE_SHA
+                    records.append({
+                        "arm_id": "%s-pair%02d-%s" % (load, pair, variant),
+                        "load": load, "pair": pair, "pair_id": pair,
+                        "variant": variant, "returncode": 0,
+                        "identity_ok": True, "workload_sha256": wl,
+                        "expected_scheduler_sha256": want_sha,
+                        "loaded_scheduler_sha256s": [want_sha],
+                        "expected_extra_module_sha256s": {"f.py": self.CAND_SHA},
+                        "loaded_extra_module_sha256s": {"m": self.CAND_SHA},
+                        "candidate_manifest": {
+                            "candidate_type": ("candidate" if variant == "ap"
+                                               else "baseline"),
+                            "source_sha256": self.BASE_SHA,
+                            "resulting_source_sha256": self.CAND_SHA},
+                        "candidate_identity_sha256": IDENTITY,
+                        "medians": dict(self.BASE_METRICS),
+                    })
+        return records
+
+    def _manifest(self):
+        return CandidateManifest(
+            "cand-001", "base", "patch", self.BASE_SHA, "env", 1,
+            base_source_sha256=self.BASE_SHA,
+            resulting_source_sha256=self.CAND_SHA)
+
+    def _invalid_l4_evidence(self, arm_records):
+        """Run the real contract validator and feed its status to the engine."""
+        from evaluation.acceptance_evidence_contract import validate_l4_pairs
+        validation = validate_l4_pairs(arm_records, self._manifest(),
+                                       policy=self.POLICY_V2)
+        self.assertFalse(validation["valid"])
+        return _level("L4", {
+            "loads": validation["loads"],
+            "pair_validation_valid": False,
+            "pair_validation_failures": validation["failures"]},
+            status="invalid")
+
+    def test_f045_01_micro_win_with_e2e_noise_is_not_tradeoff(self):
+        # A/A noise band: throughput -0.4% (within 1.0% frozen tolerance),
+        # hard latency gains +8% -> SUCCESS; under legacy zero tolerance the
+        # SAME evidence would be PERFORMANCE_TRADEOFF.
+        self._baseline_reason()
+        evidence = self._template(pair_values={
+            "E2": {"output_throughput": [-0.3, -0.4, -0.5]}})
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+        self.assertIn("soft_noise_within_tolerance=['output_throughput']",
+                      reason["reason_detail"])
+        legacy = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(legacy["verdict"], "PERFORMANCE_TRADEOFF")
+        self.assertEqual(legacy["reason_code"], "GAIN_WITH_SOFT_REGRESSION")
+
+    def test_f045_02_micro_win_with_real_soft_regression_is_tradeoff(self):
+        # -2.0% throughput is beyond the 1.0% A/A band but inside the 5.0%
+        # hard tolerance -> real soft regression, not normal noise.
+        self._baseline_reason()
+        evidence = self._template(pair_values={
+            "E2": {"output_throughput": [-1.9, -2.0, -2.1]}})
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "PERFORMANCE_TRADEOFF")
+        self.assertEqual(reason["reason_code"], "GAIN_WITH_SOFT_REGRESSION")
+        self.assertIn("output_throughput", reason["reason_detail"])
+
+    def test_f045_03_micro_win_with_hard_regression_is_regression(self):
+        # Hard metric p99_ttft_ms -6.0% exceeds 5.0% tolerance even with a
+        # microbenchmark win and other metrics gaining +8%.
+        self._baseline_reason()
+        evidence = self._template(pair_values={
+            "E3": {"p99_ttft_ms": [-5.9, -6.0, -6.1]}})
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "PERFORMANCE_REGRESSION")
+        self.assertEqual(reason["reason_code"], "HARD_REGRESSION")
+
+    def test_f045_04_credible_e2e_gain_from_pair_median_is_success(self):
+        # Pair medians >= 5.0% in every load while raw arm medians gain only
+        # 2.0% -> the per-pair median, NOT the arm-median ratio, drives SUCCESS.
+        self._baseline_reason()
+        evidence = self._template(gain_pct=5.0, arm_gain_pct=2.0)
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+        self.assertEqual(reason["decision_stage"], "final_aggregation")
+        self.assertEqual(reason["skipped_stages"], [])
+
+    def test_f045_05_missing_pair_is_inconclusive(self):
+        self._baseline_reason()
+        evidence = self._template()
+        evidence["e2e"]["loads"]["E2"]["pair_improvements"][
+            "p99_ttft_ms"] = [7.9, 8.0]  # only 2 of 3 independent pairs
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "INVALID_METRIC_VALUE")
+
+    def test_f045_06_duplicate_pair_is_inconclusive(self):
+        self._baseline_reason()
+        arms = self._arm_records()
+        arms[-1]["arm_id"] = arms[-2]["arm_id"]  # duplicate (load,pair,variant)
+        evidence = self._template()
+        evidence["e2e"] = self._invalid_l4_evidence(arms)
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "STALE_OR_INVALID_EVIDENCE")
+
+    def test_f045_07_source_identity_error_is_inconclusive(self):
+        self._baseline_reason()
+        arms = self._arm_records()
+        arms[0]["loaded_scheduler_sha256s"] = ["0" * 64]
+        evidence = self._template()
+        evidence["e2e"] = self._invalid_l4_evidence(arms)
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "STALE_OR_INVALID_EVIDENCE")
+        # Also reject stale candidate_identity_sha256 on the L4 level itself.
+        evidence = self._template()
+        evidence["e2e"]["candidate_identity_sha256"] = "0" * 64
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["reason_code"], "STALE_OR_INVALID_EVIDENCE")
+
+    def test_f045_08_pair_median_vs_arm_median_sign_flip(self):
+        self._baseline_reason()
+        # Flip 1: raw arm medians imply +6% gain, but 3-pair median is -6%
+        # on p99_ttft_ms -> must be PERFORMANCE_REGRESSION.
+        evidence = self._template(
+            pair_values={"E1": {"p99_ttft_ms": [-5.9, -6.0, -6.1]}},
+            arm_gain_pct=6.0)
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "PERFORMANCE_REGRESSION")
+        self.assertEqual(reason["reason_code"], "HARD_REGRESSION")
+        # Flip 2: raw arm medians imply -6% regression, but 3-pair median
+        # is +8% -> must be SUCCESS.
+        evidence = self._template(arm_gain_pct=-6.0)
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+
+    def test_f045_09_l3_metadata_missing_preset_invalid(self):
+        from evaluation.acceptance_evidence_contract import validate_l3_metadata
+        self._baseline_reason()
+        with tempfile.TemporaryDirectory(prefix="ioa-l3-meta-") as tmp:
+            batch = Path(tmp) / "batches" / "batch-pair01-a"
+            batch.mkdir(parents=True)
+            (batch / "summary-pair01-a.json").write_text(json.dumps({
+                "config": {"scenarios": ["S1"], "samples": 500,
+                           "warmup": 50, "gc_policy": "off_timed"}}),
+                encoding="utf-8")
+            meta = validate_l3_metadata(Path(tmp))
+            self.assertFalse(meta["valid"])
+            self.assertIn("preset", meta["missing_fields"])
+            self.assertIn("cpu_affinity", meta["missing_fields"])
+        evidence = self._template()
+        evidence["microbenchmark"]["preset"] = None
+        reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "EXPLORATORY_PRESET_REJECTED")
 
 
 if __name__ == "__main__":

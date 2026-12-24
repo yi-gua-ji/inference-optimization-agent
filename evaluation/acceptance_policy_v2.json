@@ -1,0 +1,55 @@
+{
+  "policy_version": "v2-frozen-20261224",
+  "frozen_utc": "2026-12-24",
+  "freeze_statement": "Frozen BEFORE the D1 formal re-evaluation. Thresholds are derived solely from A/A calibration and A/A noise measurements; no D1 verdict result, candidate verdict, or expected verdict is referenced. Do not modify these thresholds to accommodate a verdict.",
+  "min_e2e_gain_pct": 5.0,
+  "e2e_regression_tolerance_pct": 5.0,
+  "hard_regression_metrics": ["p99_ttft_ms", "p99_e2el_ms", "output_throughput"],
+  "soft_metrics": ["output_throughput", "p50_tpot_ms"],
+  "higher_better_metrics": ["output_throughput", "request_throughput"],
+  "registered_scenarios": ["S1", "S2", "S3", "S4", "S5", "S6"],
+  "soft_regression_tolerance_pct": {
+    "output_throughput": 1.0,
+    "p50_tpot_ms": 1.0
+  },
+  "soft_regression_bands": {
+    "normal_noise": "-tolerance <= signed_delta < 0: A/A noise band, not a soft regression, no PERFORMANCE_TRADEOFF",
+    "soft_regression": "-e2e_regression_tolerance_pct < signed_delta < -tolerance: real soft regression -> PERFORMANCE_TRADEOFF when there is a hard gain or microbenchmark win",
+    "hard_regression": "signed_delta <= -e2e_regression_tolerance_pct on hard metrics -> PERFORMANCE_REGRESSION, evaluated before soft bands"
+  },
+  "l4_pair_statistics": {
+    "pairs_per_load": 3,
+    "main_metric": "median of the 3 signed per-pair improvement percentages within each load (direction applied first), then worst case = min across loads",
+    "raw_arms_preserved": "baseline_medians / candidate_medians are retained unmodified for independent recomputation and are NOT the primary judgment metric",
+    "metric_semantics": "signed improvement % = (candidate - baseline)/baseline*100 for higher_better metrics, (baseline - candidate)/baseline*100 for lower_better metrics; positive = candidate better"
+  },
+  "aa_basis": {
+    "microbenchmark_calibration": {
+      "path": "experiments/microbenchmark/calibration.json",
+      "design": "10 AB/BA A/A pairs x 6 scenarios (S1-S6), off_timed, CPU8 serial",
+      "improvement_mad_pct_range": [0.475, 0.925],
+      "max_abs_swing_pct_range": [1.503, 4.382],
+      "registered_micro_thresholds_pct": {
+        "S1": 5.0, "S2": 3.0, "S3": 3.5, "S4": 3.5, "S5": 3.0, "S6": 2.0
+      }
+    },
+    "weekend_e2e_aa": {
+      "path": "weekend/aa_weekend_summary.json",
+      "design": "40 independent A/A pairs (4 loads x 10 pairs), Qwen3-8B vLLM serving, 16 requests/round",
+      "output_throughput_mad_pct": {"l1": 0.126, "l2": 0.096, "l3": 0.081, "l4": 0.064},
+      "p99_tpot_ms_mad_pct": {"l1": 0.296, "l2": 0.052, "l3": 0.067, "l4": 0.190},
+      "outlier_note": "l1 batch2 has two known clock-stall outlier pairs (-16.726% / +32.426% output_throughput); MAD is robust to them and the 5% hard regression tolerance covers stall events."
+    },
+    "s7_s8_aa_noise": {
+      "path": "acceptance-runs/c4-08-patch002/aa_noise.json",
+      "design": "5 AB/BA A/A pairs on supplementary scenarios S7-D/S8-M",
+      "mad_pct": {"S7-D": 0.083, "S8-M": 0.570},
+      "max_abs_swing_pct": {"S7-D": 1.584, "S8-M": 1.302}
+    },
+    "derivation": {
+      "output_throughput": "1.0% ~ 8x worst-case weekend MAD (0.126%) and ~2.6x 3*MAD (0.378%); a 3-pair median of A/A differences stays well inside 1.0%, while a real >=2% soft drop is detected.",
+      "p50_tpot_ms": "1.0% ~ 3* worst-case weekend TPOT MAD (0.296% -> 3*MAD = 0.888%, rounded up); weekend A/A records p99_tpot_ms as the decode-time noise proxy for p50_tpot_ms.",
+      "hard_vs_soft": "Hard regression tolerance stays at 5.0% (unchanged), independently of min_e2e_gain_pct=5.0% and of the new soft tolerance."
+    }
+  }
+}
