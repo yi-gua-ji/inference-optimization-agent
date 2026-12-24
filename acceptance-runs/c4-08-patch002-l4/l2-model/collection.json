@@ -1,0 +1,40 @@
+{
+  "collection": {
+    "command": [
+      "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+      "correctness.py",
+      "collect",
+      "--dataset",
+      "/home/ycg/experiments/inference-optimization-agent/experiments/correctness/cases.jsonl",
+      "--output",
+      "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model",
+      "--model",
+      "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+      "--serial"
+    ],
+    "returncode": 0,
+    "log": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model/collect.log",
+    "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source"
+  },
+  "identity_compatibility": {
+    "probe_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+    "expected_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+    "probe_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "expected_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "probe_source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+    "expected_source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+    "path_compatible": true,
+    "sha_compatible": true,
+    "manager_compatible": true,
+    "verify_identity_ok": true,
+    "verify_error": null,
+    "vllm_available": true,
+    "collector_returncode": 0,
+    "probe_errors": [],
+    "probe_count": 3,
+    "dataset_manifest_ok": true,
+    "collected_samples": 100,
+    "overall_compatible": true,
+    "recollect_required": false
+  }
+}

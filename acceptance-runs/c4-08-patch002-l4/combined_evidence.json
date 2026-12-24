@@ -1,0 +1,3508 @@
+{
+  "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+  "attempt": 1,
+  "reference_run": false,
+  "build": {
+    "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+    "attempt": 1,
+    "level": "L1",
+    "execution_status": "succeeded",
+    "passed": true,
+    "identity_checks": {
+      "source_identity_manifest_match": true,
+      "source_identity_attempt_match": true,
+      "source_root_match": true,
+      "source_identity_scheduler_sha256_match": true,
+      "source_identity_kv_cache_manager_sha256_match": true,
+      "pinned_source_unmodified": true,
+      "on_disk_scheduler_sha256_match": true,
+      "on_disk_kv_cache_manager_sha256_match": true,
+      "archive_pax_comment_match": true,
+      "archive_scheduler_sha256_match": true,
+      "archive_kv_cache_manager_sha256_match": true,
+      "archive_source_root_match": true
+    },
+    "workspace": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001",
+    "loaded_scheduler_path": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+    "loaded_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+    "expected_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+    "kv_cache_manager_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+    "kv_cache_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "expected_kv_cache_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "fresh_source_archive": "cache/source/scheduler-source-c4-08-patch002.tar.gz",
+    "archive_sha256": "51d1f58f885d813a2cabf0bd439d1b7aca85fa786766e67b90563bbef6e10464",
+    "archive_pax_comment": "01efc7ef781391e744ed08c3292817a773d654e6"
+  },
+  "unit_tests": {
+    "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+    "attempt": 1,
+    "level": "L1",
+    "execution_status": "succeeded",
+    "passed": true,
+    "suite": "upstream scheduler tests + D1 targeted regression tests",
+    "counts": {
+      "junit": {
+        "tests": 46,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit_testcases": 46,
+      "pytest_passed": 46,
+      "pytest_failed": 0,
+      "pytest_errors": 0,
+      "upstream_core_counts": {
+        "tests": 46,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 46
+      },
+      "targeted_ran": 6,
+      "targeted_expected": 6,
+      "targeted_ok": true
+    },
+    "junit_xml": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002/l1-upstream/c0322f4cba6f4706bb91e347f7fb2632/artifacts/junit.xml",
+    "pytest_log": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002/l1-upstream/c0322f4cba6f4706bb91e347f7fb2632/pytest.log",
+    "targeted_log": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002/targeted-regression.log",
+    "upstream_core_log": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002/upstream-core.log"
+  },
+  "correctness": {
+    "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+    "attempt": 1,
+    "level": "L2",
+    "execution_status": "succeeded",
+    "golden_passed": true,
+    "model_output_passed": true,
+    "golden_samples_per_scenario": 100,
+    "golden_valid_samples": {
+      "S1": 100,
+      "S2": 100,
+      "S3": 100,
+      "S4": 100,
+      "S5": 100,
+      "S6": 100,
+      "S7-D": 100,
+      "S8-M": 100
+    },
+    "golden_invalid_samples": {},
+    "golden_reference_sha256_match": {
+      "S1": true,
+      "S2": true,
+      "S3": true,
+      "S4": true,
+      "S5": true,
+      "S6": true,
+      "S7-D": true,
+      "S8-M": true
+    },
+    "model_samples": 100,
+    "model_compare_reports": {
+      "ref1": {
+        "passed": true,
+        "computed_by": "correctness.run_correctness",
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [],
+        "token_differences": [],
+        "error": null
+      },
+      "ref2": {
+        "passed": true,
+        "computed_by": "correctness.run_correctness",
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [],
+        "token_differences": [],
+        "error": null
+      },
+      "ref3": {
+        "passed": true,
+        "computed_by": "correctness.run_correctness",
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failures": [],
+        "token_differences": [],
+        "error": null
+      }
+    },
+    "model_identity_compatibility": {
+      "probe_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+      "expected_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+      "probe_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+      "expected_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+      "probe_source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+      "expected_source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+      "path_compatible": true,
+      "sha_compatible": true,
+      "manager_compatible": true,
+      "verify_identity_ok": true,
+      "verify_error": null,
+      "vllm_available": true,
+      "collector_returncode": 0,
+      "probe_errors": [],
+      "probe_count": 3,
+      "dataset_manifest_ok": true,
+      "collected_samples": 100,
+      "overall_compatible": true,
+      "recollect_required": false
+    },
+    "model_compared_by": "correctness.run_correctness",
+    "model_policy": {
+      "max_logprob_delta": 0.0,
+      "max_token_mismatches": 0,
+      "checks": [
+        "prompt_token_ids",
+        "category",
+        "max_tokens",
+        "token_ids",
+        "text",
+        "finish_reason",
+        "stop_reason",
+        "logprobs",
+        "sample_ids/unexpected/missing"
+      ]
+    }
+  },
+  "microbenchmark": {
+    "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+    "attempt": 1,
+    "level": "L3",
+    "execution_status": "succeeded",
+    "workload_sha256": "4f1e23e359083fe0",
+    "preset": "formal",
+    "pairs": 2,
+    "samples": 500,
+    "gc_policy": "off_timed",
+    "cpu_serial": true,
+    "workload_table_fingerprint": "4f1e23e359083fe0",
+    "golden_workload_table_sha256": "4f1e23e359083fe0",
+    "results": {
+      "S1": {
+        "improvement_pct": -4.305,
+        "baseline_median_ns": 71141.25,
+        "candidate_median_ns": 74107.5,
+        "pair_improvements": [
+          1.483,
+          -10.093
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 5.788,
+        "min_pct": -10.093,
+        "max_pct": 1.483,
+        "max_abs_swing_pct": 10.093,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S2": {
+        "improvement_pct": -0.311,
+        "baseline_median_ns": 159106.25,
+        "candidate_median_ns": 159613.0,
+        "pair_improvements": [
+          0.785,
+          -1.408
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.097,
+        "min_pct": -1.408,
+        "max_pct": 0.785,
+        "max_abs_swing_pct": 1.408,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S3": {
+        "improvement_pct": 0.609,
+        "baseline_median_ns": 412506.0,
+        "candidate_median_ns": 409986.25,
+        "pair_improvements": [
+          2.27,
+          -1.053
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.661,
+        "min_pct": -1.053,
+        "max_pct": 2.27,
+        "max_abs_swing_pct": 2.27,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S4": {
+        "improvement_pct": 1.188,
+        "baseline_median_ns": 752868.25,
+        "candidate_median_ns": 743882.5,
+        "pair_improvements": [
+          2.835,
+          -0.459
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.647,
+        "min_pct": -0.459,
+        "max_pct": 2.835,
+        "max_abs_swing_pct": 2.835,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S5": {
+        "improvement_pct": 0.921,
+        "baseline_median_ns": 759233.25,
+        "candidate_median_ns": 752229.25,
+        "pair_improvements": [
+          2.176,
+          -0.334
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.255,
+        "min_pct": -0.334,
+        "max_pct": 2.176,
+        "max_abs_swing_pct": 2.176,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S6": {
+        "improvement_pct": 1.113,
+        "baseline_median_ns": 321083.0,
+        "candidate_median_ns": 317509.0,
+        "pair_improvements": [
+          1.403,
+          0.824
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 0.29,
+        "min_pct": 0.824,
+        "max_pct": 1.403,
+        "max_abs_swing_pct": 1.403,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      }
+    },
+    "supplementary_results": {
+      "S7-D": {
+        "improvement_pct": 7.999,
+        "baseline_median_ns": 432005.0,
+        "candidate_median_ns": 397441.75,
+        "pair_improvements": [
+          8.126,
+          7.872
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 0.127,
+        "min_pct": 7.872,
+        "max_pct": 8.126,
+        "max_abs_swing_pct": 8.126,
+        "local_status": "SUCCESS",
+        "aa_noise": {
+          "mad_pct": 0.083,
+          "max_abs_swing_pct": 1.584,
+          "max_pct": 1.584,
+          "median_pct": 0.126,
+          "min_pct": -0.848,
+          "pairs": 5
+        },
+        "paired_direction": "AB/BA"
+      },
+      "S8-M": {
+        "improvement_pct": 3.51,
+        "baseline_median_ns": 1128735.75,
+        "candidate_median_ns": 1089019.25,
+        "pair_improvements": [
+          4.616,
+          2.404
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.106,
+        "min_pct": 2.404,
+        "max_pct": 4.616,
+        "max_abs_swing_pct": 4.616,
+        "local_status": "SUCCESS",
+        "aa_noise": {
+          "mad_pct": 0.57,
+          "max_abs_swing_pct": 1.302,
+          "max_pct": 1.302,
+          "median_pct": 0.335,
+          "min_pct": -0.53,
+          "pairs": 5
+        },
+        "paired_direction": "AB/BA"
+      }
+    },
+    "all_scenario_results": {
+      "S1": {
+        "improvement_pct": -4.305,
+        "baseline_median_ns": 71141.25,
+        "candidate_median_ns": 74107.5,
+        "pair_improvements": [
+          1.483,
+          -10.093
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 5.788,
+        "min_pct": -10.093,
+        "max_pct": 1.483,
+        "max_abs_swing_pct": 10.093,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S2": {
+        "improvement_pct": -0.311,
+        "baseline_median_ns": 159106.25,
+        "candidate_median_ns": 159613.0,
+        "pair_improvements": [
+          0.785,
+          -1.408
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.097,
+        "min_pct": -1.408,
+        "max_pct": 0.785,
+        "max_abs_swing_pct": 1.408,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S3": {
+        "improvement_pct": 0.609,
+        "baseline_median_ns": 412506.0,
+        "candidate_median_ns": 409986.25,
+        "pair_improvements": [
+          2.27,
+          -1.053
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.661,
+        "min_pct": -1.053,
+        "max_pct": 2.27,
+        "max_abs_swing_pct": 2.27,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S4": {
+        "improvement_pct": 1.188,
+        "baseline_median_ns": 752868.25,
+        "candidate_median_ns": 743882.5,
+        "pair_improvements": [
+          2.835,
+          -0.459
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.647,
+        "min_pct": -0.459,
+        "max_pct": 2.835,
+        "max_abs_swing_pct": 2.835,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S5": {
+        "improvement_pct": 0.921,
+        "baseline_median_ns": 759233.25,
+        "candidate_median_ns": 752229.25,
+        "pair_improvements": [
+          2.176,
+          -0.334
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.255,
+        "min_pct": -0.334,
+        "max_pct": 2.176,
+        "max_abs_swing_pct": 2.176,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S6": {
+        "improvement_pct": 1.113,
+        "baseline_median_ns": 321083.0,
+        "candidate_median_ns": 317509.0,
+        "pair_improvements": [
+          1.403,
+          0.824
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 0.29,
+        "min_pct": 0.824,
+        "max_pct": 1.403,
+        "max_abs_swing_pct": 1.403,
+        "local_status": "NO_GAIN",
+        "aa_noise": null,
+        "paired_direction": "AB/BA"
+      },
+      "S7-D": {
+        "improvement_pct": 7.999,
+        "baseline_median_ns": 432005.0,
+        "candidate_median_ns": 397441.75,
+        "pair_improvements": [
+          8.126,
+          7.872
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 0.127,
+        "min_pct": 7.872,
+        "max_pct": 8.126,
+        "max_abs_swing_pct": 8.126,
+        "local_status": "SUCCESS",
+        "aa_noise": {
+          "mad_pct": 0.083,
+          "max_abs_swing_pct": 1.584,
+          "max_pct": 1.584,
+          "median_pct": 0.126,
+          "min_pct": -0.848,
+          "pairs": 5
+        },
+        "paired_direction": "AB/BA"
+      },
+      "S8-M": {
+        "improvement_pct": 3.51,
+        "baseline_median_ns": 1128735.75,
+        "candidate_median_ns": 1089019.25,
+        "pair_improvements": [
+          4.616,
+          2.404
+        ],
+        "independent_pairs": 2,
+        "mad_pct": 1.106,
+        "min_pct": 2.404,
+        "max_pct": 4.616,
+        "max_abs_swing_pct": 4.616,
+        "local_status": "SUCCESS",
+        "aa_noise": {
+          "mad_pct": 0.57,
+          "max_abs_swing_pct": 1.302,
+          "max_pct": 1.302,
+          "median_pct": 0.335,
+          "min_pct": -0.53,
+          "pairs": 5
+        },
+        "paired_direction": "AB/BA"
+      }
+    },
+    "registered_scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6"
+    ],
+    "pair_deltas": {
+      "pair01": {
+        "pair": "pair01",
+        "per_scenario": {
+          "S1": {
+            "latency_change_pct": -1.483,
+            "improvement_pct": 1.483,
+            "baseline_median_ns": 72806.5,
+            "candidate_median_ns": 71726.5
+          },
+          "S2": {
+            "latency_change_pct": -0.785,
+            "improvement_pct": 0.785,
+            "baseline_median_ns": 158075.5,
+            "candidate_median_ns": 156835.0
+          },
+          "S3": {
+            "latency_change_pct": -2.27,
+            "improvement_pct": 2.27,
+            "baseline_median_ns": 413079.5,
+            "candidate_median_ns": 403702.0
+          },
+          "S4": {
+            "latency_change_pct": -2.835,
+            "improvement_pct": 2.835,
+            "baseline_median_ns": 755355.0,
+            "candidate_median_ns": 733941.0
+          },
+          "S5": {
+            "latency_change_pct": -2.176,
+            "improvement_pct": 2.176,
+            "baseline_median_ns": 760217.5,
+            "candidate_median_ns": 743678.5
+          },
+          "S6": {
+            "latency_change_pct": -1.403,
+            "improvement_pct": 1.403,
+            "baseline_median_ns": 320678.5,
+            "candidate_median_ns": 316180.5
+          },
+          "S7-D": {
+            "latency_change_pct": -8.126,
+            "improvement_pct": 8.126,
+            "baseline_median_ns": 437072.5,
+            "candidate_median_ns": 401554.0
+          },
+          "S8-M": {
+            "latency_change_pct": -4.616,
+            "improvement_pct": 4.616,
+            "baseline_median_ns": 1137453.5,
+            "candidate_median_ns": 1084946.0
+          }
+        }
+      },
+      "pair02": {
+        "pair": "pair02",
+        "per_scenario": {
+          "S1": {
+            "latency_change_pct": 10.093,
+            "improvement_pct": -10.093,
+            "baseline_median_ns": 69476.0,
+            "candidate_median_ns": 76488.5
+          },
+          "S2": {
+            "latency_change_pct": 1.408,
+            "improvement_pct": -1.408,
+            "baseline_median_ns": 160137.0,
+            "candidate_median_ns": 162391.0
+          },
+          "S3": {
+            "latency_change_pct": 1.053,
+            "improvement_pct": -1.053,
+            "baseline_median_ns": 411932.5,
+            "candidate_median_ns": 416270.5
+          },
+          "S4": {
+            "latency_change_pct": 0.459,
+            "improvement_pct": -0.459,
+            "baseline_median_ns": 750381.5,
+            "candidate_median_ns": 753824.0
+          },
+          "S5": {
+            "latency_change_pct": 0.334,
+            "improvement_pct": -0.334,
+            "baseline_median_ns": 758249.0,
+            "candidate_median_ns": 760780.0
+          },
+          "S6": {
+            "latency_change_pct": -0.824,
+            "improvement_pct": 0.824,
+            "baseline_median_ns": 321487.5,
+            "candidate_median_ns": 318837.5
+          },
+          "S7-D": {
+            "latency_change_pct": -7.872,
+            "improvement_pct": 7.872,
+            "baseline_median_ns": 426937.5,
+            "candidate_median_ns": 393329.5
+          },
+          "S8-M": {
+            "latency_change_pct": -2.404,
+            "improvement_pct": 2.404,
+            "baseline_median_ns": 1120018.0,
+            "candidate_median_ns": 1093092.5
+          }
+        }
+      }
+    },
+    "aa_noise": {
+      "S7-D": {
+        "mad_pct": 0.083,
+        "max_abs_swing_pct": 1.584,
+        "max_pct": 1.584,
+        "median_pct": 0.126,
+        "min_pct": -0.848,
+        "pairs": 5
+      },
+      "S8-M": {
+        "mad_pct": 0.57,
+        "max_abs_swing_pct": 1.302,
+        "max_pct": 1.302,
+        "median_pct": 0.335,
+        "min_pct": -0.53,
+        "pairs": 5
+      }
+    },
+    "baseline_arm_stall_confirmed": false,
+    "contaminated": false,
+    "contamination_note": "No contamination on D1 L3: A/A calibration passed, targeted-regression.log=OK, 46 upstream tests passed, Golden 6x100 + S7-D/S8-M 0 invalid; PAIRED evidence consumed as-is (not downgraded)",
+    "downgraded": false,
+    "downgrade_reason": null,
+    "formal_microbenchmark_available": true,
+    "recollect_required": false,
+    "all_batches_golden_valid": true,
+    "paired_records_valid": {
+      "S1": true,
+      "S2": true,
+      "S3": true,
+      "S4": true,
+      "S5": true,
+      "S6": true,
+      "S7-D": true,
+      "S8-M": true
+    },
+    "aa_calibration_ok": true,
+    "metric_semantics": "improvement_pct is the median of the per-pair AB/BA improvements (pair_improvements, independent_pairs=2); baseline_median_ns/candidate_median_ns are informational two-arm medians and are NEVER ratioed into a verdict metric"
+  },
+  "e2e": {
+    "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+    "attempt": 1,
+    "level": "L4",
+    "execution_status": "succeeded",
+    "loads": {
+      "E1": {
+        "baseline": {
+          "output_throughput": 54.257948,
+          "request_throughput": 1.695561,
+          "p50_ttft_ms": 29.637661,
+          "p95_ttft_ms": 30.29901,
+          "p99_ttft_ms": 30.328473,
+          "p50_tpot_ms": 18.065764,
+          "p95_tpot_ms": 18.117687,
+          "p99_tpot_ms": 18.151436,
+          "p50_e2el_ms": 589.703963,
+          "p95_e2el_ms": 591.591549,
+          "p99_e2el_ms": 592.297381
+        },
+        "candidate": {
+          "output_throughput": 54.303952,
+          "request_throughput": 1.696999,
+          "p50_ttft_ms": 29.553852,
+          "p95_ttft_ms": 30.124935,
+          "p99_ttft_ms": 30.30659,
+          "p50_tpot_ms": 18.058257,
+          "p95_tpot_ms": 18.105613,
+          "p99_tpot_ms": 18.113331,
+          "p50_e2el_ms": 589.05043,
+          "p95_e2el_ms": 590.693027,
+          "p99_e2el_ms": 590.972152
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "pairs": 3
+      },
+      "E2": {
+        "baseline": {
+          "output_throughput": 99.507861,
+          "request_throughput": 3.109621,
+          "p50_ttft_ms": 43.598612,
+          "p95_ttft_ms": 50.194233,
+          "p99_ttft_ms": 54.223722,
+          "p50_tpot_ms": 19.288185,
+          "p95_tpot_ms": 19.431498,
+          "p99_tpot_ms": 19.463493,
+          "p50_e2el_ms": 642.683547,
+          "p95_e2el_ms": 645.995551,
+          "p99_e2el_ms": 650.895716
+        },
+        "candidate": {
+          "output_throughput": 98.467826,
+          "request_throughput": 3.07712,
+          "p50_ttft_ms": 41.981064,
+          "p95_ttft_ms": 50.651818,
+          "p99_ttft_ms": 54.068182,
+          "p50_tpot_ms": 19.452745,
+          "p95_tpot_ms": 19.637059,
+          "p99_tpot_ms": 19.649763,
+          "p50_e2el_ms": 648.910451,
+          "p95_e2el_ms": 652.920452,
+          "p99_e2el_ms": 657.473448
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "pairs": 3
+      },
+      "E3": {
+        "baseline": {
+          "output_throughput": 51.145889,
+          "request_throughput": 1.598309,
+          "p50_ttft_ms": 63.187649,
+          "p95_ttft_ms": 63.804698,
+          "p99_ttft_ms": 63.898191,
+          "p50_tpot_ms": 18.143066,
+          "p95_tpot_ms": 18.193942,
+          "p99_tpot_ms": 18.207301,
+          "p50_e2el_ms": 625.375085,
+          "p95_e2el_ms": 626.995541,
+          "p99_e2el_ms": 627.46458
+        },
+        "candidate": {
+          "output_throughput": 51.157173,
+          "request_throughput": 1.598662,
+          "p50_ttft_ms": 63.184398,
+          "p95_ttft_ms": 64.023076,
+          "p99_ttft_ms": 64.030143,
+          "p50_tpot_ms": 18.123274,
+          "p95_tpot_ms": 18.174596,
+          "p99_tpot_ms": 18.190668,
+          "p50_e2el_ms": 625.144572,
+          "p95_e2el_ms": 626.882732,
+          "p99_e2el_ms": 627.624965
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "pairs": 3
+      },
+      "E4": {
+        "baseline": {
+          "output_throughput": 89.13329,
+          "request_throughput": 2.785415,
+          "p50_ttft_ms": 93.682987,
+          "p95_ttft_ms": 122.652599,
+          "p99_ttft_ms": 127.073773,
+          "p50_tpot_ms": 19.897316,
+          "p95_tpot_ms": 20.812407,
+          "p99_tpot_ms": 20.82833,
+          "p50_e2el_ms": 717.891155,
+          "p95_e2el_ms": 721.644735,
+          "p99_e2el_ms": 725.353802
+        },
+        "candidate": {
+          "output_throughput": 89.186989,
+          "request_throughput": 2.787093,
+          "p50_ttft_ms": 92.877539,
+          "p95_ttft_ms": 122.472456,
+          "p99_ttft_ms": 127.217929,
+          "p50_tpot_ms": 19.866803,
+          "p95_tpot_ms": 20.801789,
+          "p99_tpot_ms": 20.825641,
+          "p50_e2el_ms": 716.862482,
+          "p95_e2el_ms": 720.885049,
+          "p99_e2el_ms": 725.031099
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "pairs": 3
+      }
+    },
+    "paired_deltas": {
+      "128x1-pair1": {
+        "per_metric_improvement_pct": {
+          "output_throughput": 0.026,
+          "request_throughput": 0.026,
+          "p50_ttft_ms": 0.091,
+          "p95_ttft_ms": 0.565,
+          "p99_ttft_ms": 0.835,
+          "p50_tpot_ms": -0.069,
+          "p95_tpot_ms": 0.361,
+          "p99_tpot_ms": 0.452,
+          "p50_e2el_ms": -0.015,
+          "p95_e2el_ms": 0.305,
+          "p99_e2el_ms": 0.398
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "128x1-pair2": {
+        "per_metric_improvement_pct": {
+          "output_throughput": 0.232,
+          "request_throughput": 0.232,
+          "p50_ttft_ms": 0.643,
+          "p95_ttft_ms": 1.275,
+          "p99_ttft_ms": 1.359,
+          "p50_tpot_ms": 0.24,
+          "p95_tpot_ms": 0.067,
+          "p99_tpot_ms": 0.21,
+          "p50_e2el_ms": 0.238,
+          "p95_e2el_ms": 0.152,
+          "p99_e2el_ms": 0.224
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "128x1-pair3": {
+        "per_metric_improvement_pct": {
+          "output_throughput": -0.056,
+          "request_throughput": -0.056,
+          "p50_ttft_ms": 0.131,
+          "p95_ttft_ms": -0.025,
+          "p99_ttft_ms": -0.351,
+          "p50_tpot_ms": -0.04,
+          "p95_tpot_ms": -0.094,
+          "p99_tpot_ms": -0.131,
+          "p50_e2el_ms": -0.033,
+          "p95_e2el_ms": -0.144,
+          "p99_e2el_ms": -0.159
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "128x2-pair1": {
+        "per_metric_improvement_pct": {
+          "output_throughput": -1.133,
+          "request_throughput": -1.133,
+          "p50_ttft_ms": -1.608,
+          "p95_ttft_ms": -1.708,
+          "p99_ttft_ms": -1.881,
+          "p50_tpot_ms": -0.856,
+          "p95_tpot_ms": -1.058,
+          "p99_tpot_ms": -0.957,
+          "p50_e2el_ms": -0.969,
+          "p95_e2el_ms": -1.099,
+          "p99_e2el_ms": -1.011
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "128x2-pair2": {
+        "per_metric_improvement_pct": {
+          "output_throughput": 0.234,
+          "request_throughput": 0.234,
+          "p50_ttft_ms": 5.795,
+          "p95_ttft_ms": 1.207,
+          "p99_ttft_ms": 2.232,
+          "p50_tpot_ms": 0.14,
+          "p95_tpot_ms": 0.306,
+          "p99_tpot_ms": 0.159,
+          "p50_e2el_ms": 0.183,
+          "p95_e2el_ms": 0.234,
+          "p99_e2el_ms": 0.518
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "128x2-pair3": {
+        "per_metric_improvement_pct": {
+          "output_throughput": -1.305,
+          "request_throughput": -1.305,
+          "p50_ttft_ms": 3.313,
+          "p95_ttft_ms": -1.368,
+          "p99_ttft_ms": 0.287,
+          "p50_tpot_ms": -1.3,
+          "p95_tpot_ms": -1.36,
+          "p99_tpot_ms": -1.374,
+          "p50_e2el_ms": -1.288,
+          "p95_e2el_ms": -1.393,
+          "p99_e2el_ms": -1.427
+        },
+        "baseline_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "candidate_workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "512x1-pair1": {
+        "per_metric_improvement_pct": {
+          "output_throughput": -0.522,
+          "request_throughput": -0.522,
+          "p50_ttft_ms": -0.688,
+          "p95_ttft_ms": -1.145,
+          "p99_ttft_ms": -1.183,
+          "p50_tpot_ms": -0.331,
+          "p95_tpot_ms": -0.626,
+          "p99_tpot_ms": -1.073,
+          "p50_e2el_ms": -0.446,
+          "p95_e2el_ms": -0.787,
+          "p99_e2el_ms": -1.114
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "512x1-pair2": {
+        "per_metric_improvement_pct": {
+          "output_throughput": -0.031,
+          "request_throughput": -0.031,
+          "p50_ttft_ms": 0.369,
+          "p95_ttft_ms": 0.205,
+          "p99_ttft_ms": 0.132,
+          "p50_tpot_ms": -0.015,
+          "p95_tpot_ms": 0.093,
+          "p99_tpot_ms": 0.055,
+          "p50_e2el_ms": 0.011,
+          "p95_e2el_ms": 0.018,
+          "p99_e2el_ms": -0.015
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "512x1-pair3": {
+        "per_metric_improvement_pct": {
+          "output_throughput": 0.146,
+          "request_throughput": 0.146,
+          "p50_ttft_ms": -0.129,
+          "p95_ttft_ms": -0.342,
+          "p99_ttft_ms": -0.207,
+          "p50_tpot_ms": 0.202,
+          "p95_tpot_ms": 0.211,
+          "p99_tpot_ms": 0.17,
+          "p50_e2el_ms": 0.201,
+          "p95_e2el_ms": 0.177,
+          "p99_e2el_ms": 0.129
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "512x2-pair1": {
+        "per_metric_improvement_pct": {
+          "output_throughput": -0.076,
+          "request_throughput": -0.076,
+          "p50_ttft_ms": 0.86,
+          "p95_ttft_ms": 0.667,
+          "p99_ttft_ms": -0.088,
+          "p50_tpot_ms": -0.244,
+          "p95_tpot_ms": -0.191,
+          "p99_tpot_ms": -0.173,
+          "p50_e2el_ms": -0.066,
+          "p95_e2el_ms": -0.332,
+          "p99_e2el_ms": 0.024
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "512x2-pair2": {
+        "per_metric_improvement_pct": {
+          "output_throughput": 2.212,
+          "request_throughput": 2.212,
+          "p50_ttft_ms": 18.086,
+          "p95_ttft_ms": 0.837,
+          "p99_ttft_ms": 0.181,
+          "p50_tpot_ms": 2.387,
+          "p95_tpot_ms": 4.452,
+          "p99_tpot_ms": 5.669,
+          "p50_e2el_ms": 1.296,
+          "p95_e2el_ms": 4.918,
+          "p99_e2el_ms": 4.458
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      },
+      "512x2-pair3": {
+        "per_metric_improvement_pct": {
+          "output_throughput": 0.06,
+          "request_throughput": 0.06,
+          "p50_ttft_ms": -20.53,
+          "p95_ttft_ms": -0.126,
+          "p99_ttft_ms": -0.601,
+          "p50_tpot_ms": 2.595,
+          "p95_tpot_ms": 0.051,
+          "p99_tpot_ms": -0.057,
+          "p50_e2el_ms": 0.184,
+          "p95_e2el_ms": 0.105,
+          "p99_e2el_ms": -0.162
+        },
+        "baseline_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "candidate_workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "baseline_identity_sha256": "9c29fe44c043b9892b4a746f34b93fbb56650f28d38af8e5b475fcf72500c977",
+        "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233"
+      }
+    },
+    "aggregate": {
+      "pairs": 3,
+      "total_arms": 24,
+      "per_load": {
+        "E1": {
+          "load_label": "128x1",
+          "improvement_pct": {
+            "output_throughput": 0.026,
+            "request_throughput": 0.026,
+            "p50_ttft_ms": 0.131,
+            "p95_ttft_ms": 0.565,
+            "p99_ttft_ms": 0.835,
+            "p50_tpot_ms": -0.04,
+            "p95_tpot_ms": 0.067,
+            "p99_tpot_ms": 0.21,
+            "p50_e2el_ms": -0.015,
+            "p95_e2el_ms": 0.152,
+            "p99_e2el_ms": 0.224
+          },
+          "pairs": 3
+        },
+        "E2": {
+          "load_label": "128x2",
+          "improvement_pct": {
+            "output_throughput": -1.133,
+            "request_throughput": -1.133,
+            "p50_ttft_ms": 3.313,
+            "p95_ttft_ms": -1.368,
+            "p99_ttft_ms": 0.287,
+            "p50_tpot_ms": -0.856,
+            "p95_tpot_ms": -1.058,
+            "p99_tpot_ms": -0.957,
+            "p50_e2el_ms": -0.969,
+            "p95_e2el_ms": -1.099,
+            "p99_e2el_ms": -1.011
+          },
+          "pairs": 3
+        },
+        "E3": {
+          "load_label": "512x1",
+          "improvement_pct": {
+            "output_throughput": -0.031,
+            "request_throughput": -0.031,
+            "p50_ttft_ms": -0.129,
+            "p95_ttft_ms": -0.342,
+            "p99_ttft_ms": -0.207,
+            "p50_tpot_ms": -0.015,
+            "p95_tpot_ms": 0.093,
+            "p99_tpot_ms": 0.055,
+            "p50_e2el_ms": 0.011,
+            "p95_e2el_ms": 0.018,
+            "p99_e2el_ms": -0.015
+          },
+          "pairs": 3
+        },
+        "E4": {
+          "load_label": "512x2",
+          "improvement_pct": {
+            "output_throughput": 0.06,
+            "request_throughput": 0.06,
+            "p50_ttft_ms": 0.86,
+            "p95_ttft_ms": 0.667,
+            "p99_ttft_ms": -0.088,
+            "p50_tpot_ms": 2.387,
+            "p95_tpot_ms": 0.051,
+            "p99_tpot_ms": -0.057,
+            "p50_e2el_ms": 0.184,
+            "p95_e2el_ms": 0.105,
+            "p99_e2el_ms": 0.024
+          },
+          "pairs": 3
+        }
+      }
+    },
+    "runs": 24,
+    "failed_arms": [],
+    "arm_identity": [
+      {
+        "arm_id": "E1-pair01-a",
+        "variant": "a",
+        "pair_id": 1,
+        "run_id": "c4patch002-E1-p01-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1816866,
+            "ppid": 1816668,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1817081,
+            "ppid": 1816668,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1817082,
+            "ppid": 1816668,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1817516,
+            "ppid": 1817082,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E1-pair01-ap",
+        "variant": "ap",
+        "pair_id": 1,
+        "run_id": "c4patch002-E1-p01-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1820532,
+            "ppid": 1820339,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1820780,
+            "ppid": 1820339,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1820781,
+            "ppid": 1820339,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1821224,
+            "ppid": 1820781,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E1-pair02-a",
+        "variant": "a",
+        "pair_id": 2,
+        "run_id": "c4patch002-E1-p02-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1827301,
+            "ppid": 1827118,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1827531,
+            "ppid": 1827118,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1827532,
+            "ppid": 1827118,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1827887,
+            "ppid": 1827532,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E1-pair02-ap",
+        "variant": "ap",
+        "pair_id": 2,
+        "run_id": "c4patch002-E1-p02-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1823995,
+            "ppid": 1823789,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1824276,
+            "ppid": 1823789,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1824277,
+            "ppid": 1823789,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1824597,
+            "ppid": 1824277,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E1-pair03-a",
+        "variant": "a",
+        "pair_id": 3,
+        "run_id": "c4patch002-E1-p03-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1831242,
+            "ppid": 1831041,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1831501,
+            "ppid": 1831041,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1831502,
+            "ppid": 1831041,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1831865,
+            "ppid": 1831502,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E1-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E1-pair03-ap",
+        "variant": "ap",
+        "pair_id": 3,
+        "run_id": "c4patch002-E1-p03-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1834657,
+            "ppid": 1834486,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1835065,
+            "ppid": 1834486,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1835066,
+            "ppid": 1834486,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1835459,
+            "ppid": 1835066,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E1-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E2-pair01-a",
+        "variant": "a",
+        "pair_id": 1,
+        "run_id": "c4patch002-E2-p01-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1838189,
+            "ppid": 1838037,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1838467,
+            "ppid": 1838037,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1838468,
+            "ppid": 1838037,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1838785,
+            "ppid": 1838468,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E2-pair01-ap",
+        "variant": "ap",
+        "pair_id": 1,
+        "run_id": "c4patch002-E2-p01-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1841161,
+            "ppid": 1840945,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1841408,
+            "ppid": 1840945,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1841409,
+            "ppid": 1840945,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1841767,
+            "ppid": 1841409,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E2-pair02-a",
+        "variant": "a",
+        "pair_id": 2,
+        "run_id": "c4patch002-E2-p02-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1846953,
+            "ppid": 1846786,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1847191,
+            "ppid": 1846786,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1847192,
+            "ppid": 1846786,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1847543,
+            "ppid": 1847192,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E2-pair02-ap",
+        "variant": "ap",
+        "pair_id": 2,
+        "run_id": "c4patch002-E2-p02-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1844201,
+            "ppid": 1843930,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1844392,
+            "ppid": 1843930,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1844393,
+            "ppid": 1843930,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1844779,
+            "ppid": 1844393,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E2-pair03-a",
+        "variant": "a",
+        "pair_id": 3,
+        "run_id": "c4patch002-E2-p03-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1849906,
+            "ppid": 1849746,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1850129,
+            "ppid": 1849746,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1850130,
+            "ppid": 1849746,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1850645,
+            "ppid": 1850130,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E2-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E2-pair03-ap",
+        "variant": "ap",
+        "pair_id": 3,
+        "run_id": "c4patch002-E2-p03-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1853093,
+            "ppid": 1852894,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1853320,
+            "ppid": 1852894,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1853321,
+            "ppid": 1852894,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1853677,
+            "ppid": 1853321,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E2-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "452bdd9839ce27a32b2c21c695d2dfb7ce6d8a9e42f3a93df42ffddfc29a7b0c",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E3-pair01-a",
+        "variant": "a",
+        "pair_id": 1,
+        "run_id": "c4patch002-E3-p01-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1856030,
+            "ppid": 1855848,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1856252,
+            "ppid": 1855848,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1856253,
+            "ppid": 1855848,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1856634,
+            "ppid": 1856253,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E3-pair01-ap",
+        "variant": "ap",
+        "pair_id": 1,
+        "run_id": "c4patch002-E3-p01-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1859411,
+            "ppid": 1859220,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1859676,
+            "ppid": 1859220,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1859677,
+            "ppid": 1859220,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1860009,
+            "ppid": 1859677,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E3-pair02-a",
+        "variant": "a",
+        "pair_id": 2,
+        "run_id": "c4patch002-E3-p02-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1865974,
+            "ppid": 1865833,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1866231,
+            "ppid": 1865833,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1866232,
+            "ppid": 1865833,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1866548,
+            "ppid": 1866232,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E3-pair02-ap",
+        "variant": "ap",
+        "pair_id": 2,
+        "run_id": "c4patch002-E3-p02-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1862704,
+            "ppid": 1862543,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1862942,
+            "ppid": 1862543,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1862943,
+            "ppid": 1862543,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1863287,
+            "ppid": 1862943,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E3-pair03-a",
+        "variant": "a",
+        "pair_id": 3,
+        "run_id": "c4patch002-E3-p03-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1869194,
+            "ppid": 1869066,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1869420,
+            "ppid": 1869066,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1869421,
+            "ppid": 1869066,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1869761,
+            "ppid": 1869421,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E3-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E3-pair03-ap",
+        "variant": "ap",
+        "pair_id": 3,
+        "run_id": "c4patch002-E3-p03-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1871946,
+            "ppid": 1871751,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1872101,
+            "ppid": 1871751,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1872102,
+            "ppid": 1871751,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1872513,
+            "ppid": 1872102,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E3-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E4-pair01-a",
+        "variant": "a",
+        "pair_id": 1,
+        "run_id": "c4patch002-E4-p01-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1874648,
+            "ppid": 1874487,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1874852,
+            "ppid": 1874487,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1874853,
+            "ppid": 1874487,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1875358,
+            "ppid": 1874853,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p01-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E4-pair01-ap",
+        "variant": "ap",
+        "pair_id": 1,
+        "run_id": "c4patch002-E4-p01-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1877524,
+            "ppid": 1877385,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1877735,
+            "ppid": 1877385,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1877736,
+            "ppid": 1877385,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1878069,
+            "ppid": 1877736,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p01-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E4-pair02-a",
+        "variant": "a",
+        "pair_id": 2,
+        "run_id": "c4patch002-E4-p02-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1882775,
+            "ppid": 1882565,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1882956,
+            "ppid": 1882565,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1882957,
+            "ppid": 1882565,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1883304,
+            "ppid": 1882957,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p02-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E4-pair02-ap",
+        "variant": "ap",
+        "pair_id": 2,
+        "run_id": "c4patch002-E4-p02-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1880135,
+            "ppid": 1879970,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1880351,
+            "ppid": 1879970,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1880352,
+            "ppid": 1879970,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1880725,
+            "ppid": 1880352,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p02-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E4-pair03-a",
+        "variant": "a",
+        "pair_id": 3,
+        "run_id": "c4patch002-E4-p03-a",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a"
+        ],
+        "loaded_extra_module_sha256s": {},
+        "expected_extra_module_sha256s": {},
+        "engine_core_probes": [
+          {
+            "pid": 1886027,
+            "ppid": 1885797,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1886271,
+            "ppid": 1885797,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1886272,
+            "ppid": 1885797,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          },
+          {
+            "pid": 1886623,
+            "ppid": 1886272,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "a",
+            "run_id": "c4patch002-E4-p03-a",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/baseline/attempt-0005/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+            "extra_modules": {}
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      },
+      {
+        "arm_id": "E4-pair03-ap",
+        "variant": "ap",
+        "pair_id": 3,
+        "run_id": "c4patch002-E4-p03-ap",
+        "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+        "loaded_scheduler_files": [
+          "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py"
+        ],
+        "loaded_scheduler_sha256s": [
+          "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        ],
+        "loaded_extra_module_sha256s": {
+          "vllm.v1.core.kv_cache_manager": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm.v1.core.sched.scheduler": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "expected_extra_module_sha256s": {
+          "vllm/v1/core/kv_cache_manager.py": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+          "vllm/v1/core/sched/scheduler.py": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+        },
+        "engine_core_probes": [
+          {
+            "pid": 1888567,
+            "ppid": 1888438,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1888789,
+            "ppid": 1888438,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1888790,
+            "ppid": 1888438,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          },
+          {
+            "pid": 1889139,
+            "ppid": 1888790,
+            "sys_executable": "/home/ycg/experiments/inference-optimization-agent/.venv/bin/python",
+            "role": "serving_process",
+            "arm": "ap",
+            "run_id": "c4patch002-E4-p03-ap",
+            "candidate_source_env": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+            "vllm_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/__init__.py",
+            "vllm_version": "0.10.2",
+            "scheduler_file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+            "scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+            "extra_modules": {
+              "vllm.v1.core.kv_cache_manager": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/kv_cache_manager.py",
+                "sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09"
+              },
+              "vllm.v1.core.sched.scheduler": {
+                "file": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source/vllm/v1/core/sched/scheduler.py",
+                "sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397"
+              }
+            }
+          }
+        ],
+        "model_identity": {
+          "model": "Qwen3-8B",
+          "path": "/home/ycg/experiments/inference-optimization-agent/models/Qwen3-8B",
+          "config_sha256": "f7c4eadfbbf522470667b797a3c89be2524832d2d599797248dc304fff447c30"
+        },
+        "workload_sha256": "b3b6cfa213f395626da1351b6b1bd4c39a4b2e420d57824e40305d2713d1126e",
+        "identity_ok": true
+      }
+    ]
+  }
+}

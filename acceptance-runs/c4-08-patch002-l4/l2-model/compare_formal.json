@@ -1,0 +1,74 @@
+{
+  "candidate_identity_sha256": "ff4e9ff6fdc552e8826066c65d72329ce48bfcad39cd31d5ab2bd89915dc7233",
+  "attempt": 1,
+  "candidate_dir": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model",
+  "reference_dirs": [
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/weekend-20261218/correctness/ref-1",
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/weekend-20261218/correctness/ref-2",
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/weekend-20261218/correctness/ref-3"
+  ],
+  "policy": {
+    "max_logprob_delta": 0.0,
+    "max_token_mismatches": 0,
+    "checks": [
+      "prompt_token_ids",
+      "category",
+      "max_tokens",
+      "token_ids",
+      "text",
+      "finish_reason",
+      "stop_reason",
+      "logprobs",
+      "sample_ids/unexpected/missing"
+    ]
+  },
+  "identity_compatibility": {
+    "probe_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+    "expected_scheduler_sha256": "f3feed259ae0f90cd07101566782a31faa087ebe9af9a74d72c94c0788277397",
+    "probe_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "expected_manager_sha256": "dad00792482b509b964b4a897a3a9779e714aea8ef6bf4a3922fa3ad7899ab09",
+    "probe_source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+    "expected_source_root": "/home/ycg/experiments/inference-optimization-agent/candidate-workspaces/scheduler-patch-002/attempt-0001/source",
+    "path_compatible": true,
+    "sha_compatible": true,
+    "manager_compatible": true,
+    "verify_identity_ok": true,
+    "verify_error": null,
+    "vllm_available": true,
+    "collector_returncode": 0,
+    "probe_errors": [],
+    "probe_count": 3,
+    "dataset_manifest_ok": true,
+    "collected_samples": 100,
+    "overall_compatible": true,
+    "recollect_required": false
+  },
+  "comparisons": {
+    "ref1": {
+      "report": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model/compare-ref1-formal.json",
+      "passed": true,
+      "samples": 100,
+      "token_mismatch_requests": 0,
+      "max_matched_logprob_delta": 0.0,
+      "error": null
+    },
+    "ref2": {
+      "report": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model/compare-ref2-formal.json",
+      "passed": true,
+      "samples": 100,
+      "token_mismatch_requests": 0,
+      "max_matched_logprob_delta": 0.0,
+      "error": null
+    },
+    "ref3": {
+      "report": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model/compare-ref3-formal.json",
+      "passed": true,
+      "samples": 100,
+      "token_mismatch_requests": 0,
+      "max_matched_logprob_delta": 0.0,
+      "error": null
+    }
+  },
+  "all_passed": true,
+  "status": "PASS"
+}
