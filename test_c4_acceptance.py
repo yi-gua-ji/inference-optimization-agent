@@ -13,7 +13,8 @@ from unittest import mock
 import evaluation.pipeline as pipeline
 from evaluation.acceptance_evidence import level_record, sanitize
 from evaluation.acceptance_engine import (judge, judge_with_reason,
-                                          status_triplet, REASON_FIELDS)
+                                          status_triplet, REASON_FIELDS,
+                                          EVIDENCE_STAGES)
 from evaluation.acceptance_policy import AcceptancePolicy
 from evaluation.acceptance_schema import CandidateManifest
 
@@ -728,6 +729,160 @@ class PipelineResumeTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 2)
         state = self._read_state()
         self.assertEqual(state["completed_stages"], ["L1"])
+
+
+# ---- F-02.5 C1 formal acceptance: real-engine counter-example tests ----
+# Every test below mutates ONE real-shaped full evidence template (L1 build +
+# unit tests, L2 golden + model output, L3 formal paired microbenchmark, L4
+# 4-load 11-metric e2e) by minimal fields and calls the REAL
+# AcceptanceEngine.judge_with_reason(). Each test verifies the unmutated
+# baseline template judges SUCCESS before asserting the mutation's verdict.
+
+
+class F02C1CounterExampleTests(unittest.TestCase):
+    """Six C1 acceptance counter-examples driven by judge_with_reason()."""
+
+    METRICS = ("output_throughput", "request_throughput", "p50_ttft_ms",
+               "p95_ttft_ms", "p99_ttft_ms", "p50_tpot_ms", "p95_tpot_ms",
+               "p99_tpot_ms", "p50_e2el_ms", "p95_e2el_ms", "p99_e2el_ms")
+    BASE_METRICS = {
+        "output_throughput": 54.0, "request_throughput": 1.70,
+        "p50_ttft_ms": 29.0, "p95_ttft_ms": 30.0, "p99_ttft_ms": 31.0,
+        "p50_tpot_ms": 18.0, "p95_tpot_ms": 18.2, "p99_tpot_ms": 18.4,
+        "p50_e2el_ms": 588.0, "p95_e2el_ms": 592.0, "p99_e2el_ms": 595.0,
+    }
+
+    def _candidate_metrics(self, gain_pct, overrides=None):
+        """Apply a signed improvement % with real metric directions."""
+        out = {}
+        for metric, base in self.BASE_METRICS.items():
+            factor = (1.0 + gain_pct / 100.0
+                      if metric in POLICY.higher_better_metrics
+                      else 1.0 - gain_pct / 100.0)
+            out[metric] = round(base * factor, 6)
+        if overrides:
+            out.update(overrides)
+        return out
+
+    def _paired_micro(self, win=True):
+        """Real 6-scenario paired L3 schema (5 pairs, golden-valid)."""
+        results = {}
+        for index, scenario in enumerate(
+                ("S1", "S2", "S3", "S4", "S5", "S6")):
+            if win and scenario == "S4":
+                pairs = [15.2, 14.8, 15.0, 15.1, 14.9]  # median 15.0
+            else:
+                pairs = [0.0, 0.0, 0.0, 0.0, 0.0]
+            results[scenario] = {
+                "improvement_pct": statistics.median(pairs),
+                "pair_improvements": pairs,
+                "baseline_median_ns": 68551.0 + 100000 * index,
+                "candidate_median_ns": 68521.0 + 100000 * index,
+                "independent_pairs": len(pairs),
+            }
+        return _level("L3", {"preset": "formal",
+                             "all_batches_golden_valid": True,
+                             "results": results})
+
+    def _four_load_e2e(self, gain_pct=8.0, overrides=None):
+        """Real 4-load x 11-metric L4 e2e schema (matched workload hashes)."""
+        loads = {}
+        for index, load in enumerate(("E1", "E2", "E3", "E4"), 1):
+            wl = "wl-%s" % load
+            loads[load] = {
+                "baseline": dict(self.BASE_METRICS),
+                "candidate": self._candidate_metrics(gain_pct, overrides),
+                "baseline_workload_sha256": wl,
+                "candidate_workload_sha256": wl,
+                "pairs": 3,
+            }
+        return _level("L4", {"loads": loads})
+
+    def _template(self):
+        """Unmutated real-shaped evidence: clearly above all thresholds."""
+        return _evidence(
+            build=_level("L1", {"passed": True}),
+            unit_tests=_level("L1", {"passed": True}),
+            correctness=_level("L2", {"golden_passed": True,
+                                      "model_output_passed": True}),
+            microbenchmark=self._paired_micro(win=True),
+            e2e=self._four_load_e2e(gain_pct=8.0))
+
+    def _baseline_reason(self):
+        """Prove the unmutated template itself judges SUCCESS first."""
+        baseline = self._template()
+        reason = judge_with_reason(baseline, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "SUCCESS",
+                         "baseline template must judge SUCCESS before mutation")
+        return reason
+
+    def test_f02_01_clear_performance_gain_is_success(self):
+        self._baseline_reason()
+        # Inject a clear (8%) gain across L1-L4: the real engine decides.
+        evidence = self._template()
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertEqual(reason["decision_stage"], "final_aggregation")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+        self.assertEqual(reason["consumed_evidence"], list(EVIDENCE_STAGES))
+        self.assertEqual(reason["missing_evidence"], [])
+        self.assertEqual(reason["skipped_stages"], [])
+
+    def test_f02_02_clear_performance_regression(self):
+        self._baseline_reason()
+        evidence = self._template()
+        # p99_ttft_ms is a hard regression metric: 130/100 = -30% delta.
+        evidence["e2e"]["loads"]["E2"]["candidate"]["p99_ttft_ms"] = 40.3
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "PERFORMANCE_REGRESSION")
+        self.assertEqual(reason["reason_code"], "HARD_REGRESSION")
+        self.assertIn("e2e", reason["consumed_evidence"])
+
+    def test_f02_03_correctness_failure(self):
+        self._baseline_reason()
+        evidence = self._template()
+        # Minimal field mutation: real L2 model-output comparison failed.
+        evidence["correctness"]["model_output_passed"] = False
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "CORRECTNESS_FAILURE")
+        self.assertEqual(reason["decision_stage"], "correctness")
+        self.assertEqual(reason["reason_code"], "MODEL_OUTPUT_MISMATCH")
+        self.assertEqual(reason["skipped_stages"],
+                         ["microbenchmark", "e2e"])
+
+    def test_f02_04_candidate_sha_mismatch_is_inconclusive(self):
+        self._baseline_reason()
+        evidence = self._template()
+        evidence["candidate_identity_sha256"] = "0" * 64
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["decision_stage"], "candidate_identity")
+        self.assertEqual(reason["reason_code"], "IDENTITY_MISMATCH")
+        self.assertIn("candidate_identity", reason["missing_evidence"])
+
+    def test_f02_05_missing_required_evidence_is_inconclusive(self):
+        self._baseline_reason()
+        evidence = self._template()
+        del evidence["correctness"]  # e.g. L2 model outputs never collected
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["decision_stage"], "correctness")
+        self.assertEqual(reason["reason_code"], "MISSING_EVIDENCE")
+        self.assertIn("correctness", reason["missing_evidence"])
+        self.assertIn("e2e", reason["skipped_stages"])
+
+    def test_f02_06_no_verifiable_gain_is_rejected(self):
+        self._baseline_reason()
+        evidence = self._template()
+        # Far below the 5% e2e gain and 3.5% microbenchmark thresholds.
+        evidence["e2e"] = self._four_load_e2e(gain_pct=0.2)
+        evidence["microbenchmark"] = self._paired_micro(win=False)
+        reason = judge_with_reason(evidence, MANIFEST, POLICY)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["decision_stage"], "final_aggregation")
+        self.assertEqual(reason["reason_code"], "NO_E2E_GAIN")
+        self.assertEqual(reason["consumed_evidence"], list(EVIDENCE_STAGES))
+        self.assertNotEqual(reason["verdict"], "SUCCESS")
 
 
 if __name__ == "__main__":
