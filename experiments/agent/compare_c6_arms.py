@@ -449,11 +449,23 @@ def main(argv=None):
     parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--base", default=None,
                         help="baseline arm (default: first arm in --arms)")
+    parser.add_argument("--task-ids", default="",
+                        help="optional declared task subset (e.g. pilot); "
+                             "strict pairing still applies to every declared "
+                             "(task_id, repeat) cell")
     args = parser.parse_args(argv)
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+    task_index = _task_index()
+    wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
+    if wanted:
+        unknown = sorted(wanted - set(task_index))
+        if unknown:
+            raise SystemExit(f"UNKNOWN TASK IDS: {unknown}")
+        task_index = {k: v for k, v in task_index.items() if k in wanted}
     try:
         report = build_comparison(arms, repeats=args.repeats,
-                                  out_root=args.out_root, base_arm=args.base)
+                                  out_root=args.out_root,
+                                  task_index=task_index, base_arm=args.base)
     except ComparisonError as exc:
         raise SystemExit(f"COMPARISON REJECTED: {exc}") from exc
     out_dir = args.out_dir or args.out_root

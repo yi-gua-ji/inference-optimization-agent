@@ -32,7 +32,7 @@
   },
   "tool_policy": {
     "memory_off_excluded": ["search_experience", "save_experience"],
-    "memory_on_excluded": ["save_experience"],
+    "memory_on_excluded": ["search_experience", "save_experience"],
     "memory_on_automatic_tool": "search_experience",
     "save_experience_always_excluded": true
   },

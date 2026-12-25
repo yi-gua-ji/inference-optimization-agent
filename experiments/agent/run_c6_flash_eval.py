@@ -355,8 +355,11 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
     # get_remote_job_status; the frozen tasks.json allowlist omitted it.
     if task["task_id"] == "T12" and "get_remote_job_status" not in allowed_tools:
         allowed_tools.append("get_remote_job_status")
-    if memory_on and "search_experience" in task["allowed_tools"]:
-        allowed_tools.append("search_experience")
+    # Memory ON uses the single controlled automatic retrieval channel
+    # (orchestrator._retrieve_memory via _dispatch, which bypasses the LLM
+    # allowlist). Never expose search_experience to the LLM: ad-hoc extra
+    # retrievals would violate the exactly-one-retrieval condition and break
+    # factorial comparability.
     cmd = [sys.executable, "-m", "agent.controller",
            "--task", "@" + str(prompt_path),
            "--task-id", run_id,
