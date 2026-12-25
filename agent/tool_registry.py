@@ -336,8 +336,10 @@ def _run_benchmark(inputs, ctx):
                      image=inputs.get("image", DEFAULT_IMAGE),
                      gpu=inputs.get("gpu", 0),
                      timeout=inputs.get("timeout", 900))
+    started = time.monotonic()
     status, result, failure = run_benchmark(args, ctx.task_dir, ctx.trace)
-    payload = {"status": status, "result": result, "failure": failure}
+    payload = {"status": status, "result": result, "failure": failure,
+               "duration_seconds": round(time.monotonic() - started, 3)}
     # Return the measured medians and the run manifest with the run so the
     # caller sees real numbers and the workload identity.
     if status == "succeeded" and result:

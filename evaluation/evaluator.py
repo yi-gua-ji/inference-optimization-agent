@@ -70,13 +70,18 @@ def _load_run_artifacts(task_dir):
     artifact = task_dir / "run_benchmark.json"
     if artifact.is_file():
         remote = json.loads(artifact.read_text(encoding="utf-8"))
-        metrics = ((remote.get("result") or {}).get("median_metrics") or {})
+        # Tool Registry writes top-level median_metrics/manifest; the older
+        # SSH worker nested them under "result". Accept both exact shapes.
+        result_obj = remote.get("result")
+        nested = result_obj if isinstance(result_obj, dict) else {}
+        metrics = (nested.get("median_metrics")
+                   or remote.get("median_metrics") or {})
         duration = remote.get("duration_seconds") or 0
         remote_info = {"duration_seconds": duration,
                        "remote_dir": remote.get("remote_dir"),
                        "status": remote.get("status"),
-                       "manifest": ((remote.get("result") or {})
-                                    .get("manifest") or {})}
+                       "manifest": nested.get("manifest")
+                       or remote.get("manifest") or {}}
         if not (remote.get("status") == "succeeded" and duration > 30
                 and metrics.get("output_throughput")):
             metrics = None

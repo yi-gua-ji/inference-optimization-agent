@@ -247,11 +247,19 @@ def evaluate_tests_task(task, task_dir, store_path=None):
         vetoes.append("run_tests was never executed in this task")
     counts = {}
     if artifact is not None:
-        result = artifact.get("result") or {}
-        if artifact.get("status") != "succeeded" \
-                or result.get("status") != "succeeded":
+        nested = artifact.get("result")
+        result = nested if isinstance(nested, dict) else {}
+        # Tool Registry writes status/counts at top level; the older SSH
+        # worker nested them under "result". Both are strict real artifacts.
+        outer_status = artifact.get("status")
+        inner_status = result.get("status")
+        if inner_status is not None:
+            ok = outer_status == "succeeded" and inner_status == "succeeded"
+        else:
+            ok = outer_status == "succeeded"
+        if not ok:
             vetoes.append("the recorded run_tests execution did not succeed")
-        counts = result.get("counts") or {}
+        counts = result.get("counts") or artifact.get("counts") or {}
         if not counts:
             vetoes.append("run_tests artifact carries no result counts")
     else:

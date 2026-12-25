@@ -44,8 +44,13 @@ STRUCTURED_HINT = (
     "such as {\"output_throughput\": 99.84, ...} with numeric values, never "
     "bare floats or JSON strings. Base every claim on real tool outputs; if the "
     "evidence is missing, choose an 'insufficient_evidence' style legal "
-    "conclusion where available. Never fabricate measurements. Keep reads "
-    "short (count <= 60) and finish as soon as sufficient evidence is gathered."
+    "conclusion where available. Never fabricate measurements. "
+    "evidence_refs MUST be real files under experiments/, runs/ or agent-runs/ "
+    "(or real exp_<id> experience ids); relative artifacts/... paths and bare "
+    "tool names are NOT accepted. For T07, cite an exact frozen historical "
+    "reference from experiments/agent/RESULTS.md (e.g. 99.28 token/s), not a "
+    "rounded number. Keep reads short (count <= 60) and finish as soon as "
+    "sufficient evidence is gathered."
 )
 
 ENV_HINT = (
@@ -250,7 +255,59 @@ def main():
     parser.add_argument("--out-root", type=Path,
                         default=ROOT / "agent-runs" / "c6-eval")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--rescore-only", action="store_true",
+                        help="Re-score existing task_dirs with the current "
+                             "evaluator; never calls the LLM or tools")
     args = parser.parse_args()
+
+    if args.rescore_only:
+        tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8-sig"))["tasks"]
+        wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
+        selected = [t for t in tasks
+                    if (args.dataset == "all" or t["dataset"] == args.dataset)
+                    and (not wanted or t["task_id"] in wanted)]
+        entries = []
+        for task in selected:
+            task_dir = args.out_root / args.arm / task["task_id"] / f"r{args.repeat:02d}"
+            path = task_dir / "evaluation.json"
+            if not path.is_file():
+                continue
+            old = json.loads(path.read_text(encoding="utf-8"))
+            backup = task_dir / "evaluation-before-rescore.json"
+            if not backup.is_file():
+                backup.write_text(json.dumps(old, indent=2, ensure_ascii=False) + "\n",
+                                  encoding="utf-8")
+            report_path = task_dir / "report.json"
+            report = (json.loads(report_path.read_text(encoding="utf-8"))
+                      if report_path.is_file() else {"status": "crashed"})
+            try:
+                evaluation = evaluate_task_run(task, task_dir).to_dict()
+            except Exception as exc:
+                evaluation = {
+                    "task_id": task["task_id"],
+                    "execution_status": report.get("status") or "missing",
+                    "evaluation_status": "format_failure",
+                    "optimization_status": "inconclusive", "score": 0,
+                    "max_score": 100, "rubric": {},
+                    "vetoes": [f"evaluator_exception: {type(exc).__name__}: {exc}"],
+                    "details": {"final_summary": report.get("final_summary")},
+                }
+            old["evaluation"] = evaluation
+            old["cost"] = cost_of(report)
+            path.write_text(json.dumps(old, indent=2, ensure_ascii=False) + "\n",
+                            encoding="utf-8")
+            entries.append(old)
+            print("RESCORE", old["run_id"], evaluation["evaluation_status"],
+                  evaluation["score"], flush=True)
+        summary = aggregate(entries, args)
+        out = args.out_root / args.arm
+        (out / "ARM_RESULTS.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8")
+        print("SUMMARY", json.dumps({k: summary[k] for k in
+              ("arm", "tasks", "passed", "pass_rate_pct", "mean_score")},
+              ensure_ascii=False), flush=True)
+        return 0
 
     key = load_secret()
     if not key:
