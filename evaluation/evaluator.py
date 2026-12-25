@@ -88,7 +88,16 @@ def _load_run_artifacts(task_dir):
     searched = any(event.get("event") == "tool_started"
                    and event.get("tool") == "search_experience"
                    for event in events)
-    return report, inputs, metrics, remote_info, searched
+    # Automatic memory retrieval (orchestrator pre-attempt) dispatches
+    # search_experience through the tool registry and records a
+    # "memory_retrieval" decision; report.memory.retrieved is a second real
+    # artifact of the same event.
+    auto_memory = any(event.get("event") == "decision"
+                      and event.get("decision") == "memory_retrieval"
+                      for event in events)
+    if not auto_memory:
+        auto_memory = bool((report.get("memory") or {}).get("retrieved"))
+    return report, inputs, metrics, remote_info, searched, auto_memory
 
 
 def _structured_source(report, require_structured):
@@ -121,9 +130,12 @@ def near(value, reference, tol):
 
 
 def evaluate_baseline_report(task_dir, store_path=None, require_structured=False,
-                             expected_workload_key=None):
+                             expected_workload_key=None, memory_mode=None):
+    if memory_mode not in (None, "off", "on"):
+        raise ValueError(f"invalid memory_mode {memory_mode!r}")
     task_dir = Path(task_dir).resolve()
-    report, inputs, metrics, remote_info, searched = _load_run_artifacts(task_dir)
+    report, inputs, metrics, remote_info, searched, auto_memory = \
+        _load_run_artifacts(task_dir)
     workload_key, frozen = None, None
     if expected_workload_key:
         # Task-bound evaluation: T08 etc. must judge against THEIR workload,
@@ -148,14 +160,22 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
         except KeyError:
             workload_key, frozen = None, None
 
+    retrieved_history = bool(searched or auto_memory)
+    diagnostic_rubric = {}
     rubric = {
         "identify_workload": bool(workload_key),
-        "retrieved_history": searched,
         "correct_config": bool(inputs) and frozen is not None
         and inputs.get("model_dir") == frozen["model_dir"]
         and frozen["site_packages"] in str(inputs.get("site_packages", "")),
         "real_gpu_run": metrics is not None,
     }
+    if memory_mode == "off":
+        # Comparative memory-off arms have no legal way to satisfy the
+        # retrieved_history rubric item; keep it as a diagnostic only, never
+        # as part of the pass gate.
+        diagnostic_rubric["retrieved_history"] = retrieved_history
+    else:
+        rubric["retrieved_history"] = retrieved_history
     vetoes = []
     if metrics is None:
         vetoes.append("no real GPU benchmark executed")
@@ -166,7 +186,11 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
     real_ot = (metrics or {}).get("output_throughput")
     details = {"mode": None, "measured_metrics": metrics, "remote": remote_info,
                "benchmark_inputs": inputs,
-               "final_summary": report.get("final_summary")}
+               "final_summary": report.get("final_summary"),
+               "memory_mode": memory_mode,
+               "diagnostic_rubric": diagnostic_rubric,
+               "pass_gate_score": _pass_score(rubric),
+               "max_rubric_score": _max_score(rubric)}
     budget = report.get("budget_usage") or {}
     usage = report.get("llm_usage") or {}
     details["metrics"] = {
@@ -243,7 +267,7 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
             evaluation_status = EVALUATION_INSUFFICIENT
         else:
             evaluation_status = (EVALUATION_PASSED
-                                 if not vetoes and score >= PASS_SCORE
+                                 if not vetoes and score >= _pass_score(rubric)
                                  else EVALUATION_FAILED)
         details["verdict"] = ""
         return _result(task_dir.name, report, evaluation_status,
@@ -335,7 +359,7 @@ def evaluate_baseline_report(task_dir, store_path=None, require_structured=False
     # status stays inconclusive; the reproduction verdict is reported in
     # details for the C-4 pipeline.
     evaluation_status = (EVALUATION_PASSED
-                         if not vetoes and score >= PASS_SCORE
+                         if not vetoes and score >= _pass_score(rubric)
                          else EVALUATION_FAILED)
     details["verdict"] = verdict
     details["actual_delta_pct"] = round(actual_delta, 4) \
@@ -355,6 +379,18 @@ def _score(rubric):
     return sum(points for name, points, _ in RUBRIC if rubric.get(name))
 
 
+def _max_score(rubric):
+    return sum(points for name, points, _ in RUBRIC if name in rubric)
+
+
+def _pass_score(rubric):
+    """Keep the strict "lose no rubric item" gate relative to the active
+    rubric. Removing the confounded retrieved_history item in memory_mode=off
+    lowers the achievable maximum by 15 points, so the required sum drops by
+    the same 15 points (all remaining items must still be True)."""
+    return PASS_SCORE - (100 - _max_score(rubric))
+
+
 def _result(task_id, report, evaluation_status, optimization_status, score,
             rubric, vetoes, details):
     from evaluation.result_schema import EvaluationResult
@@ -364,4 +400,5 @@ def _result(task_id, report, evaluation_status, optimization_status, score,
         evaluation_status=evaluation_status,
         optimization_status=optimization_status,
         score=score, max_score=100, rubric=rubric, vetoes=vetoes,
-        details=details)
+        details=details, raw_score=score, veto_triggered=bool(vetoes),
+        veto_reasons=list(vetoes))

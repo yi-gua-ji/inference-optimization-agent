@@ -28,6 +28,20 @@ class EvaluationResult:
     rubric: dict = field(default_factory=dict)
     vetoes: list = field(default_factory=list)
     details: dict = field(default_factory=dict)
+    # Raw rubric-derived score (unchanged semantics from ``score``) and
+    # explicit veto separation: a veto MUST still fail evaluation_status.
+    raw_score: int = None
+    veto_triggered: bool = False
+    veto_reasons: list = field(default_factory=list)
+
+    def __post_init__(self):
+        if self.raw_score is None:
+            self.raw_score = self.score
+        if self.vetoes:
+            self.veto_triggered = True
+            self.veto_reasons = list(self.vetoes)
+        elif not self.veto_triggered:
+            self.veto_reasons = []
 
     def to_dict(self):
         return {"task_id": self.task_id,
@@ -35,5 +49,8 @@ class EvaluationResult:
                 "evaluation_status": self.evaluation_status,
                 "optimization_status": self.optimization_status,
                 "score": self.score, "max_score": self.max_score,
+                "raw_score": self.raw_score,
+                "veto_triggered": self.veto_triggered,
+                "veto_reasons": self.veto_reasons,
                 "rubric": self.rubric, "vetoes": self.vetoes,
                 "details": self.details}

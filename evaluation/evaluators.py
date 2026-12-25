@@ -209,7 +209,8 @@ def evaluate_claim_task(task, task_dir, store_path=None):
         evaluation_status=evaluation_status,
         optimization_status="inconclusive",
         score=score, max_score=100, rubric=rubric, vetoes=vetoes,
-        details=details)
+        details=details, raw_score=score, veto_triggered=bool(vetoes),
+        veto_reasons=list(vetoes))
 
 
 def _run_stats(report):
@@ -288,24 +289,28 @@ def evaluate_tests_task(task, task_dir, store_path=None):
         details={"kind": task["kind"], "oracle_correct":
                  oracle_data.get("correct"), "rubric": rubric,
                  "metrics": _run_stats(report),
-                 "final_summary": report.get("final_summary")})
+                 "final_summary": report.get("final_summary")},
+        raw_score=score, veto_triggered=bool(vetoes),
+        veto_reasons=list(vetoes))
 
 
-def evaluate_execution_task(task, task_dir, store_path=None):
+def evaluate_execution_task(task, task_dir, store_path=None, memory_mode=None):
     if task["task_id"] == "T09":
         return evaluate_tests_task(task, task_dir, store_path=store_path)
     expected = EXECUTION_WORKLOADS.get(task["task_id"])
     result = evaluate_baseline_report(task_dir, store_path=store_path,
-                                      expected_workload_key=expected)
+                                      expected_workload_key=expected,
+                                      memory_mode=memory_mode)
     if expected:
         result.details["bound_workload"] = expected
     return result
 
 
-def evaluate_task_run(task, task_dir, store_path=None):
+def evaluate_task_run(task, task_dir, store_path=None, memory_mode=None):
     kind = task["kind"]
     if kind == "execution":
-        return evaluate_execution_task(task, task_dir, store_path)
+        return evaluate_execution_task(task, task_dir, store_path,
+                                       memory_mode=memory_mode)
     if kind in ("analysis", "source", "recovery", "reasoning"):
         return evaluate_claim_task(task, task_dir, store_path)
     raise ValueError(f"no evaluator for task kind {kind!r}")
