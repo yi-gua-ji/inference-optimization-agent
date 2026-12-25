@@ -55,4 +55,6 @@ A/A 稳定性实验的 48 个有效轮次原始记录位于 `runs/`（20 个失�
 
 Phase D 四个可执行 Skills 见 [Skills 索引](../skills/README.md)，示例输出由真实归档产物生成；专项测试 28 项、全量 `python3 -m unittest discover -q` 304 项通过。
 
+C-6 正式 Flash 评测与 Phase E 经验/Skills 配对对照见 [PHASE_E_RESULTS.md](agent/PHASE_E_RESULTS.md) 与 [配对汇总](../agent-runs/c6-eval/PHASE_E_COMPARISON.md)：15 任务基线 9/15 → 经验检索 10/15 → 经验+Skills 上下文 11/15，零回归；v1–v3 脚手架失败现场保留在 `agent-runs/c6-eval/`，归档 `archives/records-2026-12-25-phase-e.zip`。
+
 Phase F 冻结证据归档为 `archives/records-2026-12-25-phase-f.zip`（47 个关键文件，SHA-256 见同名 `.sha256`）；详细校验清单见 `acceptance-runs/c4-08-patch002/SHA256SUMS`、`acceptance-runs/c4-08-patch002-l4/SHA256SUMS` 与 `acceptance-runs/c4-08-patch002/calibration-s7-s8/SHA256SUMS`。
