@@ -225,10 +225,16 @@ class PhaseGIdentityTests(unittest.TestCase):
             result = driver.run_one(TASK_BY_ID["T01"],
                                     {"legal_conclusions": ["p50_ttft_unreliable_for_acceptance"]},
                                     args, "", None, _mock_env(), None, arm_cfg)
-            backup = task_dir / "evaluation-before-resume-invalidation.json"
+            scenes = list((Path(tmp) / "out" / "base" / "resume-failure-scenes")
+                          .glob("base__T01__r01-*"))
+            self.assertEqual(len(scenes), 1)
+            backup = scenes[0] / "evaluation-before-resume-invalidation.json"
             self.assertTrue(backup.is_file())
             self.assertEqual(json.loads(backup.read_text(encoding="utf-8"))
                              ["arm_config_sha256"], "f" * 64)
+            self.assertEqual(json.loads((scenes[0] / "evaluation.json")
+                                         .read_text(encoding="utf-8"))["condition"],
+                             INVALID_CONDITION)
             self.assertTrue((task_dir / "resume_invalidations.jsonl").is_file())
             on_disk = json.loads((task_dir / "evaluation.json").read_text(encoding="utf-8"))
             self.assertEqual(on_disk["campaign_version"], MANIFEST["campaign_version"])
@@ -289,6 +295,39 @@ class PhaseGIdentityTests(unittest.TestCase):
                 self.assertIn("identity_arm_config_sha256_missing", violations)
         after = {p: _sha256(p) for p in pilot.rglob("*") if p.is_file()}
         self.assertEqual(before, after, "raw pilot data must not be modified")
+
+    def test_g02_runner_refuses_pilot_and_unconfirmed_real_launch(self):
+        from experiments.agent import run_g02
+        with self.assertRaises(SystemExit) as ctx:
+            run_g02.main(["--pilot"])
+        self.assertIn("--pilot is DISABLED", str(ctx.exception))
+        with self.assertRaises(SystemExit) as ctx:
+            run_g02.main([])
+        self.assertIn("--execute-real-180", str(ctx.exception))
+
+    def test_g02_runner_refuses_manifest_drift(self):
+        from experiments.agent import run_g02
+        with tempfile.TemporaryDirectory() as tmp:
+            drifted = dict(MANIFEST, skills_context_sha256="0" * 64)
+            path = Path(tmp) / "campaign_manifest.json"
+            _write_json(path, drifted)
+            with self.assertRaises(SystemExit) as ctx:
+                run_g02.main(["--dry-run-mock", "--manifest", str(path),
+                              "--out-root", str(Path(tmp) / "out")])
+            self.assertIn("G02 REFUSING TO START", str(ctx.exception))
+            self.assertIn("skills_context_sha256_mismatch", str(ctx.exception))
+
+    def test_g02_task_order_verification_persists_180_entries(self):
+        from experiments.agent import run_g02
+        with tempfile.TemporaryDirectory() as tmp:
+            order = run_g02.verify_task_order(MANIFEST, TASK_BY_ID, tmp)
+            self.assertEqual(len(order), 180)
+            persisted = json.loads((Path(tmp) / "task_order.json").read_text(encoding="utf-8"))
+            self.assertEqual(persisted, MANIFEST["task_order"])
+            tampered = dict(MANIFEST, task_order=list(reversed(MANIFEST["task_order"])))
+            with self.assertRaises(SystemExit) as ctx:
+                run_g02.verify_task_order(tampered, TASK_BY_ID, str(Path(tmp) / "other"))
+            self.assertIn("TASK ORDER MISMATCH", str(ctx.exception))
 
 
 if __name__ == "__main__":

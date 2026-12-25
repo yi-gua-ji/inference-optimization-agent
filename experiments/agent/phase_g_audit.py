@@ -536,6 +536,32 @@ def verify_resume_evidence(task_dir, entry, arm_config, manifest=None):
     }
 
 
+def prepare_rerun_dir(task_dir, failure_root=None):
+    """Preserve the invalidated failure scene, then clear stale evidence.
+
+    A re-run appended to a previous trace would double-count proof events and
+    fail audit_run(); stale artifacts must be removed after the scene is
+    archived so the re-run starts from a clean directory.
+    """
+    import shutil
+    from datetime import datetime, timezone
+    task_dir = Path(task_dir)
+    run_id = "/".join(task_dir.parts[-3:])
+    root = (Path(failure_root) if failure_root is not None
+            else task_dir.parent.parent / "resume-failure-scenes")
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    scene = root / (run_id.replace("/", "__") + "-" + stamp)
+    if task_dir.is_dir():
+        shutil.copytree(task_dir, scene)
+        for item in task_dir.iterdir():
+            if item.is_file() and item.name != "resume_invalidations.jsonl":
+                item.unlink()
+            elif item.is_dir():
+                shutil.rmtree(item)
+    return scene
+
+
 def build_task_order(task_ids, arms=EXPECTED_ARMS, repeats=3, seed=20261225):
     """Fixed-seed balanced 45-block order: 15 tasks x 4 arms x 3 repeats.
 

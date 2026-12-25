@@ -41,8 +41,8 @@ from evaluation.evaluators import evaluate_task_run, load_task_oracles  # noqa: 
 from experiments.agent.phase_g_audit import (  # noqa: E402
     CAMPAIGN_MANIFEST_PATH, INVALID_CONDITION, LEGACY_IDENTITY_LABEL,
     audit_run, classify_identity, frozen_snapshot_info, identity_violations,
-    load_manifest, quarantine_invalid_resume, validate_manifest,
-    verify_resume_evidence, write_json_atomic,
+    load_manifest, prepare_rerun_dir, quarantine_invalid_resume,
+    validate_manifest, verify_resume_evidence, write_json_atomic,
 )
 from experiments.agent.phase_g_query import (  # noqa: E402
     QUERY_SOURCE, build_memory_query, canonical_query_digest,
@@ -358,8 +358,9 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
                       "condition=", data.get("condition"), flush=True)
                 return data
             quarantine_invalid_resume(task_dir, data, verdict["violations"])
+            scene = prepare_rerun_dir(task_dir)
             print("RESUME INVALIDATED", run_id, violations_str(verdict["violations"]),
-                  flush=True)
+                  "failure_scene=", scene, flush=True)
         else:
             # Historical pilot/v4 records are left untouched; classification is
             # read-only and never backfills identity fields.
