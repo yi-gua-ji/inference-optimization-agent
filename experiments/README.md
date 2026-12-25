@@ -30,9 +30,14 @@
 | Phase C-1.5 评测边界修复 | [评测器 v3](../evaluation/evaluator.py) · [反例测试](../../test_evaluation.py) | 真实产物计算 delta/verdict；复现/优化语义分离；正式模式严格校验 |
 | Phase C-2 任务集 | [15 任务定义](../evaluation/tasks.json) · [独立 oracle](../evaluation/oracles/tasks.json) · [分类评测器](../evaluation/evaluators.py) | 5 类×3 任务，开发 10 + 保留 5；诚实拒判可通过 |
 | 周末 GPU 战役（80 次 A/A + Profiling） | [汇总](weekend/WEEKEND_RESULTS.md) · [配对数据](weekend/aa_weekend_summary.json) | 40 对 A/A 中位偏差 ≤0.74%；发现并保留一个异常慢窗口（未归因） |
-| C4-07.5 串行注入校准（冻结） | [四档结果](../experiments/microbenchmark/c4-07-serial-calibration.json) | spin 0/7/37/111µs 在 S4 上 −1.41/−1.52/−5.48/−16.23%；后两档正确判回归；并行旧数据标 `INVALID_FOR_ACCEPTANCE` |
-| noop 候选四级验收（P0-4） | [Campaign](../acceptance-runs/c4-07-noop-formal-v1/) · [引擎原因](../evaluation/acceptance_engine.py) | L1 46 测试通过、L2 模型输出 100 条×3 参考比较 0 差异、L2 Golden 运行中；服务器自主接力 F-01 Profiling |
-| F-01 Profiling V2 队列 | [脚本](../campaigns/weekend_gpu/gpu_queue_f01.sh) · [实现](../microbench/profile_v2.py) | Fresh Prefill / Decode / Mixed 三场景每次重建 Scheduler，3 独立进程/场景；等 P0-4 释放锁自动启动 |
+| C4-07.5 串行注入校准（冻结） | [四档结果](microbenchmark/c4-07-serial-calibration.json) | spin 0/7/37/111µs 在 S4 上 −1.41/−1.52/−5.48/−16.23%；后两档正确判回归；并行旧数据标 `INVALID_FOR_ACCEPTANCE` |
+| noop 候选正式四级验收（P0-4） | [Campaign](../acceptance-runs/c4-07-noop-formal-v1/) · [verdict](../acceptance-runs/c4-07-noop-formal-v1/verdict.json) | L1 46 测试通过、L2 Golden 8×100 + 模型输出 100 条×3 参考 0 差异、L3/L4 全证据消费；`INCONCLUSIVE / NO_E2E_GAIN` |
+| F-01 Profiling V2 与热点复核 | [实现](../microbench/profile_v2.py) · [热点复核](analysis/f01-hotspot-review.md) · [队列结果](profiling-v2/FINAL_RESULTS.md) | Fresh Prefill / Decode / Mixed 三场景每次重建 Scheduler，9 进程全部 exit=0；cProfile 膨胀 2.56×~3.51×，仅用于热点排序 |
+| F-02/C1 首个真实 Patch | [Diff](../acceptance-runs/c4-08-patch001/c1-coordinator-fastpath.diff) · [verdict](../acceptance-runs/c4-08-patch001-l4/verdict.json) | coordinator 单 group 快速路径；L4 最佳吞吐 +0.523%；L3 baseline 臂停顿污染，`INCONCLUSIVE / STALE_OR_INVALID_EVIDENCE` |
+| F-03/D1 第二真实 Patch | [Diff](../acceptance-runs/c4-08-patch002/d1-block-ids.diff) · [原始 verdict](../acceptance-runs/c4-08-patch002-l4/verdict.json) | 增量缓存块 ID；L2 100 条模型输出全通过；24/24 臂身份绑定；原始 `INCONCLUSIVE / NO_E2E_GAIN` |
+| F-04.5 S7-D/S8-M 确认校准 | [CONFIRM_RESULTS](../acceptance-runs/c4-08-patch002/calibration-s7-s8/CONFIRM_RESULTS.md) · [noise_bandwidth](../acceptance-runs/c4-08-patch002/calibration-s7-s8/noise_bandwidth.json) | 80 臂/40000 样本/0 invalid/AB/BA 平衡；A/A 中位 +0.758/+0.778%，A/B +7.812/+2.653%，注册噪声带 4.266/3.175% |
+| F-04.5 D1 元数据完整 L3 v2 | [config](../acceptance-runs/c4-08-patch002/ab-patch002-v2/config.json) · [ab_summary_v2](../acceptance-runs/c4-08-patch002/ab_summary_v2.json) | 3 对 AB/BA，12/12 元数据校验通过；S7-D +5.925%，S8-M +2.422%（在噪声带内），S1–S6 均在噪声内 |
+| **Phase F 版本化 D1 复评（冻结）** | [REPORT](../acceptance-runs/c4-08-patch002-l4/v2-frozen-20261224/REPORT.md) · [verdict](../acceptance-runs/c4-08-patch002-l4/v2-frozen-20261224/verdict.json) · [策略差异](../acceptance-runs/c4-08-patch002-l4/v2-frozen-20261224/POLICY_VERSION_DIFF.md) · [冻结汇总](phase-f/RESULTS.md) | `PERFORMANCE_TRADEOFF / SOFT_REGRESSION`（E2 吞吐 −1.133% 软退化，无 ≥5% E2E 收益）；`DO_NOT_MERGE_KEEP_BASELINE`；原始 verdict 保留 |
 
 调度测试记录另存为 `records-2026-12-15-scheduler.zip`，保留前一份基线归档。新归档包含两轮轨迹、pytest 完整日志和 JUnit XML。完整轮记录了容器镜像 ID、源码快照 SHA-256 和测试用模型元数据的哈希。
 
@@ -47,3 +52,5 @@
 A/A 稳定性实验的 48 个有效轮次原始记录位于 `runs/`（20 个失败现场一并保留），四个 GPU 工具集成任务的轨迹另存为 `records-2026-12-15-aa-integration.zip`，旁边的 `.sha256` 用于校验。A/A 结论与分指标验收容差见 [Agent 验证](agent/RESULTS.md)。
 
 经验库的 12 条种子经验由 `agent/memory/importer.py` 从既有真实实验导入,检索质量评测与双端数据库快照另存为 `records-2026-12-15-memory.zip`,旁边的 `.sha256` 用于校验。
+
+Phase F 冻结证据归档为 `archives/records-2026-12-25-phase-f.zip`（46 个关键文件，SHA-256 见同名 `.sha256`）；详细校验清单见 `acceptance-runs/c4-08-patch002/SHA256SUMS`、`acceptance-runs/c4-08-patch002-l4/SHA256SUMS` 与 `acceptance-runs/c4-08-patch002/calibration-s7-s8/SHA256SUMS`。

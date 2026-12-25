@@ -2,15 +2,20 @@
 
 目标是让 Agent 在隔离环境中修改 vLLM，并用独立测试和多负载实验验证收益。原始范围见 [项目书](项目书.md)。
 
-## 当前阶段（2026-12-22）
+## 当前阶段（2026-12-25，Phase F 已冻结）
 
-基础验收体系已建成并通过真实 GPU 实测；当前进入**首个真实 vLLM Scheduler 源码优化**阶段（C4-07.5 → F-01 → F-02）：
+真实 vLLM Scheduler 源码优化与统一验收闭环已完成，结论与原始数据见 [Phase F 冻结结果](experiments/phase-f/RESULTS.md)。下一步进入 Phase D Agent Skills。
 
-- **验收体系**：C4 四级（Build/L1 → Golden+模型输出/L2 → 微基准/L3 → GPU E2E/L4）由统一 `AcceptanceEngine` 判定，输出结构化判定原因（`decision_trace.json`）。候选源码通过 `candidate-workspaces/` 隔离，真实服务进程用探针证明实际加载的 scheduler 路径与 SHA-256（`source_identity.py` / `candidate_loader.py`）。
-- **串行注入校准已冻结**：spin 0/7/37/111µs 在 S4 上 10 对 AB/BA 的中位数为 −1.406% / −1.524% / −5.483% / −16.233%，C2/C3 超 3.5% 容差被正确判为回归（`experiments/microbenchmark/c4-07-serial-calibration.json`）。此前并行实验因 SMT 兄弟核争用被标 `INVALID_FOR_ACCEPTANCE`，仅作历史负面记录。
-- **正运行**：`c4-07-noop-formal-v1` 正式四级验收（服务器 `acceptance-runs/c4-07-noop-formal-v1/`，flock 互斥、断点续跑）；完成后同一把锁自动接力 F-01 Profiling V2（`gpu_queue_f01.sh`）。
-- **Profiling V2**：`microbench/profile_v2.py` 三场景（Fresh Prefill / Decode / Mixed），每次重建 Scheduler、构造排除在计时外、只对 `schedule()` 启用 cProfile、逐样本 Golden 校验，输出 callers 链与原始 `.prof`。热点排序与正式性能测量严格分离。
-- **查询命令**：`ssh chunge "tail -12 ~/experiments/inference-optimization-agent/acceptance-runs/c4-07-noop-formal-v1/events.jsonl"`。
+- **两个真实源码 Patch**：C1 `c1-coordinator-fastpath.diff`（coordinator 单 group 快速路径，L3 污染判 `INCONCLUSIVE / STALE_OR_INVALID_EVIDENCE`）与 D1 `d1-block-ids.diff`（增量缓存块 ID 构建，S7-D 局部 +5.925% 确认收益，E2 `output_throughput` −1.133% 软退化）。D1 版本化复评判 `PERFORMANCE_TRADEOFF / SOFT_REGRESSION`，策略动作 `DO_NOT_MERGE_KEEP_BASELINE`。
+- **验收体系**：C4 四级（Build/L1 → Golden+100 条模型输出/L2 → 微基准/L3 → GPU E2E/L4）由统一 `AcceptanceEngine.judge_with_reason()` 判定并输出结构化判定原因；L4 主判定统一为逐配对改善率中位数，保留双臂原始指标供独立复算；D1 24/24 臂身份绑定通过。
+- **冻结策略**：`evaluation/acceptance_policy_v2.json`（`v2-frozen-20261224`，软容差 `output_throughput 1.0%`、`p50_tpot_ms 1.0%`，硬回归 5.0%，`min_e2e_gain_pct 5.0%`）。S7-D/S8-M 由 10 对独立 A/A 确认实验注册（噪声带 4.266% / 3.175%），探索性 5 对数据仅作参考。
+- **Profiling V2**：`microbench/profile_v2.py` 三场景（Fresh Prefill / Decode / Mixed），每次重建 Scheduler、只对 `schedule()` 启用 cProfile、逐样本 Golden 校验；`experiments/analysis/f01-hotspot-review.md` 与 `f02-patch-candidates.md` 记录热点复核与候选排序，cProfile 开销与正式性能测量严格分离。
+- **测试与归档**：服务器 `python3 -m unittest discover -q` → `Ran 276 tests, OK (skipped=3)`；归档 `archives/records-2026-12-25-phase-f.zip`（同名 `.sha256`），各 acceptance-runs 目录含 `SHA256SUMS`。
+- **复现命令**（在 chunge 实验目录，所有执行均在服务器）：
+
+```bash
+ssh chunge "cd ~/experiments/inference-optimization-agent && source .venv/bin/activate && python3 campaigns/formal-v1/build_d1_verdict.py --out-dir acceptance-runs/c4-08-patch002-l4/v2-frozen-20261224 --l3-campaign acceptance-runs/c4-08-patch002/ab-patch002-v2 --l3-summary acceptance-runs/c4-08-patch002/ab_summary_v2.json --aa-noise acceptance-runs/c4-08-patch002/aa_noise_v2.json"
+```
 
 周末无人值守实验的详细结果与结论见 [WEEKEND_RESULTS.md](experiments/weekend/WEEKEND_RESULTS.md)。
 
@@ -74,15 +79,13 @@ python bench.py
 
 ## 计划
 
-| 时间 | 验收目标 |
-|---|---|
-| 2026 年 12 月 | A，完成本地小模型实测、长短输入和不同并发的重复基线 |
-| 2027 年 1 月 | B，容器与 worktree 隔离、工具调用和任务轨迹 |
-| 2 月 | C，四级验证和可配置的判定规则 |
-| 3 月 | D，四个可执行 Skills 和测试 |
-| 4 月 | E，SQLite 经验库和独立评测任务集 |
-| 5 月 | F，真实 vLLM 补丁、多负载报告、复现演示 |
-| 6 月 | 整理简历和面试案例，按实验结果陈述贡献 |
+| 时间 | 验收目标 | 状态 |
+|---|---|---|
+| 2026-12-15 | A/B：本地小模型、4090 基线与容器/worktree 隔离、工具调用和轨迹 | 完成 |
+| 2026-12-21 | C：四级验证、独立评测层与可配置判定规则 | 完成 |
+| 2026-12-25 | F：真实 vLLM 补丁、多负载报告与统一验收闭环 | 已冻结 |
+| 下一步 | D：四个可执行 Skills（Benchmark Result Interpretation → Correctness Regression → GPU Profiling Analysis → Inference Bottleneck Diagnosis） | 未开始 |
+| 后续 | E：经验检索对照实验；简历与面试案例按真实实验结果陈述 | 未开始 |
 
 每阶段保留失败记录。Phase A 期间可以结合测量阅读调度代码，源码修改留在 Phase F。
 
