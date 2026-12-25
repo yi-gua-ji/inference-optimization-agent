@@ -21,7 +21,7 @@ SOURCE_MANIFEST_PATH = Path(__file__).resolve().with_name("source_manifest.json"
 SOURCE_MANIFEST_VERSION = "g02-source-v1"
 # Development provenance only (HEAD of local git at freeze). chunge has no
 # .git directory; execution identity is proven by source_manifest_sha256.
-GIT_COMMIT_AT_FREEZE = "bff85c89f2e01c414052e442bfa09d07e3317fd6"
+GIT_COMMIT_AT_FREEZE = "1c68b27681028e617221df1eda95bf424ffa7fec"
 EXECUTION_MODES = ("mock", "real")
 MODE_IDENTITY_DEFAULTS = {
     "mock": {

@@ -251,14 +251,14 @@ def build_verification_plan(hotspot, policy_ref, source_loc):
     line = source_loc["line"] if source_loc else "<line>"
     return [
         {"step": 1, "purpose": "read-only source confirmation at pinned commit",
-         "tool": "ioa/source_tools.py",
-         "command": (f"python3 -m ioa.source_tools --repo <vllm-repo> --revision "
+         "tool": "source_tools.py",
+         "command": (f"python3 source_tools.py --repo <vllm-repo> --revision "
                      f"{PINNED_COMMIT} --worktree <worktree> --reuse-worktree "
                      f"--query {hotspot['function_name']} --path {rel} --start {line} --count 25"),
          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"},
         {"step": 2, "purpose": "upstream scheduler unit tests on pinned source",
-         "tool": "ioa/scheduler_tests.py",
-         "command": ("python3 -m ioa.scheduler_tests --source-archive "
+         "tool": "scheduler_tests.py",
+         "command": ("python3 scheduler_tests.py --source-archive "
                      "cache/source/scheduler-source.tar.gz --site-packages "
                      ".venv/lib/python3.10/site-packages --fixture-cache "
                      "cache/test-fixtures --suite core"),
@@ -273,14 +273,14 @@ def build_verification_plan(hotspot, policy_ref, source_loc):
                            f"[{threshold_text}] and S7-D/S8-M noise bands "
                            f"{policy_ref['s7_s8_noise_band_pct']}; A/A calibration first")},
         {"step": 4, "purpose": "correctness equivalence before any gain is claimed",
-         "tool": "ioa/correctness.py",
-         "command": ("python3 -m ioa.correctness compare <baseline-capture> "
+         "tool": "correctness.py",
+         "command": ("python3 correctness.py compare <baseline-capture> "
                      "<candidate-capture> --max-logprob-delta <configured-tol>"),
          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"},
         {"step": 5, "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
-         "tool": "ioa/bench.py + ioa/performance_comparison.py",
-         "command": ("python3 -m ioa.bench --config configs/smoke-4090.json && "
-                     "python3 -m ioa.performance_comparison --pair <base> <cand> --independent-pairs"),
+         "tool": "bench.py + performance_comparison.py",
+         "command": ("python3 bench.py --config smoke-4090.json && "
+                     "python3 performance_comparison.py --pair <base> <cand> --independent-pairs"),
          "pass_criteria": (f"worst-case E2E gain >= {policy_ref['min_e2e_gain_pct']}% and no "
                            f"hard regression beyond {policy_ref['e2e_regression_tolerance_pct']}% "
                            f"on {policy_ref['hard_regression_metrics']}")},

@@ -1,7 +1,7 @@
 {
   "campaign_id": "phase-g02-real",
   "campaign_version": "g02-frozen-20261225-v3-real",
-  "git_commit": "bff85c89f2e01c414052e442bfa09d07e3317fd6",
+  "git_commit": "1c68b27681028e617221df1eda95bf424ffa7fec",
   "frozen_at": "2026-12-25",
   "git_commit_note": "Development provenance of local git HEAD at freeze; chunge has no .git. Execution identity is proven by source_manifest_sha256.",
   "task_set_sha256": "9c13ea4b238fd8c9675f92d0b4104d9e8ac88ccea778576e0f0f9613078f12db",
@@ -15,10 +15,10 @@
   "skills_context_sha256": "fdfdb25c7cf93fcd5a4a24324f9e34e36383834045eda19c1d4b942408887af2",
   "phase_g_config_sha256": "ccf4e9c9e31833295d8a5502271d06b111cc440c6b03680fb8bad7c139953f19",
   "arm_config_sha256": {
-    "base": "efa988cbc0722da24a76b72741409eb2142ea4ff8d02f5225b7af8dd5750c215",
-    "memory_only": "e28320ea9d74f167a984cc0e6e12ca8591ca73b01bee93e6a72786e91de8a12f",
-    "skills_only": "2939712aefc935afb5bdf7c8373c219f3fbcace14a72ba2c2c05eff1830af26b",
-    "full": "dc378d6325cb7a5edb61eaf77d412e3bf32403df55c103bd5cd639f054a6b946"
+    "base": "ff34cee9fe6b2b07249e773c5a6486f5e1c38106b2530614aaf2aed5e8899d97",
+    "memory_only": "4748b874da398ad2bc40b0af6c8071494d2122dd6fe134dd93687f3979b285a4",
+    "skills_only": "0c6622278e25c75a0f242e4e27ad650328993886e3b8e776085bbf036e781eea",
+    "full": "1cbcb8419ba8a56f420b1f52e90745c0685f1d7dcdcdaeaf97341322dc6515a7"
   },
   "random_seed": 20261225,
   "task_order_policy": {
@@ -1505,7 +1505,7 @@
     "llm_config": "experiments/agent/llm-deepseek-flash.json",
     "model": "deepseek-flash"
   },
-  "source_manifest_sha256": "98535efd2596672637c2d7b74cb7993ff2dab143284b6d3ab13f782d5e3ab879",
+  "source_manifest_sha256": "a57867241e653fd109216b52945e5256446dd35e8ea310b6b5b1f523d57cfb24",
   "source_manifest_path": "experiments/agent/source_manifest.json",
   "mode_identities": {
     "mock": {
@@ -1517,12 +1517,12 @@
         "agent-runs/g02-mock",
         "agent-runs/g02-mock-016"
       ],
-      "source_manifest_sha256": "98535efd2596672637c2d7b74cb7993ff2dab143284b6d3ab13f782d5e3ab879",
+      "source_manifest_sha256": "a57867241e653fd109216b52945e5256446dd35e8ea310b6b5b1f523d57cfb24",
       "arm_config_sha256": {
-        "base": "2bf4d8b5b9d3ebbad6c5d63ddd4fcc98afdffeabef61c2355d8530376320c885",
-        "memory_only": "6cd93fd93290fca2b451041187423caaf603b1289a4265808f988aa6fa3005f5",
-        "skills_only": "cf458354eb3d896f675e3c0928f954d75deed5b6ab3341060542a7d203564110",
-        "full": "ab9e29d7be7110a6d83e23fda64dc783cd4d8a84a0b05c725a689bdbc2905d06"
+        "base": "5f690e46077a3786716c04fc887cd4e1904a0daacbdf398e9bba47307942d439",
+        "memory_only": "cda332478cd0750057e6f66aab047809ccc028cf4d1e85a93293bb1e3a062c1c",
+        "skills_only": "f5e2c64c17605ac785fb0063be6b403998434ea237ce43a304a7731274da2412",
+        "full": "e8d0a2d568f1acde3c3ca7baf7c0277f325c3e30ab9380aab7e546842831a876"
       }
     },
     "real": {
@@ -1533,12 +1533,12 @@
       "permitted_out_roots": [
         "agent-runs/g02-real"
       ],
-      "source_manifest_sha256": "98535efd2596672637c2d7b74cb7993ff2dab143284b6d3ab13f782d5e3ab879",
+      "source_manifest_sha256": "a57867241e653fd109216b52945e5256446dd35e8ea310b6b5b1f523d57cfb24",
       "arm_config_sha256": {
-        "base": "efa988cbc0722da24a76b72741409eb2142ea4ff8d02f5225b7af8dd5750c215",
-        "memory_only": "e28320ea9d74f167a984cc0e6e12ca8591ca73b01bee93e6a72786e91de8a12f",
-        "skills_only": "2939712aefc935afb5bdf7c8373c219f3fbcace14a72ba2c2c05eff1830af26b",
-        "full": "dc378d6325cb7a5edb61eaf77d412e3bf32403df55c103bd5cd639f054a6b946"
+        "base": "ff34cee9fe6b2b07249e773c5a6486f5e1c38106b2530614aaf2aed5e8899d97",
+        "memory_only": "4748b874da398ad2bc40b0af6c8071494d2122dd6fe134dd93687f3979b285a4",
+        "skills_only": "0c6622278e25c75a0f242e4e27ad650328993886e3b8e776085bbf036e781eea",
+        "full": "1cbcb8419ba8a56f420b1f52e90745c0685f1d7dcdcdaeaf97341322dc6515a7"
       }
     }
   },
