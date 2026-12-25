@@ -89,7 +89,7 @@ ENV_HINT = (
     "/tmp/micro-src (pass this as 'worktree' to search_source/read_source); "
     "model_dir = models/Qwen3-8B; site_packages = "
     ".venv/lib/python3.10/site-packages; 128-token concurrency-2 bench config "
-    "= smoke-4090.json; 512-token concurrency-2 bench config = "
+    "= configs/smoke-4090.json; 512-token concurrency-2 bench config = "
     "bench-512-c2-runnable.json; run_tests args: "
     "source_archive=cache/source/scheduler-source.tar.gz, "
     "site_packages=.venv/lib/python3.10/site-packages, "

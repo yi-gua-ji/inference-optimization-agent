@@ -1,6 +1,6 @@
 import unittest
 
-from performance_comparison import describe, median_interval
+from ioa.performance_comparison import describe, median_interval
 
 
 class PerformanceComparisonTests(unittest.TestCase):

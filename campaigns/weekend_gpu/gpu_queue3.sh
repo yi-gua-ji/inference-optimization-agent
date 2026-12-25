@@ -29,14 +29,14 @@ run_task() {
 
 # Q3-01: long-context pilot (4096, 16 requests) - gates the long tasks
 run_task lc_pilot_4096 \
-  "python bench.py --config smoke-4090.json --input-len 2048 --max-model-len 4096"
+  "python -m ioa.bench --config configs/smoke-4090.json --input-len 2048 --max-model-len 4096"
 
 # Q3-02..Q3-09: long-context matrix (1024/2048 x c1/c2, 2 reps each)
 for rep in 1 2; do
   for spec in "1024 1" "1024 2" "2048 1" "2048 2"; do
     read -r IL CON <<< "$spec"
     run_task lc_in${IL}_c$CON\_r$rep \
-      "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON --max-model-len 4096"
+      "python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON --max-model-len 4096"
   done
 done
 
@@ -45,7 +45,7 @@ for nr in 128 256; do
   for spec in "128 1" "128 2" "512 1" "512 2"; do
     read -r IL CON <<< "$spec"
     run_task tail_r${nr}_in${IL}_c$CON \
-      "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON --num-requests $nr"
+      "python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON --num-requests $nr"
   done
 done
 

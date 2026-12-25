@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from profile_report import summarize_profile  # noqa: E402
+from ioa.profile_report import summarize_profile  # noqa: E402
 
 SCHEMA = json.loads((Path(__file__).resolve().parent / "schema.json")
                     .read_text(encoding="utf-8"))

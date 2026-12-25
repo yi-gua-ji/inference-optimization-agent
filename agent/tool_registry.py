@@ -81,19 +81,19 @@ def object_schema(required, optional=()):
 
 
 def _search_source(inputs, ctx):
-    from source_tools import search_source
+    from ioa.source_tools import search_source
     return search_source(Path(inputs["worktree"]), inputs["query"],
                          inputs.get("scope", "."))
 
 
 def _read_source(inputs, ctx):
-    from source_tools import read_source
+    from ioa.source_tools import read_source
     return read_source(Path(inputs["worktree"]), inputs["path"],
                        inputs["start"], inputs["count"])
 
 
 def _git_diff(inputs, ctx):
-    from source_tools import git_diff
+    from ioa.source_tools import git_diff
     return git_diff(Path(inputs["worktree"]))
 
 
@@ -112,7 +112,7 @@ def _run_microbenchmark(inputs, ctx):
       only formal runs with all checks passed may carry a real verdict.
     """
     import subprocess
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     from microbench.presets import (PRESETS, SERVER_CPU, SERVER_ENV,
                                     SERVER_PYTHON, clean_scenarios)
     from microbench.benchmark_scheduler import config_fingerprint
@@ -287,8 +287,8 @@ def _run_microbenchmark(inputs, ctx):
 
 
 def _run_tests(inputs, ctx):
-    from agent_runtime import DEFAULT_IMAGE
-    from scheduler_tests import run_unit_test
+    from ioa.agent_runtime import DEFAULT_IMAGE
+    from ioa.scheduler_tests import run_unit_test
     args = Namespace(source_archive=Path(inputs["source_archive"]),
                      site_packages=Path(inputs["site_packages"]),
                      fixture_cache=Path(inputs["fixture_cache"]),
@@ -300,7 +300,7 @@ def _run_tests(inputs, ctx):
 
 
 def _run_correctness(inputs, ctx):
-    from correctness import run_correctness
+    from ioa.correctness import run_correctness
     return run_correctness(Path(inputs["baseline"]), Path(inputs["candidate"]),
                            inputs["max_logprob_delta"],
                            inputs.get("max_token_mismatches", 0))
@@ -308,10 +308,10 @@ def _run_correctness(inputs, ctx):
 
 def _run_correctness_collect(inputs, ctx):
     """Collect per-request GPU captures via run_correctness_baseline.py."""
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     label = inputs.get("label", "")
     target = ctx.task_dir / ("collect" + (f"-{label}" if label else ""))
-    command = [sys.executable, str(ROOT / "run_correctness_baseline.py"), str(target)]
+    command = [sys.executable, str(ROOT / "ioa" / "run_correctness_baseline.py"), str(target)]
     if inputs.get("pilot"):
         command.append("--pilot")
     if inputs.get("serial"):
@@ -329,7 +329,7 @@ def _run_correctness_collect(inputs, ctx):
 
 
 def _run_benchmark(inputs, ctx):
-    from agent_runtime import DEFAULT_IMAGE, run_benchmark
+    from ioa.agent_runtime import DEFAULT_IMAGE, run_benchmark
     args = Namespace(config=Path(inputs["config"]),
                      model_dir=Path(inputs["model_dir"]),
                      site_packages=Path(inputs["site_packages"]),
@@ -359,7 +359,7 @@ def _run_benchmark(inputs, ctx):
 
 
 def _run_profiler(inputs, ctx):
-    from run_profiler import run_profiler
+    from ioa.run_profiler import run_profiler
     config = json.loads(Path(inputs["config"]).read_text(encoding="utf-8-sig"))
     config.update(input_len=inputs["input_len"], repeats=1)
     if inputs.get("port") is not None:
@@ -375,7 +375,7 @@ def _run_profiler(inputs, ctx):
 
 
 def _compare_experiments(inputs, ctx):
-    from performance_comparison import compare_experiments
+    from ioa.performance_comparison import compare_experiments
     pairs = [(Path(baseline).resolve(), Path(candidate).resolve())
              for baseline, candidate in inputs["pairs"]]
     return compare_experiments(pairs,
@@ -385,7 +385,7 @@ def _compare_experiments(inputs, ctx):
 
 def _get_remote_job_status(inputs, ctx):
     """Read-only status of remote jobs (call_id filter optional)."""
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     jobs_dir = ROOT / "remote-jobs"
     if not jobs_dir.is_dir():
         return {"jobs": []}
@@ -404,7 +404,7 @@ def _get_remote_job_status(inputs, ctx):
 
 def _list_runs(inputs, ctx):
     """Read-only listing of runs/ with manifest workload summaries."""
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     root = (ROOT / "runs").resolve()
     if not root.is_dir():
         return {"count": 0, "runs": []}
@@ -435,7 +435,7 @@ def _list_runs(inputs, ctx):
 
 def _read_experiment(inputs, ctx):
     """Read lines from a doc or data file inside experiments/ (read-only)."""
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     root = (ROOT / "experiments").resolve()
     path = (ROOT / inputs["path"]).resolve()
     if path != root and root not in path.parents:

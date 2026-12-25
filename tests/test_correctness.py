@@ -1,8 +1,8 @@
 from copy import deepcopy
 import unittest
 
-from correctness import compare_records
-from correctness_dataset import cases
+from ioa.correctness import compare_records
+from ioa.correctness_dataset import cases
 
 
 class CorrectnessTests(unittest.TestCase):

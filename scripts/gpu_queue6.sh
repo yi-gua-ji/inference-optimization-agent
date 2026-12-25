@@ -45,7 +45,7 @@ bench_l4() {
   echo "L4 ${IL}x${CON} pair${PAIR} ${VARIANT} start $(date -Is)" >> $ACC/gpu.log
   local BEFORE AFTER RD
   BEFORE=$(find runs -maxdepth 1 -type d 2>/dev/null | sort)
-  python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON
+  python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON
   local rc=$?
   if [ $rc -ne 0 ]; then
     echo "L4 ${IL}x${CON} pair${PAIR} ${VARIANT} FAILED rc=$rc" >> $ACC/gpu.log
@@ -400,7 +400,7 @@ PYEOF
 
 # ------------------------------------------------------------------ tasks
 run_task q6_build "python3 $ACC/build_probe.py"
-run_task q6_l1 "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core --output $ACC/l1"
+run_task q6_l1 "python3 -m ioa.scheduler_tests --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core --output $ACC/l1"
 run_task q6_l2 "taskset -c 8 python -m microbench.benchmark_scheduler --worktree $NOOP_WT --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S1 S2 S3 S4 S5 S6 --samples 500 --warmup 50 --batch-id noop-l2 --output $ACC/l2"
 run_task q6_l3 "q6_l3_run $NOOP_WT $CAMP3"
 

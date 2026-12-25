@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from uuid import uuid4
 
-from agent_runtime import DEFAULT_IMAGE, ROOT, Trace, container_options, mount, stop_container
+from ioa.agent_runtime import DEFAULT_IMAGE, ROOT, Trace, container_options, mount, stop_container
 
 REVISION = "01efc7ef781391e744ed08c3292817a773d654e6"
 TEST_FILE = "tests/v1/core/test_scheduler.py"
@@ -89,13 +89,11 @@ def run_unit_test(args, folder, trace):
             *container_options(name, args.gpu, os.getuid(), os.getgid(), "/tool:/deps"),
             "--env", "HF_HUB_CACHE=/fixtures", "--env", "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
             "--env", f"IOA_TEST_SUITE={args.suite}",
-            *mount(ROOT / "scheduler_tests.py", "/tool/scheduler_tests.py"),
-            *mount(ROOT / "agent_runtime.py", "/tool/agent_runtime.py"),
-            *mount(ROOT / "bench.py", "/tool/bench.py"),
-            *mount(ROOT / "compare.py", "/tool/compare.py"),
+            *mount(ROOT / "ioa", "/tool/ioa"),
             *mount(archive, "/input/source.tar.gz"), *mount(deps, "/deps"),
             *mount(fixtures, "/fixtures"), *mount(artifacts, "/results", readonly=False),
-            "--workdir", "/tmp", image, "python", "/tool/scheduler_tests.py", "--inside-container",
+            "--workdir", "/tmp", image, "python", "-m", "ioa.scheduler_tests",
+            "--inside-container",
         ]
         fixture_hashes = {p.relative_to(fixtures).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                           for p in sorted(fixtures.glob("models--*/snapshots/*/*")) if p.is_file()}

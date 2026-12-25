@@ -46,7 +46,7 @@ for i in 1 2 3 4 5; do
     if [ $((IDX % 2)) -eq 1 ]; then ORDER="ap a"; else ORDER="a ap"; fi
     for variant in $ORDER; do
       run_task aa2_l$((l+1))_p$((i+1))_$variant \
-        "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON"
+        "python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON"
     done
   done
 done
@@ -56,7 +56,7 @@ for i in 6 7; do
   for spec in "512 1" "512 2"; do
     read -r IL CON <<< "$spec"
     run_task e34_rep_$i\_c$CON \
-      "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON"
+      "python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON"
   done
 done
 
@@ -64,7 +64,7 @@ done
 for spec in "1024 1" "1024 2" "2048 1" "2048 2"; do
   read -r IL CON <<< "$spec"
   run_task matrix_in${IL}_c$CON \
-    "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON"
+    "python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON"
 done
 
 echo "$(date -Is) QUEUE2 COMPLETE" >> $CAMP/events.jsonl

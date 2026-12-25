@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from agent_runtime import ROOT, Trace
+from ioa.agent_runtime import ROOT, Trace
 
 
 def git(repo, *args, allowed=(0,)):

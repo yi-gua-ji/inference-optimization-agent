@@ -67,7 +67,7 @@ def main():
     golden = state["stages"].get("L2") or {}
 
     # L2 model output: compare the two real collect dirs.
-    from correctness import run_correctness
+    from ioa.correctness import run_correctness
     model_result = run_correctness(
         run_dir / "L2" / "collect-a", run_dir / "L2" / "collect-ap", 1e-4)
     model_passed = bool(model_result.get("passed")) \

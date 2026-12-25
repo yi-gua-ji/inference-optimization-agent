@@ -175,7 +175,7 @@ class SshExecutor:
 
 def main():
     import argparse
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="chunge")

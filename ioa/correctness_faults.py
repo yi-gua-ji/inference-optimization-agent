@@ -4,7 +4,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
-from correctness import compare_records, read_jsonl
+from ioa.correctness import compare_records, read_jsonl
 
 
 def inject(directory, tolerance):

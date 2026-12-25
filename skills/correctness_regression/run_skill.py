@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import correctness  # noqa: E402
-from correctness import collect, read_jsonl, run_correctness  # noqa: E402
-import correctness_faults  # noqa: E402
+import ioa.correctness  # noqa: E402
+from ioa.correctness import collect, read_jsonl, run_correctness  # noqa: E402
+import ioa.correctness_faults  # noqa: E402
 
 SKILL_DIR = Path(__file__).resolve().parent
 SCHEMA_PATH = SKILL_DIR / "schema.json"

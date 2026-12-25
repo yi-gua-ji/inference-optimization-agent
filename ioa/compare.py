@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from bench import METRICS, summarize
+from ioa.bench import METRICS, summarize
 
 
 def load_measurements(folder):

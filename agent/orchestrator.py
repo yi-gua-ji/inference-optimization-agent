@@ -333,7 +333,7 @@ def main():
     from uuid import uuid4
 
     from agent.safety_guard import AcceptancePolicy
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)

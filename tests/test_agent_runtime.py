@@ -4,7 +4,7 @@ import unittest
 from argparse import Namespace
 from pathlib import Path, PurePosixPath
 
-from agent_runtime import Trace, benchmark_command, run_benchmark
+from ioa.agent_runtime import Trace, benchmark_command, run_benchmark
 
 
 class AgentRuntimeTests(unittest.TestCase):

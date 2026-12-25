@@ -47,9 +47,9 @@ IDENTITY_FIELDS = ("campaign_id", "campaign_version", "git_commit",
 MOCK_MODE_MARKERS = ("mock-model", "DRY_RUN_MOCK_NOT_REAL_API_RESULTS",
                      "mock_script", "mock_script_directory")
 SOURCE_ROOTS = ("agent", "evaluation", "experiments/agent", "skills",
-                "microbench", "analysis", "campaigns/formal-v1")
+                "microbench", "analysis", "campaigns/formal-v1", "ioa")
 SOURCE_CONFIG_FILES = (
-    "smoke.json", "smoke-4090.json", "bench-512-c2.json",
+    "configs/smoke.json", "configs/smoke-4090.json", "configs/bench-512-c2.json",
     "evaluation/tasks.json", "evaluation/oracles/tasks.json",
     "evaluation/ground_truth.json", "evaluation/acceptance_policy_v2.json",
     "experiments/agent/phase_g_configs.json",

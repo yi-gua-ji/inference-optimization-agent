@@ -24,7 +24,7 @@ from evaluation.acceptance_engine import judge_with_reason  # noqa: E402
 from evaluation.acceptance_policy import AcceptancePolicy  # noqa: E402
 from evaluation.acceptance_report import build_report  # noqa: E402
 from evaluation.candidate_workspace import load_manifest  # noqa: E402
-from correctness import run_correctness  # noqa: E402
+from ioa.correctness import run_correctness  # noqa: E402
 
 ACC = ROOT / "acceptance-runs" / "c4-07-noop-formal-v1"
 NOOP = ROOT / "candidate-workspaces" / "noop" / "attempt-0003"

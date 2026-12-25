@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from profile_report import summarize_profile
+from ioa.profile_report import summarize_profile
 
 
 class ProfileReportTests(unittest.TestCase):

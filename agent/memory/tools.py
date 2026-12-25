@@ -16,7 +16,7 @@ def _store(inputs):
 
 
 def _default_db():
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     return ROOT / "data" / "memory" / "experiences.sqlite3"
 
 

@@ -43,11 +43,11 @@ run_task() {
 
 # ---- P0 GPU queue (frozen) ----
 # T01 GPU smoke: 16 requests, all four loads verified briefly
-run_task t01_gpu_smoke "python bench.py --config smoke-4090.json --input-len 128 --concurrency 1 && python bench.py --config smoke-4090.json --input-len 512 --concurrency 2"
+run_task t01_gpu_smoke "python -m ioa.bench --config configs/smoke-4090.json --input-len 128 --concurrency 1 && python -m ioa.bench --config configs/smoke-4090.json --input-len 512 --concurrency 2"
 
 # T02-T04 correctness reference: 3 independent serial captures (full dataset)
 for i in 1 2 3; do
-  run_task t0$((i+1))_correctness_ref_$i "python correctness.py collect --dataset experiments/correctness/cases.jsonl --serial --output acceptance-runs/weekend-20261218/correctness/ref-$i --model models/Qwen3-8B"
+  run_task t0$((i+1))_correctness_ref_$i "python -m ioa.correctness collect --dataset experiments/correctness/cases.jsonl --serial --output acceptance-runs/weekend-20261218/correctness/ref-$i --model models/Qwen3-8B"
 done
 
 # T05-T24 A/A expansion: 4 loads x 5 pairs x 2 arms, AB/BA balanced, seed-order rotation
@@ -60,7 +60,7 @@ for i in 0 1 2 3 4; do
     if [ $((PAIRIDX % 2)) -eq 1 ]; then ORDER="a ap"; else ORDER="ap a"; fi
     for variant in $ORDER; do
       run_task aa_l$((l+1))_p$((i+1))_$variant \
-        "python bench.py --config smoke-4090.json --input-len $IL --concurrency $CON"
+        "python -m ioa.bench --config configs/smoke-4090.json --input-len $IL --concurrency $CON"
     done
   done
 done

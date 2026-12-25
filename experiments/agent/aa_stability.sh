@@ -12,7 +12,7 @@ for spec in "128 1" "128 2" "512 1" "512 2"; do
   for i in $(seq 1 12); do
     stamp=$(date +%Y%m%dT%H%M%S)
     echo "=== input=$input concurrency=$conc run=$i start=$(date -Is) ==="
-    if python bench.py --config smoke-4090.json --input-len "$input" \
+    if python -m ioa.bench --config configs/smoke-4090.json --input-len "$input" \
         --concurrency "$conc" > "aa-${input}-${conc}-${stamp}.log" 2>&1; then
       echo "=== ok input=$input concurrency=$conc run=$i done=$(date -Is) ==="
     else

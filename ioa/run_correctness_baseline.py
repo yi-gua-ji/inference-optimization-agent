@@ -4,7 +4,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from agent_runtime import ROOT, Trace, container_options, mount, stop_container
+from ioa.agent_runtime import ROOT, Trace, container_options, mount, stop_container
 
 
 def main():
@@ -24,14 +24,14 @@ def main():
         folder.mkdir()
         name = f"ioa-correctness-{output.name}-{i}"
         command = [
-            *container_options(name, 0, os.getuid(), os.getgid(), "/deps"),
+            *container_options(name, 0, os.getuid(), os.getgid(), "/tool:/deps"),
             "--env", "TORCHDYNAMO_DISABLE=1",
-            *mount(ROOT / "correctness.py", "/tool/correctness.py"),
+            *mount(ROOT / "ioa", "/tool/ioa"),
             *mount(ROOT / "experiments/correctness/cases.jsonl", "/input/cases.jsonl"),
             *mount(ROOT / ".venv/lib/python3.10/site-packages", "/deps"),
             *mount(ROOT / "models/Qwen3-8B", "/model"),
             *mount(folder, "/results", readonly=False),
-            image, "python", "/tool/correctness.py", "collect",
+            image, "python", "-m", "ioa.correctness", "collect",
             "--dataset", "/input/cases.jsonl", "--output", "/results", "--model", "/model",
         ]
         if args.pilot:

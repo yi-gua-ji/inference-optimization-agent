@@ -248,7 +248,7 @@ def main():
     from agent.llm.usage import UsageTracker
     from agent.tool_registry import default_registry
     from agent.trace import TaskTrace
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", required=True,

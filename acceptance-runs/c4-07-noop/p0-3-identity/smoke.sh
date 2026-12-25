@@ -26,7 +26,7 @@ for arm in baseline noop; do
   else
     export IOA_CANDIDATE_SOURCE=""
   fi
-  python bench.py --config smoke-4090.json --input-len 128 --concurrency 1 \
+  python -m ioa.bench --config configs/smoke-4090.json --input-len 128 --concurrency 1 \
     > "$ADIR/bench-$arm.log" 2>&1
   echo "$arm bench rc=$?" | tee -a "$ADIR/smoke.log"
 done

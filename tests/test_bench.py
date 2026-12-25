@@ -2,13 +2,13 @@ import json
 import unittest
 from pathlib import Path
 
-from bench import METRICS, commands, summarize
-from compare import compare
+from ioa.bench import METRICS, commands, summarize
+from ioa.compare import compare
 
 
 class BenchmarkTests(unittest.TestCase):
     def setUp(self):
-        self.c = json.loads(Path("smoke.json").read_text())
+        self.c = json.loads(Path("configs/smoke.json").read_text())
         self.rows = [dict(dict.fromkeys(METRICS, n), completed=16, total_output_tokens=512, total_input_tokens=2028)
                      for n in (1, 100, 2)]
 

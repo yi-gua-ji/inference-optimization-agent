@@ -40,7 +40,7 @@ run_task l1_probe "python '$ACC/probe_l1.py'"
 run_task l1_archive "python '$ACC/build_l1_archive.py'"
 
 mkdir -p "$ACC/l1/scheduler-tests"
-run_task l1_tests "python scheduler_tests.py --source-archive '$ACC/l1/noop-source.tar.gz' --site-packages '$ROOT/.venv/lib/python3.10/site-packages' --fixture-cache '$ROOT/cache/test-fixtures' --suite core --gpu 0 --timeout 900 --output '$ACC/l1/scheduler-tests' > '$ACC/l1/scheduler-tests/runner.log' 2>&1"
+run_task l1_tests "python -m ioa.scheduler_tests --source-archive '$ACC/l1/noop-source.tar.gz' --site-packages '$ROOT/.venv/lib/python3.10/site-packages' --fixture-cache '$ROOT/cache/test-fixtures' --suite core --gpu 0 --timeout 900 --output '$ACC/l1/scheduler-tests' > '$ACC/l1/scheduler-tests/runner.log' 2>&1"
 
 run_task l2_golden "python -m microbench.benchmark_scheduler --worktree '$ROOT/candidate-workspaces/noop/attempt-0003/source' --golden '$ACC/golden' --gc-policy off_timed --scenarios S1 S2 S3 S4 S5 S6 --samples 500 --warmup 50 --batch-id l2-golden --output '$ACC/l2-golden'"
 

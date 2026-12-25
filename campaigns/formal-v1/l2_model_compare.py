@@ -14,7 +14,7 @@ ROOT = Path("/home/ycg/experiments/inference-optimization-agent")
 os.chdir(str(ROOT))
 sys.path.insert(0, str(ROOT))
 
-from correctness import run_correctness  # noqa: E402
+from ioa.correctness import run_correctness  # noqa: E402
 from evaluation.candidate_workspace import load_manifest, source_root_of  # noqa: E402
 from evaluation.source_identity import verify_identity  # noqa: E402
 

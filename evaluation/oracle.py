@@ -26,6 +26,7 @@ def workload(key):
 
 def workload_for_config(config_name):
     """Map a benchmark config file to its frozen workload record."""
+    config_name = Path(config_name).name
     for key, record in load()["workloads"].items():
         if record.get("config") == config_name:
             return key, record

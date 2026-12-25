@@ -8,8 +8,8 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from agent_runtime import ROOT, Trace
-from compare import METRICS, compare, load_measurements
+from ioa.agent_runtime import ROOT, Trace
+from ioa.compare import METRICS, compare, load_measurements
 
 
 def describe(values):

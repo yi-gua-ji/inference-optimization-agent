@@ -153,7 +153,7 @@ def run_arm(port, load, pair, variant, identities, model_sha):
                 fh.write("\n===== attempt %d %s =====\n" % (attempt, start_iso))
                 fh.flush()
                 proc = subprocess.run(
-                    [sys.executable, "bench.py", "--config", str(cfg)],
+                    [sys.executable, "-m", "ioa.bench", "--config", str(cfg)],
                     env=env, stdout=fh, stderr=subprocess.STDOUT,
                     timeout=3600)
             rc = proc.returncode

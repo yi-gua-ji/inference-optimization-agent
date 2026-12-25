@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from compare import METRICS, compare, load_run  # noqa: E402
-from performance_comparison import compare_experiments  # noqa: E402
+from ioa.compare import METRICS, compare, load_run  # noqa: E402
+from ioa.performance_comparison import compare_experiments  # noqa: E402
 
 SKILL_DIR = Path(__file__).resolve().parent
 SCHEMA_PATH = SKILL_DIR / "schema.json"

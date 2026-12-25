@@ -193,7 +193,7 @@ def run(c, server, client, nvtx=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="smoke.json")
+    parser.add_argument("--config", default="configs/smoke.json")
     parser.add_argument("--model", help="Override the local model directory")
     parser.add_argument("--input-len", type=int, help="Override the target input token count")
     parser.add_argument("--max-model-len", type=int, help="Override the served context length cap")

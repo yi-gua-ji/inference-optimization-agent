@@ -10,10 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from bench import commands
-from compare import load_run
+from ioa.bench import commands
+from ioa.compare import load_run
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_IMAGE = "python:3.10-slim"
 
 
@@ -90,7 +90,7 @@ def run_benchmark(args, folder, trace):
         inputs.mkdir()
         (folder / "artifacts").mkdir()
         bench = inputs / "bench.py"
-        shutil.copyfile(ROOT / "bench.py", bench)
+        shutil.copyfile(ROOT / "ioa" / "bench.py", bench)
         (inputs / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         launcher = inputs / "vllm"
         launcher.write_text(
@@ -141,7 +141,7 @@ def run_benchmark(args, folder, trace):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=ROOT / "smoke-4090.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs" / "smoke-4090.json")
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--site-packages", type=Path, required=True)
     parser.add_argument("--image", default=DEFAULT_IMAGE)

@@ -1,7 +1,7 @@
 """Append-only JSONL trace with explicit decision events for agent tasks."""
 import json
 
-from agent_runtime import Trace
+from ioa.agent_runtime import Trace
 
 
 class TaskTrace(Trace):

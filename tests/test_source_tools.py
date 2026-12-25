@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from source_tools import git, git_diff, prepare_worktree, read_source, search_source
+from ioa.source_tools import git, git_diff, prepare_worktree, read_source, search_source
 
 
 class SourceToolsTests(unittest.TestCase):

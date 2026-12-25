@@ -82,9 +82,9 @@ def main():
     for path in sorted(ACC.glob("*.py")) + sorted(ACC.glob("*.sh")):
         runner[path.relative_to(ACC).as_posix()] = sha(path)
     for rel in (
-        "correctness.py",
-        "scheduler_tests.py",
-        "bench.py",
+        "ioa/correctness.py",
+        "ioa/scheduler_tests.py",
+        "ioa/bench.py",
         "microbench/benchmark_scheduler.py",
         "microbench/freeze_golden.py",
         "microbench/scheduler_fixture.py",

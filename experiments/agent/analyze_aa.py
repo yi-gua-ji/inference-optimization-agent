@@ -11,8 +11,8 @@ import json
 import sys
 from pathlib import Path
 
-from compare import load_measurements
-from performance_comparison import compare_experiments
+from ioa.compare import load_measurements
+from ioa.performance_comparison import compare_experiments
 
 SPECS = ((128, 1), (128, 2), (512, 1), (512, 2))
 

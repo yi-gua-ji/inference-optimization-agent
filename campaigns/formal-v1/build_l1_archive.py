@@ -15,7 +15,7 @@ ROOT = Path("/home/ycg/experiments/inference-optimization-agent")
 os.chdir(str(ROOT))
 sys.path.insert(0, str(ROOT))
 
-import scheduler_tests as st  # noqa: E402
+import ioa.scheduler_tests as st  # noqa: E402
 
 ACC = ROOT / "acceptance-runs" / "c4-07-noop-formal-v1"
 SRC = ROOT / "candidate-workspaces" / "noop" / "attempt-0003" / "source"

@@ -47,7 +47,7 @@ def main():
     print("PROBE_SCHED", probe["scheduler_file"],
           probe["scheduler_sha256"], flush=True)
 
-    import correctness
+    import ioa.correctness
     correctness.collect(dataset, out, model, limit=None, serial=True)
     print("COLLECT_DONE", out, flush=True)
 

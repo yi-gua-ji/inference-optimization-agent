@@ -210,7 +210,7 @@ def _hash_file(path, root):
 
 def import_experiences(db_path=None, root=None):
     """Import all seed experiences; identical content is skipped by the store."""
-    from agent_runtime import ROOT
+    from ioa.agent_runtime import ROOT
     root = Path(root) if root else ROOT
     store = ExperienceStore(db_path or root / "data" / "memory" / "experiences.sqlite3")
     imported, skipped = [], []

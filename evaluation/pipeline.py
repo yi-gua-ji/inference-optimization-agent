@@ -68,7 +68,7 @@ def source_identity():
 
 
 def run_stage_l1(run_dir, manifest, suite):
-    command = [PYTHON, "scheduler_tests.py",
+    command = [PYTHON, "-m", "ioa.scheduler_tests",
                "--source-archive", "cache/source/scheduler-source.tar.gz",
                "--site-packages", ".venv/lib/python3.10/site-packages",
                "--fixture-cache", "cache/test-fixtures", "--suite", suite]
@@ -132,7 +132,7 @@ def run_stage_model_correctness(run_dir, manifest, limit=20):
     results = []
     for variant in ("a", "ap"):
         out = l2_dir / f"collect-{variant}"
-        command = [PYTHON, "correctness.py", "collect",
+        command = [PYTHON, "-m", "ioa.correctness", "collect",
                    "--dataset", "experiments/correctness/cases.jsonl",
                    "--limit", str(limit), "--serial", "--output", str(out),
                    "--model", "models/Qwen3-8B"]
@@ -141,7 +141,7 @@ def run_stage_model_correctness(run_dir, manifest, limit=20):
                                    env={**os.environ, **SERVER_ENV})
         results.append(completed.returncode == 0)
     compare = subprocess.run(
-        [PYTHON, "correctness.py", "compare",
+        [PYTHON, "-m", "ioa.correctness", "compare",
          str(l2_dir / "collect-a"), str(l2_dir / "collect-ap"),
          "--max-logprob-delta", "1e-4"], cwd=ROOT, capture_output=True,
         text=True, timeout=600, env={**os.environ, **SERVER_ENV})
@@ -169,8 +169,8 @@ def run_stage_e2e(run_dir, manifest, loads):
         for pair in (1, 2):
             variants = ("a", "ap") if pair == 1 else ("ap", "a")
             for variant in variants:
-                command = [PYTHON, "bench.py", "--config",
-                           "smoke-4090.json", "--input-len", str(input_len),
+                command = [PYTHON, "-m", "ioa.bench", "--config",
+                           "configs/smoke-4090.json", "--input-len", str(input_len),
                            "--concurrency", str(concurrency)]
                 before = set((ROOT / "runs").glob("*"))
                 completed = subprocess.run(command, cwd=ROOT,

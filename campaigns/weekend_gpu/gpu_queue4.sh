@@ -22,9 +22,9 @@ run_task() {
   return 0
 }
 # 4 representative profiling configs (nsys trace -> sqlite export)
-run_task prof_g1_128c1 "python3 run_profiler.py acceptance-runs/weekend-20261218/profiling/g1-128c1 --input-len 128 --concurrency 1"
-run_task prof_g2_128c8 "python3 run_profiler.py acceptance-runs/weekend-20261218/profiling/g2-128c8 --input-len 128 --concurrency 8"
-run_task prof_g3_512c4 "python3 run_profiler.py acceptance-runs/weekend-20261218/profiling/g3-512c4 --input-len 512 --concurrency 4"
-run_task prof_g4_2048c1 "python3 run_profiler.py acceptance-runs/weekend-20261218/profiling/g4-2048c1 --input-len 2048 --max-model-len 4096 --concurrency 1"
+run_task prof_g1_128c1 "python3 -m ioa.run_profiler acceptance-runs/weekend-20261218/profiling/g1-128c1 --input-len 128 --concurrency 1"
+run_task prof_g2_128c8 "python3 -m ioa.run_profiler acceptance-runs/weekend-20261218/profiling/g2-128c8 --input-len 128 --concurrency 8"
+run_task prof_g3_512c4 "python3 -m ioa.run_profiler acceptance-runs/weekend-20261218/profiling/g3-512c4 --input-len 512 --concurrency 4"
+run_task prof_g4_2048c1 "python3 -m ioa.run_profiler acceptance-runs/weekend-20261218/profiling/g4-2048c1 --input-len 2048 --max-model-len 4096 --concurrency 1"
 echo "$(date -Is) QUEUE4 COMPLETE" >> $CAMP/events.jsonl
 echo QUEUE4 COMPLETE

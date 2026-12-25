@@ -24,6 +24,8 @@
 ## 目录结构
 
 ```text
+ioa/                   核心 CLI 模块（压测、比较、正确性、源码工具、容器执行）
+configs/               压测配置 JSON
 agent/                 状态机、工具注册、控制器、执行层、经验库与 LLM 客户端
 evaluation/            统一验收引擎、冻结策略、证据契约、评测器与分类指标
 microbench/            调度器微基准、场景/预设、Profiling V2
@@ -31,8 +33,6 @@ skills/                Phase D 四个可执行 Skill（SKILL.md + run_skill.py +
 campaigns/             正式验收驱动与判定构建器
 experiments/           实验文档、索引、校准数据与结果报告（figures/ 含总览图与生成脚本）
 acceptance-runs/       各候选的原始验收证据与版本化 verdict
-bench.py / compare.py  压测入口与同配置比较
-performance_comparison.py  批级配对比较与置信区间
 experiments/agent/run_g02.py  正式 180 次实验运行器
 ```
 
@@ -48,13 +48,13 @@ python3 -m unittest discover -q
 
 # 查看压测命令与参数（不实际启动服务）
 source .venv/bin/activate
-python bench.py --plan
+python -m ioa.bench --plan
 
 # 4090 单配置压测
-python bench.py --config smoke-4090.json
+python -m ioa.bench --config configs/smoke-4090.json
 
 # 固定提交的 vLLM 上游调度器测试（46 项）
-python3 scheduler_tests.py \
+python3 -m ioa.scheduler_tests \
   --source-archive cache/source/scheduler-source.tar.gz \
   --site-packages .venv/lib/python3.10/site-packages \
   --fixture-cache cache/test-fixtures --suite core
@@ -63,7 +63,7 @@ python3 scheduler_tests.py \
 python3 experiments/agent/run_g02.py --execute-real-180 --status-only
 ```
 
-依赖见 `requirements.txt`、`requirements-test.txt` 与 `requirements-wsl.lock`。环境约束与完整命令见 [CODEBUDDY.md](CODEBUDDY.md)。
+依赖见 `requirements.txt`、`requirements-test.txt`、`requirements-wsl.lock` 与 `pyproject.toml`。
 
 ## 关键结果摘要
 
@@ -80,7 +80,6 @@ python3 experiments/agent/run_g02.py --execute-real-180 --status-only
 ## 文档索引
 
 - [项目任务书](项目书.md)：阶段清单与真实完成状态
-- [开发约束与命令](CODEBUDDY.md)：环境、硬约束与复现命令
 - [实验索引](experiments/README.md)：全部实验入口与归档
 - [Phase F 冻结结果](experiments/phase-f/RESULTS.md)：真实源码 Patch 与四级验收
 - [Phase D Skills](skills/README.md)：四个可执行 Skill

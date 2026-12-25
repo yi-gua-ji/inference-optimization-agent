@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from agent_runtime import ROOT, Trace
+from ioa.agent_runtime import ROOT, Trace
 
 
 def run_profiler(config, output, python=None):
@@ -18,7 +18,7 @@ def run_profiler(config, output, python=None):
     command = [
         "nsys", "profile", "--trace=cuda,nvtx", "--sample=none", "--cpuctxsw=none",
         "--wait=all", "--force-overwrite=false", "--output", "capture", interpreter,
-        str(ROOT / "bench.py"), "--config", str(config_path), "--nvtx",
+        str(ROOT / "ioa" / "bench.py"), "--config", str(config_path), "--nvtx",
     ]
     report = output / "capture.nsys-rep"
     commands = [command, ["nsys", "export", "--type", "sqlite", "--output", "capture.sqlite",
@@ -48,7 +48,7 @@ def run_profiler(config, output, python=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--config", type=Path, default=ROOT / "smoke-4090.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs" / "smoke-4090.json")
     parser.add_argument("--input-len", type=int, required=True)
     parser.add_argument("--port", type=int, help="Override the loopback port used by vLLM")
     parser.add_argument("--python", help="Interpreter that owns the vLLM environment")
