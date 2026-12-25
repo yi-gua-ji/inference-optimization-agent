@@ -38,7 +38,12 @@ sys.path.insert(0, str(ROOT))
 
 from agent.trace import TaskTrace  # noqa: E402
 from evaluation.evaluators import evaluate_task_run, load_task_oracles  # noqa: E402
-from experiments.agent.phase_g_audit import INVALID_CONDITION, audit_run  # noqa: E402
+from experiments.agent.phase_g_audit import (  # noqa: E402
+    CAMPAIGN_MANIFEST_PATH, INVALID_CONDITION, LEGACY_IDENTITY_LABEL,
+    audit_run, classify_identity, frozen_snapshot_info, identity_violations,
+    load_manifest, quarantine_invalid_resume, validate_manifest,
+    verify_resume_evidence, write_json_atomic,
+)
 from experiments.agent.phase_g_query import (  # noqa: E402
     QUERY_SOURCE, build_memory_query, canonical_query_digest,
 )
@@ -100,6 +105,10 @@ def load_secret():
     return None
 
 
+def violations_str(violations):
+    return "; ".join(str(v) for v in violations)
+
+
 def resolve_arm(arm, memory, skills, allow_legacy=False):
     """Resolve the fixed 2x2 condition from the arm name; reject mismatch."""
     cfg = ARM_CONFIGS.get(arm)
@@ -155,6 +164,19 @@ def create_memory_snapshot(root=ROOT):
             f"frozen snapshot {target} does not match live DB SHA-256")
     return {"db_path": str(target), "db_sha256": snap_sha,
             "snapshot_sha256": snap_sha, "live_db_sha256": live_sha}
+
+
+def open_frozen_snapshot(manifest):
+    """Read-only frozen snapshot check for formal campaigns; never writes."""
+    info = frozen_snapshot_info()
+    expected = manifest.get("memory_snapshot_sha256")
+    if not info["exists"]:
+        raise SystemExit(f"frozen memory snapshot missing: {info['db_path']}")
+    if info["snapshot_sha256"] != expected:
+        raise SystemExit(
+            f"frozen memory snapshot SHA mismatch: expected {expected}, "
+            f"found {info['snapshot_sha256']}")
+    return info
 
 
 def build_prompt(task, oracle_data, skills_text, skills_proof=None):
@@ -323,17 +345,26 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
     task_dir = args.out_root / run_id
     task_dir.mkdir(parents=True, exist_ok=True)
     eval_path = task_dir / "evaluation.json"
+    formal = getattr(args, "formal", False)
+    manifest = getattr(args, "manifest", None)
+    if formal and manifest is None:
+        raise SystemExit("formal mode requires a frozen campaign manifest")
     if args.resume and eval_path.is_file():
         data = json.loads(eval_path.read_text(encoding="utf-8"))
-        if "experiment_audit" not in data:
-            data["experiment_audit"] = audit_run(task_dir, arm_cfg)
-            data["condition"] = data["experiment_audit"]["condition"]
-            eval_path.write_text(
-                json.dumps(data, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8")
-        print("RESUME", run_id, data["evaluation"]["evaluation_status"],
-              "condition=", data.get("condition"), flush=True)
-        return data
+        if formal:
+            verdict = verify_resume_evidence(task_dir, data, arm_cfg, manifest)
+            if verdict["valid"]:
+                print("RESUME VALID", run_id, data["evaluation"]["evaluation_status"],
+                      "condition=", data.get("condition"), flush=True)
+                return data
+            quarantine_invalid_resume(task_dir, data, verdict["violations"])
+            print("RESUME INVALIDATED", run_id, violations_str(verdict["violations"]),
+                  flush=True)
+        else:
+            # Historical pilot/v4 records are left untouched; classification is
+            # read-only and never backfills identity fields.
+            print("RESUME REJECTED", run_id, classify_identity(data),
+                  "(formal identity required for --resume)", flush=True)
 
     prompt = build_prompt(task, oracle_data, skills_text, skills_proof)
     prompt_path = task_dir / "task.txt"
@@ -411,10 +442,20 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
             "details": {"final_summary": report.get("final_summary")},
         }
     audit = build_memory_retrieval_audit(task_dir, memory_cfg, snapshot)
-    (task_dir / "memory_retrieval_audit.json").write_text(
-        json.dumps(audit, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json_atomic(task_dir / "memory_retrieval_audit.json", audit)
     experiment_audit = audit_run(task_dir, arm_cfg)
+    if formal:
+        identity = {
+            "campaign_id": manifest["campaign_id"],
+            "campaign_version": manifest["campaign_version"],
+            "git_commit": manifest["git_commit"],
+            "arm_config_sha256": manifest["arm_config_sha256"][args.arm],
+            "legacy_version_fields_missing": False,
+        }
+    else:
+        identity = {"legacy_version_fields_missing": True}
     entry = {
+        **identity,
         "arm": args.arm, "run_id": run_id, "task_id": task["task_id"],
         "kind": task["kind"], "dataset": task["dataset"],
         "difficulty": task["difficulty"], "memory": args.memory,
@@ -430,8 +471,17 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
         "mock_script": str(mock_script) if mock_script else None,
         "stderr_tail": stderr_tail if exit_code not in (0, 1) else "",
     }
-    eval_path.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
-                         encoding="utf-8")
+    if formal:
+        id_violations = identity_violations(entry, manifest, arm=args.arm)
+        if id_violations:
+            entry["identity_violations"] = id_violations
+            entry["condition"] = INVALID_CONDITION
+            experiment_audit["valid"] = False
+            experiment_audit["condition"] = INVALID_CONDITION
+            experiment_audit["violations"] = sorted(set(
+                list(experiment_audit.get("violations") or [])
+                + ["identity_binding_failed"] + id_violations))
+    write_json_atomic(eval_path, entry)
     print(run_id, "exit=", exit_code, "status=", report.get("status"),
           "eval=", evaluation["evaluation_status"],
           "score=", evaluation["score"], "wall=", duration,
@@ -448,10 +498,12 @@ def aggregate(entries, args):
          "violations": (e.get("experiment_audit") or {}).get("violations", [])}
         for e in entries
         if e.get("condition") == INVALID_CONDITION
+        or e.get("identity_violations")
         or (e.get("experiment_audit") and not e["experiment_audit"].get("valid", True))]
     valid_entries = [
         e for e in entries
         if e.get("condition") != INVALID_CONDITION
+        and not e.get("identity_violations")
         and not (e.get("experiment_audit")
                  and not e["experiment_audit"].get("valid", True))]
     n = len(valid_entries)
@@ -478,6 +530,12 @@ def aggregate(entries, args):
             for g, v in sorted(groups.items())}
     return {
         "arm": args.arm, "memory": args.memory, "skills": args.skills,
+        "campaign_id": (getattr(args, "manifest", None) or {}).get("campaign_id"),
+        "campaign_version": (getattr(args, "manifest", None) or {}).get("campaign_version"),
+        "arm_config_sha256": ((getattr(args, "manifest", None) or {})
+                              .get("arm_config_sha256") or {}).get(args.arm),
+        "git_commit": (getattr(args, "manifest", None) or {}).get("git_commit"),
+        "formal": bool(getattr(args, "formal", False)),
         "llm_config": str(args.llm_config),
         "mock_mode": "mock_script" if mock_script else None,
         "mock_script": str(mock_script) if mock_script else None,
@@ -519,10 +577,27 @@ def main():
     parser.add_argument("--out-root", type=Path,
                         default=ROOT / "agent-runs" / "c6-eval")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--formal", action="store_true",
+                        help="Bind every evaluation.json to the frozen "
+                             "campaign manifest identity and enforce strict "
+                             "resume revalidation")
+    parser.add_argument("--campaign-manifest", type=Path, default=None,
+                        help="Frozen manifest path; passing it implies "
+                             "--formal (default: campaign_manifest.json)")
     parser.add_argument("--rescore-only", action="store_true",
                         help="Re-score existing task_dirs with the current "
                              "evaluator; never calls the LLM or tools")
     args = parser.parse_args()
+
+    args.formal = bool(args.formal or args.campaign_manifest is not None)
+    args.manifest = None
+    if args.formal:
+        manifest_path = args.campaign_manifest or CAMPAIGN_MANIFEST_PATH
+        args.manifest = load_manifest(manifest_path)
+        verdict = validate_manifest(args.manifest, root=ROOT)
+        if not verdict["valid"]:
+            raise SystemExit("FROZEN MANIFEST INVALID: " +
+                             violations_str(verdict["violations"]))
 
     condition = resolve_arm(args.arm, args.memory, args.skills,
                             allow_legacy=args.rescore_only)
@@ -540,7 +615,11 @@ def main():
         selected = [t for t in tasks
                     if (args.dataset == "all" or t["dataset"] == args.dataset)
                     and (not wanted or t["task_id"] in wanted)]
-        snapshot = create_memory_snapshot() if args.memory == "on" else None
+        if args.memory == "on":
+            snapshot = (open_frozen_snapshot(args.manifest) if args.formal
+                        else create_memory_snapshot())
+        else:
+            snapshot = None
         arm_cfg = arm_condition(condition, snapshot, skills_proof)
         entries = []
         for task in selected:
@@ -573,10 +652,28 @@ def main():
                 }
             old["evaluation"] = evaluation
             old["cost"] = cost_of(report)
+            if args.formal:
+                old.update({
+                    "campaign_id": args.manifest["campaign_id"],
+                    "campaign_version": args.manifest["campaign_version"],
+                    "git_commit": args.manifest["git_commit"],
+                    "arm_config_sha256":
+                        args.manifest["arm_config_sha256"][args.arm],
+                    "legacy_version_fields_missing": False,
+                })
             old["experiment_audit"] = audit_run(task_dir, arm_cfg)
             old["condition"] = old["experiment_audit"]["condition"]
-            path.write_text(json.dumps(old, indent=2, ensure_ascii=False) + "\n",
-                            encoding="utf-8")
+            if args.formal:
+                id_violations = identity_violations(old, args.manifest, arm=args.arm)
+                if id_violations:
+                    old["identity_violations"] = id_violations
+                    old["condition"] = INVALID_CONDITION
+                    old["experiment_audit"]["valid"] = False
+                    old["experiment_audit"]["condition"] = INVALID_CONDITION
+                    old["experiment_audit"]["violations"] = sorted(set(
+                        list(old["experiment_audit"].get("violations") or [])
+                        + ["identity_binding_failed"] + id_violations))
+            write_json_atomic(path, old)
             entries.append(old)
             print("RESCORE", old["run_id"], evaluation["evaluation_status"],
                   evaluation["score"], "condition=", old["condition"], flush=True)
@@ -604,7 +701,11 @@ def main():
     env["HF_HUB_OFFLINE"] = "1"
     env["TRANSFORMERS_OFFLINE"] = "1"
 
-    snapshot = create_memory_snapshot() if args.memory == "on" else None
+    if args.memory == "on":
+        snapshot = (open_frozen_snapshot(args.manifest) if args.formal
+                    else create_memory_snapshot())
+    else:
+        snapshot = None
     tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8-sig"))["tasks"]
     oracles = load_task_oracles()
     wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}

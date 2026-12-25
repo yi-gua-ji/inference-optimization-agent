@@ -6,13 +6,26 @@ with an exact violations list; the auditor never silently passes a run.
 """
 import hashlib
 import json
+import os
+import re
 from pathlib import Path
 
 from experiments.agent.phase_g_query import (  # noqa: E402
     QUERY_SOURCE, canonical_query_digest,
 )
 
+ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = Path(__file__).resolve().with_name("phase_g_configs.json")
+CAMPAIGN_MANIFEST_PATH = Path(__file__).resolve().with_name("campaign_manifest.json")
+GIT_COMMIT_AT_FREEZE = "5350e9e10e39af67cda9ebee82ecb3c0bb64fcb5"
+EXPECTED_ARMS = ("base", "memory_only", "skills_only", "full")
+LEGACY_IDENTITY_LABEL = "legacy version fields missing"
+IDENTITY_FIELDS = ("campaign_id", "campaign_version", "git_commit",
+                   "arm_config_sha256", "condition", "experiment_audit",
+                   "legacy_version_fields_missing")
+EVALUATOR_FILES = ("evaluation/evaluator.py", "evaluation/evaluators.py")
+SKILL_NAMES = ("benchmark_result_interpretation", "correctness_regression",
+               "gpu_profiling_analysis", "inference_bottleneck_diagnosis")
 INVALID_CONDITION = "INVALID_EXPERIMENT"
 MEMORY_TOOLS = ("search_experience", "save_experience")
 SKILL_MARKER = "PHASE_G_SKILLS_INJECTION_PROOF"
@@ -248,3 +261,332 @@ def audit_run(task_dir, arm_config):
         "violations": violations,
         "evidence": evidence,
     }
+
+
+# ---------------------------------------------------------------------------
+# Frozen campaign identity binding (G-01.5 Commit 1)
+# ---------------------------------------------------------------------------
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def canonical_json_sha256(payload):
+    return sha256_text(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                   ensure_ascii=False))
+
+
+def _field(entry, name, default=None):
+    if entry.get(name) is not None:
+        return entry[name]
+    for key in ("evaluation", "metadata", "config"):
+        nested = entry.get(key)
+        if isinstance(nested, dict) and nested.get(name) is not None:
+            return nested[name]
+    return default
+
+
+def skills_context_sha256(root=ROOT):
+    """Read-only SHA-256 of the exact skills context injected into prompts."""
+    blocks = []
+    for name in SKILL_NAMES:
+        path = Path(root) / "skills" / name / "SKILL.md"
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            blocks.append(f"### Skill: {name}\n{text[:1800]}")
+    return sha256_text("\n\n".join(blocks))
+
+
+def frozen_snapshot_info(root=ROOT):
+    """Resolve the frozen read-only memory snapshot without writing anything."""
+    cfg = load_config() if Path(root) == ROOT else json.loads(
+        (Path(root) / "experiments" / "agent" / "phase_g_configs.json")
+        .read_text(encoding="utf-8"))
+    policy = cfg["snapshot_policy"]
+    snapshot_path = Path(root) / policy["snapshot_dir"] / policy["snapshot_filename"]
+    live_path = Path(root) / policy["source_db"]
+    snap_sha = sha256_file(snapshot_path)
+    return {
+        "db_path": str(snapshot_path),
+        "db_sha256": snap_sha,
+        "snapshot_sha256": snap_sha,
+        "live_db_sha256": sha256_file(live_path),
+        "exists": snap_sha is not None,
+    }
+
+
+def expected_file_digests(root=ROOT):
+    root = Path(root)
+    evaluator = {}
+    for rel in EVALUATOR_FILES:
+        evaluator[rel] = sha256_file(root / rel)
+    return {
+        "task_set_sha256": sha256_file(root / "evaluation" / "tasks.json"),
+        "oracle_sha256": sha256_file(root / "evaluation" / "oracles" / "tasks.json"),
+        "evaluator_sha256": evaluator,
+        "model_config_sha256": sha256_file(
+            root / "experiments" / "agent" / "llm-deepseek-flash.json"),
+        "memory_snapshot_sha256": frozen_snapshot_info(root)["snapshot_sha256"],
+        "skills_context_sha256": skills_context_sha256(root),
+        "phase_g_config_sha256": sha256_file(
+            root / "experiments" / "agent" / "phase_g_configs.json"),
+    }
+
+
+def compute_arm_config_sha256(arm, identity, config=None):
+    """Bind one arm to campaign version + all frozen source/snapshot digests."""
+    config = config or load_config()
+    arm_cfg = config["arms"][arm]
+    payload = {
+        "arm": arm,
+        "arm_config": arm_cfg,
+        "campaign_version": identity.get("campaign_version"),
+        "task_set_sha256": identity.get("task_set_sha256"),
+        "oracle_sha256": identity.get("oracle_sha256"),
+        "evaluator_sha256": identity.get("evaluator_sha256"),
+        "model_config_sha256": identity.get("model_config_sha256"),
+        "memory_snapshot_sha256": identity.get("memory_snapshot_sha256"),
+        "skills_context_sha256": identity.get("skills_context_sha256"),
+        "phase_g_config_sha256": identity.get("phase_g_config_sha256"),
+    }
+    return canonical_json_sha256(payload)
+
+
+def git_head_commit(root=ROOT):
+    """Read local git HEAD without invoking git; None when no .git exists."""
+    git_dir = Path(root) / ".git"
+    head = git_dir / "HEAD"
+    if not head.is_file():
+        return None
+    text = head.read_text(encoding="utf-8").strip()
+    if re.fullmatch(r"[0-9a-f]{40}", text):
+        return text
+    match = re.fullmatch(r"ref:\s*(\S+)", text)
+    if not match:
+        return None
+    ref = git_dir / match.group(1)
+    if ref.is_file():
+        value = ref.read_text(encoding="utf-8").strip()
+        return value if re.fullmatch(r"[0-9a-f]{40}", value) else None
+    packed = git_dir / "packed-refs"
+    if packed.is_file():
+        for line in packed.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) == 2 and parts[1] == match.group(1):
+                return parts[0] if re.fullmatch(r"[0-9a-f]{40}", parts[0]) else None
+    return None
+
+
+def load_manifest(path=CAMPAIGN_MANIFEST_PATH):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def validate_manifest(manifest=None, path=CAMPAIGN_MANIFEST_PATH, root=ROOT):
+    """Validate frozen manifest against live files (read-only)."""
+    manifest = manifest if manifest is not None else load_manifest(path)
+    root = Path(root)
+    expected = expected_file_digests(root)
+    violations = []
+    for key in ("campaign_id", "campaign_version", "git_commit", "random_seed",
+                "repeats", "task_order", "budget_config", "runtime_env"):
+        if key not in manifest:
+            violations.append(f"manifest_missing_{key}")
+    commit = manifest.get("git_commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        violations.append("git_commit_not_sha1")
+    elif commit != GIT_COMMIT_AT_FREEZE:
+        violations.append("git_commit_mismatch_with_frozen_head")
+    head = git_head_commit(root)
+    if head is not None and head != commit:
+        violations.append("git_commit_mismatch_with_local_head")
+    for key, value in expected.items():
+        declared = manifest.get(key)
+        if declared != value:
+            violations.append(f"{key}_mismatch")
+    frozen_arm_shas = {}
+    for arm in EXPECTED_ARMS:
+        identity = dict(expected, campaign_version=manifest.get("campaign_version"))
+        frozen_arm_shas[arm] = compute_arm_config_sha256(arm, identity)
+        declared = (manifest.get("arm_config_sha256") or {}).get(arm)
+        if declared != frozen_arm_shas[arm]:
+            violations.append(f"arm_config_sha256_mismatch:{arm}")
+    if manifest.get("repeats") != 3:
+        violations.append("repeats_not_3")
+    if not isinstance(manifest.get("task_order"), list) or len(manifest["task_order"]) != 180:
+        violations.append("task_order_not_180_entries")
+    runtime = manifest.get("runtime_env") or {}
+    for key in ("python", "vllm", "host", "gpu", "flock"):
+        if not runtime.get(key):
+            violations.append(f"runtime_env_missing_{key}")
+    budget_cfg = manifest.get("budget_config") or {}
+    if budget_cfg.get("price_table") is None and budget_cfg.get("max_total_actual_cost") is not None:
+        violations.append("actual_cost_without_price_table")
+    return {
+        "valid": not violations,
+        "violations": violations,
+        "expected": expected,
+        "expected_arm_config_sha256": frozen_arm_shas,
+        "git_head": head,
+        "manifest": manifest,
+    }
+
+
+def classify_identity(entry_or_path):
+    """Read-only classification of an evaluation record's version identity.
+
+    Returns LEGACY_IDENTITY_LABEL for historical pilot/v4 records that lack
+    frozen identity fields; never edits or backfills raw files.
+    """
+    if isinstance(entry_or_path, dict):
+        entry = entry_or_path
+    else:
+        path = Path(entry_or_path)
+        if path.is_dir():
+            path = path / "evaluation.json"
+        try:
+            entry = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return LEGACY_IDENTITY_LABEL
+    if not isinstance(entry, dict):
+        return LEGACY_IDENTITY_LABEL
+    if entry.get("legacy_version_fields_missing") is True:
+        return LEGACY_IDENTITY_LABEL
+    if (_field(entry, "campaign_version") is None
+            or _field(entry, "arm_config_sha256") is None):
+        return LEGACY_IDENTITY_LABEL
+    return "formal"
+
+
+def identity_violations(entry, manifest, arm=None):
+    """Return all identity violations for a formal evaluation record."""
+    arm = arm or entry.get("arm")
+    violations = []
+    version = _field(entry, "campaign_version")
+    if version is None:
+        violations.append("identity_campaign_version_missing")
+    elif version != manifest.get("campaign_version"):
+        violations.append("identity_campaign_version_mismatch")
+    arm_sha = _field(entry, "arm_config_sha256")
+    expected_arm_sha = (manifest.get("arm_config_sha256") or {}).get(arm)
+    if arm_sha is None:
+        violations.append("identity_arm_config_sha256_missing")
+    elif expected_arm_sha is not None and arm_sha != expected_arm_sha:
+        violations.append("identity_arm_config_sha256_mismatch")
+    if _field(entry, "campaign_id") != manifest.get("campaign_id"):
+        violations.append("identity_campaign_id_mismatch")
+    if _field(entry, "git_commit") != manifest.get("git_commit"):
+        violations.append("identity_git_commit_mismatch")
+    if entry.get("legacy_version_fields_missing") is not False:
+        violations.append("identity_legacy_version_fields_missing_flag")
+    audit = entry.get("experiment_audit") or {}
+    if entry.get("condition") == INVALID_CONDITION or audit.get("valid") is False:
+        violations.append("identity_experiment_audit_invalid")
+    return violations
+
+
+def required_evidence_files(task_dir, arm_config):
+    """Required on-disk evidence for a completed formal run."""
+    task_dir = Path(task_dir)
+    arm, cfg, _ = _resolve(arm_config)
+    files = ["task.txt", "budget.json", "report.json", "trace.jsonl",
+             "memory_retrieval_audit.json"]
+    if cfg.get("skills") == "context":
+        files.append("skills_injection_proof.json")
+    if cfg.get("memory") == "on":
+        files.append("search_experience.json")
+    for event in load_events(task_dir):
+        if event.get("event") == "tool_finished" and event.get("status") == "succeeded":
+            result = event.get("result")
+            if isinstance(result, str) and result and Path(result).name == result:
+                files.append(result)
+    return sorted(set(files))
+
+
+def verify_resume_evidence(task_dir, entry, arm_config, manifest=None):
+    """Full --resume gate: identity + manifest + evidence files + audit_run()."""
+    task_dir = Path(task_dir)
+    violations = []
+    if manifest is not None:
+        violations += identity_violations(entry, manifest)
+    fresh_audit = audit_run(task_dir, arm_config)
+    if not fresh_audit["valid"]:
+        violations += [f"audit_run:{v}" for v in fresh_audit["violations"]]
+    recorded_audit = entry.get("experiment_audit") or {}
+    if recorded_audit.get("valid") is not True:
+        violations.append("recorded_experiment_audit_not_valid")
+    if recorded_audit.get("condition") != fresh_audit["condition"]:
+        violations.append("recorded_experiment_audit_condition_mismatch")
+    if entry.get("condition") != fresh_audit["condition"]:
+        violations.append("recorded_condition_mismatch_with_fresh_audit")
+    missing = []
+    for rel in required_evidence_files(task_dir, arm_config):
+        path = task_dir / rel
+        if not path.is_file() or path.stat().st_size == 0:
+            missing.append(rel)
+    if missing:
+        violations.append("missing_evidence_files: " + ", ".join(missing))
+    report = _read_json(task_dir / "report.json")
+    if report is not None and report.get("status") in ("crashed", "failed"):
+        violations.append(f"report_status_{report['status']}")
+    return {
+        "valid": not violations,
+        "violations": violations,
+        "audit": fresh_audit,
+        "missing_evidence_files": missing,
+    }
+
+
+def build_task_order(task_ids, arms=EXPECTED_ARMS, repeats=3, seed=20261225):
+    """Fixed-seed balanced 45-block order: 15 tasks x 4 arms x 3 repeats.
+
+    Each (task_id, repeat) forms a block; the four arms of a block are
+    shuffled together and kept adjacent to avoid whole-arm time confounding.
+    """
+    import random
+    rng = random.Random(seed)
+    blocks = [(task_id, r) for r in range(1, repeats + 1)
+              for task_id in sorted(task_ids)]
+    rng.shuffle(blocks)
+    order = []
+    for block_idx, (task_id, repeat) in enumerate(blocks):
+        block_arms = list(arms)
+        rng.shuffle(block_arms)
+        for arm in block_arms:
+            order.append({"index": len(order), "block": block_idx,
+                          "task_id": task_id, "repeat": repeat, "arm": arm,
+                          "run_id": f"{arm}/{task_id}/r{repeat:02d}"})
+    return order
+
+
+def write_json_atomic(path, payload):
+    """Write JSON via temp file + os.replace so partial records never appear."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                   encoding="utf-8")
+    os.replace(tmp, path)
+    return path
+
+
+def quarantine_invalid_resume(task_dir, entry, violations):
+    """Preserve the failed scene and mark the run INVALID_EXPERIMENT."""
+    task_dir = Path(task_dir)
+    eval_path = task_dir / "evaluation.json"
+    backup = task_dir / "evaluation-before-resume-invalidation.json"
+    if eval_path.is_file() and not backup.is_file():
+        backup.write_text(eval_path.read_text(encoding="utf-8"), encoding="utf-8")
+    quarantine = dict(entry)
+    audit = dict(quarantine.get("experiment_audit") or {})
+    audit["valid"] = False
+    audit["condition"] = INVALID_CONDITION
+    audit["violations"] = sorted(set(
+        list(audit.get("violations") or []) + ["resume_invalidation"] + list(violations)))
+    quarantine["condition"] = INVALID_CONDITION
+    quarantine["experiment_audit"] = audit
+    quarantine["resume_invalidation_violations"] = list(violations)
+    write_json_atomic(eval_path, quarantine)
+    with (task_dir / "resume_invalidations.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"run_id": quarantine.get("run_id"),
+                             "violations": list(violations)}, ensure_ascii=False) + "\n")
+    return quarantine

@@ -1,0 +1,1503 @@
+{
+  "campaign_id": "phase-g02-180-run",
+  "campaign_version": "g02-frozen-20261225-v1",
+  "git_commit": "5350e9e10e39af67cda9ebee82ecb3c0bb64fcb5",
+  "frozen_at": "2026-12-25",
+  "git_commit_note": "HEAD of local git repository at freeze time; chunge execution tree is synced from this commit",
+  "task_set_sha256": "9c13ea4b238fd8c9675f92d0b4104d9e8ac88ccea778576e0f0f9613078f12db",
+  "oracle_sha256": "c6fe351193d295376de2d62a82978502a45a43549c9e32b8586776969156c88d",
+  "evaluator_sha256": {
+    "evaluation/evaluator.py": "30e986497d97087f799acb28a775fe6c47d8adec5d7a072e1f0089c281c365f5",
+    "evaluation/evaluators.py": "026436f78d9e0fcd76adeb50150f92b7c83c923bea1eb1dc13d431f3c335a0a5"
+  },
+  "model_config_sha256": "5a5dc5b2f2669a1a329f6005c4e803ef013ea18e73adb8b3bb7f804aa03939ed",
+  "memory_snapshot_sha256": "8a843d1a2872e2cf342e378929668b39e3f8f3b3921d628fe55498c2230bffd6",
+  "skills_context_sha256": "fdfdb25c7cf93fcd5a4a24324f9e34e36383834045eda19c1d4b942408887af2",
+  "phase_g_config_sha256": "ccf4e9c9e31833295d8a5502271d06b111cc440c6b03680fb8bad7c139953f19",
+  "arm_config_sha256": {
+    "base": "48ea46a0d52dc6be7b02d07a7f70c262430c2b887cd6388d9955a7dc2fd9d115",
+    "memory_only": "28d3a6911fe10b53f78d03be66d0e5c47bbc98a7adc7dbffb439be90eb0fcea0",
+    "skills_only": "19c618052840362b575d987e04afb88f88a09a0d8edf11ae4675944b40382803",
+    "full": "1a4361bb7b12a6b7079b708216ee937e40aa2b99af7a1154010eae4a5b97ed7c"
+  },
+  "random_seed": 20261225,
+  "task_order_policy": {
+    "blocks": 45,
+    "block_key": "(task_id, repeat)",
+    "block_shuffle": "random.Random(random_seed).shuffle(blocks)",
+    "within_block_shuffle": "random.Random(random_seed).shuffle(arms)",
+    "invariant": "all four arms of a block are adjacent; no whole-arm time confounding",
+    "total_runs": 180
+  },
+  "task_order": [
+    {
+      "index": 0,
+      "block": 0,
+      "task_id": "T03",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T03/r01"
+    },
+    {
+      "index": 1,
+      "block": 0,
+      "task_id": "T03",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T03/r01"
+    },
+    {
+      "index": 2,
+      "block": 0,
+      "task_id": "T03",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T03/r01"
+    },
+    {
+      "index": 3,
+      "block": 0,
+      "task_id": "T03",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T03/r01"
+    },
+    {
+      "index": 4,
+      "block": 1,
+      "task_id": "T15",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T15/r02"
+    },
+    {
+      "index": 5,
+      "block": 1,
+      "task_id": "T15",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T15/r02"
+    },
+    {
+      "index": 6,
+      "block": 1,
+      "task_id": "T15",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T15/r02"
+    },
+    {
+      "index": 7,
+      "block": 1,
+      "task_id": "T15",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T15/r02"
+    },
+    {
+      "index": 8,
+      "block": 2,
+      "task_id": "T06",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T06/r02"
+    },
+    {
+      "index": 9,
+      "block": 2,
+      "task_id": "T06",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T06/r02"
+    },
+    {
+      "index": 10,
+      "block": 2,
+      "task_id": "T06",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T06/r02"
+    },
+    {
+      "index": 11,
+      "block": 2,
+      "task_id": "T06",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T06/r02"
+    },
+    {
+      "index": 12,
+      "block": 3,
+      "task_id": "T01",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T01/r02"
+    },
+    {
+      "index": 13,
+      "block": 3,
+      "task_id": "T01",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T01/r02"
+    },
+    {
+      "index": 14,
+      "block": 3,
+      "task_id": "T01",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T01/r02"
+    },
+    {
+      "index": 15,
+      "block": 3,
+      "task_id": "T01",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T01/r02"
+    },
+    {
+      "index": 16,
+      "block": 4,
+      "task_id": "T03",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T03/r02"
+    },
+    {
+      "index": 17,
+      "block": 4,
+      "task_id": "T03",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T03/r02"
+    },
+    {
+      "index": 18,
+      "block": 4,
+      "task_id": "T03",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T03/r02"
+    },
+    {
+      "index": 19,
+      "block": 4,
+      "task_id": "T03",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T03/r02"
+    },
+    {
+      "index": 20,
+      "block": 5,
+      "task_id": "T07",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T07/r03"
+    },
+    {
+      "index": 21,
+      "block": 5,
+      "task_id": "T07",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T07/r03"
+    },
+    {
+      "index": 22,
+      "block": 5,
+      "task_id": "T07",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T07/r03"
+    },
+    {
+      "index": 23,
+      "block": 5,
+      "task_id": "T07",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T07/r03"
+    },
+    {
+      "index": 24,
+      "block": 6,
+      "task_id": "T02",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T02/r01"
+    },
+    {
+      "index": 25,
+      "block": 6,
+      "task_id": "T02",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T02/r01"
+    },
+    {
+      "index": 26,
+      "block": 6,
+      "task_id": "T02",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T02/r01"
+    },
+    {
+      "index": 27,
+      "block": 6,
+      "task_id": "T02",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T02/r01"
+    },
+    {
+      "index": 28,
+      "block": 7,
+      "task_id": "T10",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T10/r03"
+    },
+    {
+      "index": 29,
+      "block": 7,
+      "task_id": "T10",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T10/r03"
+    },
+    {
+      "index": 30,
+      "block": 7,
+      "task_id": "T10",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T10/r03"
+    },
+    {
+      "index": 31,
+      "block": 7,
+      "task_id": "T10",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T10/r03"
+    },
+    {
+      "index": 32,
+      "block": 8,
+      "task_id": "T03",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T03/r03"
+    },
+    {
+      "index": 33,
+      "block": 8,
+      "task_id": "T03",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T03/r03"
+    },
+    {
+      "index": 34,
+      "block": 8,
+      "task_id": "T03",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T03/r03"
+    },
+    {
+      "index": 35,
+      "block": 8,
+      "task_id": "T03",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T03/r03"
+    },
+    {
+      "index": 36,
+      "block": 9,
+      "task_id": "T14",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T14/r01"
+    },
+    {
+      "index": 37,
+      "block": 9,
+      "task_id": "T14",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T14/r01"
+    },
+    {
+      "index": 38,
+      "block": 9,
+      "task_id": "T14",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T14/r01"
+    },
+    {
+      "index": 39,
+      "block": 9,
+      "task_id": "T14",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T14/r01"
+    },
+    {
+      "index": 40,
+      "block": 10,
+      "task_id": "T05",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T05/r01"
+    },
+    {
+      "index": 41,
+      "block": 10,
+      "task_id": "T05",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T05/r01"
+    },
+    {
+      "index": 42,
+      "block": 10,
+      "task_id": "T05",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T05/r01"
+    },
+    {
+      "index": 43,
+      "block": 10,
+      "task_id": "T05",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T05/r01"
+    },
+    {
+      "index": 44,
+      "block": 11,
+      "task_id": "T10",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T10/r01"
+    },
+    {
+      "index": 45,
+      "block": 11,
+      "task_id": "T10",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T10/r01"
+    },
+    {
+      "index": 46,
+      "block": 11,
+      "task_id": "T10",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T10/r01"
+    },
+    {
+      "index": 47,
+      "block": 11,
+      "task_id": "T10",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T10/r01"
+    },
+    {
+      "index": 48,
+      "block": 12,
+      "task_id": "T04",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T04/r01"
+    },
+    {
+      "index": 49,
+      "block": 12,
+      "task_id": "T04",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T04/r01"
+    },
+    {
+      "index": 50,
+      "block": 12,
+      "task_id": "T04",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T04/r01"
+    },
+    {
+      "index": 51,
+      "block": 12,
+      "task_id": "T04",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T04/r01"
+    },
+    {
+      "index": 52,
+      "block": 13,
+      "task_id": "T01",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T01/r03"
+    },
+    {
+      "index": 53,
+      "block": 13,
+      "task_id": "T01",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T01/r03"
+    },
+    {
+      "index": 54,
+      "block": 13,
+      "task_id": "T01",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T01/r03"
+    },
+    {
+      "index": 55,
+      "block": 13,
+      "task_id": "T01",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T01/r03"
+    },
+    {
+      "index": 56,
+      "block": 14,
+      "task_id": "T07",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T07/r02"
+    },
+    {
+      "index": 57,
+      "block": 14,
+      "task_id": "T07",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T07/r02"
+    },
+    {
+      "index": 58,
+      "block": 14,
+      "task_id": "T07",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T07/r02"
+    },
+    {
+      "index": 59,
+      "block": 14,
+      "task_id": "T07",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T07/r02"
+    },
+    {
+      "index": 60,
+      "block": 15,
+      "task_id": "T02",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T02/r03"
+    },
+    {
+      "index": 61,
+      "block": 15,
+      "task_id": "T02",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T02/r03"
+    },
+    {
+      "index": 62,
+      "block": 15,
+      "task_id": "T02",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T02/r03"
+    },
+    {
+      "index": 63,
+      "block": 15,
+      "task_id": "T02",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T02/r03"
+    },
+    {
+      "index": 64,
+      "block": 16,
+      "task_id": "T06",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T06/r03"
+    },
+    {
+      "index": 65,
+      "block": 16,
+      "task_id": "T06",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T06/r03"
+    },
+    {
+      "index": 66,
+      "block": 16,
+      "task_id": "T06",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T06/r03"
+    },
+    {
+      "index": 67,
+      "block": 16,
+      "task_id": "T06",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T06/r03"
+    },
+    {
+      "index": 68,
+      "block": 17,
+      "task_id": "T13",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T13/r02"
+    },
+    {
+      "index": 69,
+      "block": 17,
+      "task_id": "T13",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T13/r02"
+    },
+    {
+      "index": 70,
+      "block": 17,
+      "task_id": "T13",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T13/r02"
+    },
+    {
+      "index": 71,
+      "block": 17,
+      "task_id": "T13",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T13/r02"
+    },
+    {
+      "index": 72,
+      "block": 18,
+      "task_id": "T09",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T09/r02"
+    },
+    {
+      "index": 73,
+      "block": 18,
+      "task_id": "T09",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T09/r02"
+    },
+    {
+      "index": 74,
+      "block": 18,
+      "task_id": "T09",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T09/r02"
+    },
+    {
+      "index": 75,
+      "block": 18,
+      "task_id": "T09",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T09/r02"
+    },
+    {
+      "index": 76,
+      "block": 19,
+      "task_id": "T15",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T15/r01"
+    },
+    {
+      "index": 77,
+      "block": 19,
+      "task_id": "T15",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T15/r01"
+    },
+    {
+      "index": 78,
+      "block": 19,
+      "task_id": "T15",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T15/r01"
+    },
+    {
+      "index": 79,
+      "block": 19,
+      "task_id": "T15",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T15/r01"
+    },
+    {
+      "index": 80,
+      "block": 20,
+      "task_id": "T12",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T12/r01"
+    },
+    {
+      "index": 81,
+      "block": 20,
+      "task_id": "T12",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T12/r01"
+    },
+    {
+      "index": 82,
+      "block": 20,
+      "task_id": "T12",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T12/r01"
+    },
+    {
+      "index": 83,
+      "block": 20,
+      "task_id": "T12",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T12/r01"
+    },
+    {
+      "index": 84,
+      "block": 21,
+      "task_id": "T13",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T13/r01"
+    },
+    {
+      "index": 85,
+      "block": 21,
+      "task_id": "T13",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T13/r01"
+    },
+    {
+      "index": 86,
+      "block": 21,
+      "task_id": "T13",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T13/r01"
+    },
+    {
+      "index": 87,
+      "block": 21,
+      "task_id": "T13",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T13/r01"
+    },
+    {
+      "index": 88,
+      "block": 22,
+      "task_id": "T09",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T09/r01"
+    },
+    {
+      "index": 89,
+      "block": 22,
+      "task_id": "T09",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T09/r01"
+    },
+    {
+      "index": 90,
+      "block": 22,
+      "task_id": "T09",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T09/r01"
+    },
+    {
+      "index": 91,
+      "block": 22,
+      "task_id": "T09",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T09/r01"
+    },
+    {
+      "index": 92,
+      "block": 23,
+      "task_id": "T15",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T15/r03"
+    },
+    {
+      "index": 93,
+      "block": 23,
+      "task_id": "T15",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T15/r03"
+    },
+    {
+      "index": 94,
+      "block": 23,
+      "task_id": "T15",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T15/r03"
+    },
+    {
+      "index": 95,
+      "block": 23,
+      "task_id": "T15",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T15/r03"
+    },
+    {
+      "index": 96,
+      "block": 24,
+      "task_id": "T11",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T11/r03"
+    },
+    {
+      "index": 97,
+      "block": 24,
+      "task_id": "T11",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T11/r03"
+    },
+    {
+      "index": 98,
+      "block": 24,
+      "task_id": "T11",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T11/r03"
+    },
+    {
+      "index": 99,
+      "block": 24,
+      "task_id": "T11",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T11/r03"
+    },
+    {
+      "index": 100,
+      "block": 25,
+      "task_id": "T07",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T07/r01"
+    },
+    {
+      "index": 101,
+      "block": 25,
+      "task_id": "T07",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T07/r01"
+    },
+    {
+      "index": 102,
+      "block": 25,
+      "task_id": "T07",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T07/r01"
+    },
+    {
+      "index": 103,
+      "block": 25,
+      "task_id": "T07",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T07/r01"
+    },
+    {
+      "index": 104,
+      "block": 26,
+      "task_id": "T08",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T08/r03"
+    },
+    {
+      "index": 105,
+      "block": 26,
+      "task_id": "T08",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T08/r03"
+    },
+    {
+      "index": 106,
+      "block": 26,
+      "task_id": "T08",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T08/r03"
+    },
+    {
+      "index": 107,
+      "block": 26,
+      "task_id": "T08",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T08/r03"
+    },
+    {
+      "index": 108,
+      "block": 27,
+      "task_id": "T04",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T04/r03"
+    },
+    {
+      "index": 109,
+      "block": 27,
+      "task_id": "T04",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T04/r03"
+    },
+    {
+      "index": 110,
+      "block": 27,
+      "task_id": "T04",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T04/r03"
+    },
+    {
+      "index": 111,
+      "block": 27,
+      "task_id": "T04",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T04/r03"
+    },
+    {
+      "index": 112,
+      "block": 28,
+      "task_id": "T10",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T10/r02"
+    },
+    {
+      "index": 113,
+      "block": 28,
+      "task_id": "T10",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T10/r02"
+    },
+    {
+      "index": 114,
+      "block": 28,
+      "task_id": "T10",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T10/r02"
+    },
+    {
+      "index": 115,
+      "block": 28,
+      "task_id": "T10",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T10/r02"
+    },
+    {
+      "index": 116,
+      "block": 29,
+      "task_id": "T04",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T04/r02"
+    },
+    {
+      "index": 117,
+      "block": 29,
+      "task_id": "T04",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T04/r02"
+    },
+    {
+      "index": 118,
+      "block": 29,
+      "task_id": "T04",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T04/r02"
+    },
+    {
+      "index": 119,
+      "block": 29,
+      "task_id": "T04",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T04/r02"
+    },
+    {
+      "index": 120,
+      "block": 30,
+      "task_id": "T08",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T08/r01"
+    },
+    {
+      "index": 121,
+      "block": 30,
+      "task_id": "T08",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T08/r01"
+    },
+    {
+      "index": 122,
+      "block": 30,
+      "task_id": "T08",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T08/r01"
+    },
+    {
+      "index": 123,
+      "block": 30,
+      "task_id": "T08",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T08/r01"
+    },
+    {
+      "index": 124,
+      "block": 31,
+      "task_id": "T09",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T09/r03"
+    },
+    {
+      "index": 125,
+      "block": 31,
+      "task_id": "T09",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T09/r03"
+    },
+    {
+      "index": 126,
+      "block": 31,
+      "task_id": "T09",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T09/r03"
+    },
+    {
+      "index": 127,
+      "block": 31,
+      "task_id": "T09",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T09/r03"
+    },
+    {
+      "index": 128,
+      "block": 32,
+      "task_id": "T05",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T05/r03"
+    },
+    {
+      "index": 129,
+      "block": 32,
+      "task_id": "T05",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T05/r03"
+    },
+    {
+      "index": 130,
+      "block": 32,
+      "task_id": "T05",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T05/r03"
+    },
+    {
+      "index": 131,
+      "block": 32,
+      "task_id": "T05",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T05/r03"
+    },
+    {
+      "index": 132,
+      "block": 33,
+      "task_id": "T14",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T14/r02"
+    },
+    {
+      "index": 133,
+      "block": 33,
+      "task_id": "T14",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T14/r02"
+    },
+    {
+      "index": 134,
+      "block": 33,
+      "task_id": "T14",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T14/r02"
+    },
+    {
+      "index": 135,
+      "block": 33,
+      "task_id": "T14",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T14/r02"
+    },
+    {
+      "index": 136,
+      "block": 34,
+      "task_id": "T12",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T12/r02"
+    },
+    {
+      "index": 137,
+      "block": 34,
+      "task_id": "T12",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T12/r02"
+    },
+    {
+      "index": 138,
+      "block": 34,
+      "task_id": "T12",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T12/r02"
+    },
+    {
+      "index": 139,
+      "block": 34,
+      "task_id": "T12",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T12/r02"
+    },
+    {
+      "index": 140,
+      "block": 35,
+      "task_id": "T01",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T01/r01"
+    },
+    {
+      "index": 141,
+      "block": 35,
+      "task_id": "T01",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T01/r01"
+    },
+    {
+      "index": 142,
+      "block": 35,
+      "task_id": "T01",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T01/r01"
+    },
+    {
+      "index": 143,
+      "block": 35,
+      "task_id": "T01",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T01/r01"
+    },
+    {
+      "index": 144,
+      "block": 36,
+      "task_id": "T13",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T13/r03"
+    },
+    {
+      "index": 145,
+      "block": 36,
+      "task_id": "T13",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T13/r03"
+    },
+    {
+      "index": 146,
+      "block": 36,
+      "task_id": "T13",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T13/r03"
+    },
+    {
+      "index": 147,
+      "block": 36,
+      "task_id": "T13",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T13/r03"
+    },
+    {
+      "index": 148,
+      "block": 37,
+      "task_id": "T08",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T08/r02"
+    },
+    {
+      "index": 149,
+      "block": 37,
+      "task_id": "T08",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T08/r02"
+    },
+    {
+      "index": 150,
+      "block": 37,
+      "task_id": "T08",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T08/r02"
+    },
+    {
+      "index": 151,
+      "block": 37,
+      "task_id": "T08",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T08/r02"
+    },
+    {
+      "index": 152,
+      "block": 38,
+      "task_id": "T14",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T14/r03"
+    },
+    {
+      "index": 153,
+      "block": 38,
+      "task_id": "T14",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T14/r03"
+    },
+    {
+      "index": 154,
+      "block": 38,
+      "task_id": "T14",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T14/r03"
+    },
+    {
+      "index": 155,
+      "block": 38,
+      "task_id": "T14",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T14/r03"
+    },
+    {
+      "index": 156,
+      "block": 39,
+      "task_id": "T12",
+      "repeat": 3,
+      "arm": "memory_only",
+      "run_id": "memory_only/T12/r03"
+    },
+    {
+      "index": 157,
+      "block": 39,
+      "task_id": "T12",
+      "repeat": 3,
+      "arm": "skills_only",
+      "run_id": "skills_only/T12/r03"
+    },
+    {
+      "index": 158,
+      "block": 39,
+      "task_id": "T12",
+      "repeat": 3,
+      "arm": "base",
+      "run_id": "base/T12/r03"
+    },
+    {
+      "index": 159,
+      "block": 39,
+      "task_id": "T12",
+      "repeat": 3,
+      "arm": "full",
+      "run_id": "full/T12/r03"
+    },
+    {
+      "index": 160,
+      "block": 40,
+      "task_id": "T05",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T05/r02"
+    },
+    {
+      "index": 161,
+      "block": 40,
+      "task_id": "T05",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T05/r02"
+    },
+    {
+      "index": 162,
+      "block": 40,
+      "task_id": "T05",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T05/r02"
+    },
+    {
+      "index": 163,
+      "block": 40,
+      "task_id": "T05",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T05/r02"
+    },
+    {
+      "index": 164,
+      "block": 41,
+      "task_id": "T11",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T11/r01"
+    },
+    {
+      "index": 165,
+      "block": 41,
+      "task_id": "T11",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T11/r01"
+    },
+    {
+      "index": 166,
+      "block": 41,
+      "task_id": "T11",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T11/r01"
+    },
+    {
+      "index": 167,
+      "block": 41,
+      "task_id": "T11",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T11/r01"
+    },
+    {
+      "index": 168,
+      "block": 42,
+      "task_id": "T02",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T02/r02"
+    },
+    {
+      "index": 169,
+      "block": 42,
+      "task_id": "T02",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T02/r02"
+    },
+    {
+      "index": 170,
+      "block": 42,
+      "task_id": "T02",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T02/r02"
+    },
+    {
+      "index": 171,
+      "block": 42,
+      "task_id": "T02",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T02/r02"
+    },
+    {
+      "index": 172,
+      "block": 43,
+      "task_id": "T06",
+      "repeat": 1,
+      "arm": "memory_only",
+      "run_id": "memory_only/T06/r01"
+    },
+    {
+      "index": 173,
+      "block": 43,
+      "task_id": "T06",
+      "repeat": 1,
+      "arm": "base",
+      "run_id": "base/T06/r01"
+    },
+    {
+      "index": 174,
+      "block": 43,
+      "task_id": "T06",
+      "repeat": 1,
+      "arm": "skills_only",
+      "run_id": "skills_only/T06/r01"
+    },
+    {
+      "index": 175,
+      "block": 43,
+      "task_id": "T06",
+      "repeat": 1,
+      "arm": "full",
+      "run_id": "full/T06/r01"
+    },
+    {
+      "index": 176,
+      "block": 44,
+      "task_id": "T11",
+      "repeat": 2,
+      "arm": "memory_only",
+      "run_id": "memory_only/T11/r02"
+    },
+    {
+      "index": 177,
+      "block": 44,
+      "task_id": "T11",
+      "repeat": 2,
+      "arm": "full",
+      "run_id": "full/T11/r02"
+    },
+    {
+      "index": 178,
+      "block": 44,
+      "task_id": "T11",
+      "repeat": 2,
+      "arm": "base",
+      "run_id": "base/T11/r02"
+    },
+    {
+      "index": 179,
+      "block": 44,
+      "task_id": "T11",
+      "repeat": 2,
+      "arm": "skills_only",
+      "run_id": "skills_only/T11/r02"
+    }
+  ],
+  "repeats": 3,
+  "budget_config": {
+    "matrix": {
+      "tasks": 15,
+      "arms": 4,
+      "repeats": 3,
+      "total_runs": 180
+    },
+    "max_input_tokens_per_run": 200000,
+    "max_seconds_execution": 1800,
+    "max_seconds_other": 600,
+    "api_retry_limit": 4,
+    "runner_retry_limit": 1,
+    "runner_retry_backoff_seconds": 5.0,
+    "max_total_input_tokens": 100000000,
+    "max_total_output_tokens": 20000000,
+    "max_total_actual_cost": null,
+    "price_table": null,
+    "actual_cost_note": "cost is None unless a real price table is configured; never fabricated"
+  },
+  "runtime_env": {
+    "python": "3.10.12",
+    "vllm": "0.10.2",
+    "host": "server",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "flock": "/tmp/weekend-gpu.lock",
+    "llm_config": "experiments/agent/llm-deepseek-flash.json",
+    "model": "deepseek-flash"
+  }
+}
