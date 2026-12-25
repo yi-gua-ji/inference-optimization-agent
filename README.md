@@ -11,7 +11,7 @@
 - **冻结策略**：`evaluation/acceptance_policy_v2.json`（`v2-frozen-20261224`，软容差 `output_throughput 1.0%`、`p50_tpot_ms 1.0%`，硬回归 5.0%，`min_e2e_gain_pct 5.0%`）。S7-D/S8-M 由 10 对独立 A/A 确认实验注册（噪声带 4.266% / 3.175%），探索性 5 对数据仅作参考。
 - **Profiling V2**：`microbench/profile_v2.py` 三场景（Fresh Prefill / Decode / Mixed），每次重建 Scheduler、只对 `schedule()` 启用 cProfile、逐样本 Golden 校验；`experiments/analysis/f01-hotspot-review.md` 与 `f02-patch-candidates.md` 记录热点复核与候选排序，cProfile 开销与正式性能测量严格分离。
 - **Phase D Skills**：`skills/{benchmark_result_interpretation,correctness_regression,gpu_profiling_analysis,inference_bottleneck_diagnosis}/`，每个含 `SKILL.md`、可执行 `run_skill.py`、`schema.json`、由真实产物生成的输入/输出示例，28 项专项测试通过；调用真实工具并产出结构化结果，不虚构收益。
-- **C-6 / Phase E 评测**：15 个冻结任务由独立 oracle 评分；无经验 9/15 → 经验检索 10/15 → 经验+Skills 上下文 11/15，零回归；n=15 仅描述性结论，见 [PHASE_E_RESULTS.md](experiments/agent/PHASE_E_RESULTS.md)。
+- **C-6 / Phase E 开发实验（已降级）**：v4 三臂 9/10/11 通过因 Memory ON 检索全部跳过、Memory OFF 仍可读取经验库而**不构成正式 A/B 结论**，原始记录保留；有效评测已进入 Phase G 四臂因子设计，见 [Phase G-01](experiments/agent/PHASE_G_PILOT_REPORT.md) 与 [PHASE_E_RESULTS.md](experiments/agent/PHASE_E_RESULTS.md)。
 - **测试与归档**：服务器 `python3 -m unittest discover -q` → `Ran 304 tests, OK (skipped=3)`；归档 `archives/records-2026-12-25-phase-f.zip`（同名 `.sha256`），各 acceptance-runs 目录含 `SHA256SUMS`。
 - **复现命令**（在 chunge 实验目录，所有执行均在服务器）：
 

@@ -1,4 +1,6 @@
-# C-6 正式 Flash 评测与 Phase E 经验/Skills 对照结果
+# C-6 / Phase E 开发实验（v4，已降级，不作正式 A/B 结论）
+
+> **有效性声明（Phase G-01，2026-12-25）**：Codex 只读审阅提交 `374746a` 并核查 chunge 上全部 45 次 v4 轨迹后，确认两个 P0 实验有效性问题：① Memory ON 两臂 15/15 均出现 `memory_retrieval_skipped`，自动检索从未执行；② Memory OFF 基线臂有 6 个任务调用 `search_experience`。因此**下文 v4 的成功率差异（9 → 10 → 11）不构成 Memory 或 Skills 提升成功率的证据**，应视为开发实验与负面记录。正式评测已移入 Phase G（四臂 2×2 因子设计 + 运行后条件审计 + 冻结只读经验快照），所有 v1–v4 原始记录保留不删。
 
 完成日期：2026-12-25。所有执行、评分与归档均在 `ssh chunge` 的 `~/experiments/inference-optimization-agent` 上实测，决策模型 `deepseek-flash`（配置 `experiments/agent/llm-deepseek-flash.json`），API key 仅存于 `~/.ioa_llm_key`（chmod 600，未入仓库）。15 个冻结任务来自 `evaluation/tasks.json`（10 dev + 5 held_out），每臂每任务一次独立运行，逐任务由独立 oracle `evaluation.evaluators.evaluate_task_run()` 评分，原始轨迹与 `evaluation.json` 保存在 `agent-runs/c6-eval/`。
 
@@ -17,7 +19,7 @@
 | `phase-e-memory-on-v4` | T12 | — | +1.80 | 0 [0, 0] | +0.93 | +5489.80 |
 | `phase-e-skills-on-v4` | T02、T12 | — | +2.20 | 0 [0, 0] | −0.47 | +13654.93 |
 
-结论：在 15 个冻结任务上，开启经验检索与注入 Phase D Skills 上下文带来**单调提升且零回归**（9 → 10 → 11 通过），Skills 臂同时保持最低平均 LLM 调用与墙钟时间，但输入 token 增加约 50%。配对中位数 Δ 与 bootstrap CI95 均为 0，n=15 且每臂每任务仅 1 次运行，**仅作描述性结论，不作统计显著性宣称**。Skills 臂为上下文注入（将四个 `SKILL.md` 摘要放入任务提示），并非将 Skills 注册为工具；这是刻意的边界，避免把工具集成收益混同为 Skill 知识收益。
+~~结论：在 15 个冻结任务上，开启经验检索与注入 Phase D Skills 上下文带来单调提升且零回归（9 → 10 → 11 通过）……~~ **该结论已作废（Phase G-01 P0-1/P0-2）**：Memory ON 自动检索全部跳过、Memory OFF 基线仍能读取经验库，上述差异由实验条件违规造成，不可解释为 Memory/Skills 的效果。保留原文仅作历史失败记录；有效结论以 Phase G 四臂审计通过的实验为准。
 
 ## 2. 剩余失败与边界
 
