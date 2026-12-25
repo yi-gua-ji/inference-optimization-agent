@@ -3,20 +3,26 @@
 Executes the 15 frozen tasks in evaluation/tasks.json through the real
 agent.controller with deepseek-flash, scores every run with the independent
 evaluation.evaluators.evaluate_task_run() oracle, and aggregates pass rate
-plus execution cost. Supports paired arms for Phase E A/B experiments:
-  --memory off|on          : enable/disable experience retrieval
-  --skills none|context    : inject Phase D Skill guidance into task context
-                             (Skills are provided as context, NOT as tools)
+plus execution cost. Supports the 2x2 Phase G factorial conditions:
+  --arm base         : Memory OFF / Skills OFF
+  --arm memory_only  : Memory ON  / Skills OFF
+  --arm skills_only  : Memory OFF / Skills ON
+  --arm full         : Memory ON  / Skills ON
+Legacy --memory off|on and --skills none|context are accepted only when they
+match the arm's fixed condition.
 
 Usage (on chunge):
   source .venv/bin/activate
-  python3 experiments/agent/run_c6_flash_eval.py --arm c6-flash-base --memory off
-  python3 experiments/agent/run_c6_flash_eval.py --arm phase-e-memory-on --memory on
-  python3 experiments/agent/run_c6_flash_eval.py --arm phase-e-skills-on --memory on --skills context
+  python3 experiments/agent/run_c6_flash_eval.py --arm base
+  python3 experiments/agent/run_c6_flash_eval.py --arm memory_only
+  python3 experiments/agent/run_c6_flash_eval.py --arm skills_only
+  python3 experiments/agent/run_c6_flash_eval.py --arm full
 """
 import argparse
+import hashlib
 import json
 import os
+import shutil
 import statistics
 import subprocess
 import sys
@@ -26,13 +32,30 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from agent.trace import TaskTrace  # noqa: E402
 from evaluation.evaluators import evaluate_task_run, load_task_oracles  # noqa: E402
+from experiments.agent.phase_g_query import (  # noqa: E402
+    QUERY_SOURCE, build_memory_query, canonical_query_digest,
+)
 
 TASKS_PATH = ROOT / "evaluation" / "tasks.json"
 DEFAULT_LLM = ROOT / "experiments" / "agent" / "llm-deepseek-flash.json"
 KEY_FILE = Path.home() / ".ioa_llm_key"
+LIVE_DB = ROOT / "data" / "memory" / "experiences.sqlite3"
+SNAPSHOT_DIR = ROOT / "data" / "memory" / "snapshots"
+DISABLED_DB_SENTINEL = str(ROOT / "data" / "memory" /
+                           "__memory_disabled_nonexistent__.sqlite3")
+SKILL_MARKER = "PHASE_G_SKILLS_INJECTION_PROOF"
 SKILLS = ("benchmark_result_interpretation", "correctness_regression",
           "gpu_profiling_analysis", "inference_bottleneck_diagnosis")
+
+# Explicit 2x2 factorial: the arm name alone determines the condition.
+ARM_CONFIGS = {
+    "base": {"memory": "off", "skills": "none"},
+    "memory_only": {"memory": "on", "skills": "none"},
+    "skills_only": {"memory": "off", "skills": "context"},
+    "full": {"memory": "on", "skills": "context"},
+}
 
 STRUCTURED_HINT = (
     "Finish with a 'finish' decision whose structured_result is a JSON object "
@@ -47,10 +70,8 @@ STRUCTURED_HINT = (
     "conclusion where available. Never fabricate measurements. "
     "evidence_refs MUST be real files under experiments/, runs/ or agent-runs/ "
     "(or real exp_<id> experience ids); relative artifacts/... paths and bare "
-    "tool names are NOT accepted. For T07, cite an exact frozen historical "
-    "reference from experiments/agent/RESULTS.md (e.g. 99.28 token/s), not a "
-    "rounded number. Keep reads short (count <= 60) and finish as soon as "
-    "sufficient evidence is gathered."
+    "tool names are NOT accepted. Keep reads short (count <= 60) and finish as "
+    "soon as sufficient evidence is gathered."
 )
 
 ENV_HINT = (
@@ -74,17 +95,64 @@ def load_secret():
     return None
 
 
+def resolve_arm(arm, memory, skills, allow_legacy=False):
+    """Resolve the fixed 2x2 condition from the arm name; reject mismatch."""
+    cfg = ARM_CONFIGS.get(arm)
+    if cfg is None:
+        if not allow_legacy:
+            raise SystemExit(
+                f"unknown arm {arm!r}; expected one of {', '.join(ARM_CONFIGS)}")
+        return {"arm": arm, "memory": memory or "off",
+                "skills": skills or "none", "factorial": False}
+    if memory is not None and memory != cfg["memory"]:
+        raise SystemExit(
+            f"arm {arm!r} requires --memory {cfg['memory']}, got {memory!r}")
+    if skills is not None and skills != cfg["skills"]:
+        raise SystemExit(
+            f"arm {arm!r} requires --skills {cfg['skills']}, got {skills!r}")
+    return {"arm": arm, "memory": cfg["memory"], "skills": cfg["skills"],
+            "factorial": True}
+
+
 def skill_context():
+    """Return (guidance text, loaded skill names, sha256 of guidance text)."""
     blocks = []
+    names = []
     for name in SKILLS:
         path = ROOT / "skills" / name / "SKILL.md"
         if path.is_file():
             text = path.read_text(encoding="utf-8", errors="replace").strip()
             blocks.append(f"### Skill: {name}\n{text[:1800]}")
-    return "\n\n".join(blocks)
+            names.append(name)
+    joined = "\n\n".join(blocks)
+    return joined, names, hashlib.sha256(joined.encode("utf-8")).hexdigest()
 
 
-def build_prompt(task, oracle_data, skills_text):
+def sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def create_memory_snapshot(root=ROOT):
+    """Create (once per campaign) a frozen read-only copy of the experience DB."""
+    live = Path(root) / "data" / "memory" / "experiences.sqlite3"
+    if not live.is_file():
+        raise SystemExit(f"experience DB missing: {live}")
+    live_sha = sha256_file(live)
+    target = Path(root) / "data" / "memory" / "snapshots" / (
+        "experiences-" + live_sha[:12] + ".sqlite3")
+    if not target.is_file():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(live, target)
+        os.chmod(target, 0o444)
+    snap_sha = sha256_file(target)
+    if snap_sha != live_sha:
+        raise SystemExit(
+            f"frozen snapshot {target} does not match live DB SHA-256")
+    return {"db_path": str(target), "db_sha256": snap_sha,
+            "snapshot_sha256": snap_sha, "live_db_sha256": live_sha}
+
+
+def build_prompt(task, oracle_data, skills_text, skills_proof=None):
     legal = oracle_data.get("legal_conclusions") or []
     parts = [task["statement"], "", STRUCTURED_HINT,
              "Legal conclusions: " + json.dumps(legal, ensure_ascii=False),
@@ -101,7 +169,120 @@ def build_prompt(task, oracle_data, skills_text):
     if skills_text:
         parts += ["", "Available Phase D Skill guidance (context only; "
                   "call the allowed tools for real data):", skills_text]
+    if skills_proof is not None:
+        parts += ["", SKILL_MARKER + ": " +
+                  json.dumps(skills_proof, sort_keys=True, ensure_ascii=False)]
     return "\n".join(parts) + "\n"
+
+
+def load_trace(task_dir):
+    path = Path(task_dir) / "trace.jsonl"
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in
+            path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def build_memory_retrieval_audit(task_dir, memory_cfg, snapshot):
+    """Reconstruct the full retrieval evidence chain from a run's trace."""
+    events = load_trace(task_dir)
+    if not memory_cfg.get("enabled"):
+        return {
+            "status": "memory_off", "query": None, "query_source": None,
+            "query_sha256": None, "db_path": None, "db_sha256": None,
+            "snapshot_sha256": None, "request_payload": None, "hits": [],
+            "context_injection_proof": None, "duration_seconds": 0.0,
+        }
+    query = memory_cfg.get("query") or {}
+    started = [e for e in events if e.get("event") == "tool_started"
+               and e.get("tool") == "search_experience"]
+    finished = [e for e in events if e.get("event") == "tool_finished"
+                and e.get("tool") == "search_experience"]
+    decisions = [e for e in events if e.get("event") == "decision"
+                 and str(e.get("decision", "")).startswith("memory_retrieval")]
+    retrieval = next((e for e in decisions
+                      if e.get("decision") == "memory_retrieval"), None)
+    injected = next((e for e in events
+                     if e.get("event") == "memory_context_injected"), None)
+    artifact = Path(task_dir) / "search_experience.json"
+    raw_hits = []
+    if artifact.is_file():
+        try:
+            raw_hits = json.loads(artifact.read_text(encoding="utf-8")).get(
+                "results", [])
+        except (ValueError, OSError):
+            raw_hits = []
+    if not raw_hits and retrieval:
+        raw_hits = [{"experience_id": exp_id} for exp_id
+                    in retrieval.get("hit_ids", [])]
+    hits = [{"experience_id": item.get("experience_id"),
+             "title": (item.get("lesson") or "")[:120],
+             "score": item.get("score")} for item in raw_hits]
+    if retrieval:
+        status = ("retrieval_succeeded_with_hits" if hits
+                  else "retrieval_succeeded_zero_hits")
+    elif any(e.get("decision") == "memory_retrieval_failed" for e in decisions):
+        status = "retrieval_failed"
+    elif any(e.get("decision") == "memory_retrieval_skipped" for e in decisions):
+        status = "retrieval_skipped"
+    else:
+        status = "retrieval_failed"
+    duration = (retrieval.get("duration_seconds") if retrieval else None)
+    if duration is None:
+        duration = sum(float(e.get("duration_seconds") or 0.0)
+                       for e in finished)
+    proof = None
+    if injected:
+        proof = {"experience_ids": injected.get("experience_ids", []),
+                 "context_sha256": injected.get("context_sha256"),
+                 "contains_hit_ids": injected.get("contains_hit_ids", False),
+                 "message_count": injected.get("message_count")}
+    else:
+        proof = {"experience_ids": [], "context_sha256": None,
+                 "contains_hit_ids": False, "message_count": 0}
+    return {
+        "query": query,
+        "query_source": query.get("query_source") or QUERY_SOURCE,
+        "query_sha256": query.get("query_sha256")
+                        or canonical_query_digest(query),
+        "db_path": memory_cfg.get("db_path"),
+        "db_sha256": snapshot.get("db_sha256"),
+        "snapshot_sha256": snapshot.get("snapshot_sha256"),
+        "request_payload": started[0].get("inputs") if started else None,
+        "hits": hits,
+        "context_injection_proof": proof,
+        "duration_seconds": round(float(duration or 0.0), 3),
+        "status": status,
+    }
+
+
+def record_skills_proof(task_dir, proof):
+    """Persist the Skills injection proof in the task prompt file and trace."""
+    prompt_path = task_dir / "task.txt"
+    text = prompt_path.read_text(encoding="utf-8")
+    marker = SKILL_MARKER + ": " + json.dumps(proof, sort_keys=True,
+                                              ensure_ascii=False)
+    if marker not in text:
+        prompt_path.write_text(text.rstrip("\n") + "\n\n" + marker + "\n",
+                               encoding="utf-8")
+    (task_dir / "skills_injection_proof.json").write_text(
+        json.dumps(proof, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    TaskTrace(task_dir).record("Task", "skills_injection_proof", **proof)
+
+
+def make_memory_cfg(enabled, task, run_id, snapshot):
+    if not enabled:
+        return {"enabled": False, "retrieve": False, "save": False,
+                "db_path": DISABLED_DB_SENTINEL}
+    query = build_memory_query(task)
+    return {
+        "enabled": True, "retrieve": True, "save": False, "top_k": 5,
+        "query": query, "query_source": QUERY_SOURCE,
+        "query_sha256": query["query_sha256"],
+        "db_path": snapshot["db_path"],
+        "task_id": run_id,
+    }
 
 
 def cost_of(report):
@@ -118,7 +299,7 @@ def cost_of(report):
     }
 
 
-def run_one(task, oracle_data, args, skills_text, env):
+def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot):
     run_id = f"{args.arm}/{task['task_id']}/r{args.repeat:02d}"
     task_dir = args.out_root / run_id
     task_dir.mkdir(parents=True, exist_ok=True)
@@ -128,9 +309,11 @@ def run_one(task, oracle_data, args, skills_text, env):
         print("RESUME", run_id, data["evaluation"]["evaluation_status"], flush=True)
         return data
 
+    prompt = build_prompt(task, oracle_data, skills_text, skills_proof)
     prompt_path = task_dir / "task.txt"
-    prompt_path.write_text(build_prompt(task, oracle_data, skills_text),
-                           encoding="utf-8")
+    prompt_path.write_text(prompt, encoding="utf-8")
+    if skills_proof is not None:
+        record_skills_proof(task_dir, skills_proof)
     budget_path = task_dir / "budget.json"
     budget = dict(task.get("budget") or {})
     # Resource guard only (not an acceptance threshold): 50k default input
@@ -138,17 +321,16 @@ def run_one(task, oracle_data, args, skills_text, env):
     budget.setdefault("max_input_tokens", 200000)
     budget.setdefault("max_seconds", 1800 if task["kind"] == "execution" else 600)
     budget_path.write_text(json.dumps(budget, indent=2), encoding="utf-8")
-    memory_cfg = {
-        "enabled": args.memory == "on",
-        "retrieve": args.memory == "on",
-        "save": False,
-        "top_k": 5,
-    }
-    allowed_tools = list(task["allowed_tools"])
+    memory_on = args.memory == "on"
+    memory_cfg = make_memory_cfg(memory_on, task, run_id, snapshot)
+    allowed_tools = [name for name in task["allowed_tools"]
+                     if name not in ("search_experience", "save_experience")]
     # T12's statement says "Query the task state" and its oracle requires
     # get_remote_job_status; the frozen tasks.json allowlist omitted it.
     if task["task_id"] == "T12" and "get_remote_job_status" not in allowed_tools:
         allowed_tools.append("get_remote_job_status")
+    if memory_on and "search_experience" in task["allowed_tools"]:
+        allowed_tools.append("search_experience")
     cmd = [sys.executable, "-m", "agent.controller",
            "--task", "@" + str(prompt_path),
            "--task-id", run_id,
@@ -186,6 +368,9 @@ def run_one(task, oracle_data, args, skills_text, env):
             "vetoes": [f"evaluator_exception: {type(exc).__name__}: {exc}"],
             "details": {"final_summary": report.get("final_summary")},
         }
+    audit = build_memory_retrieval_audit(task_dir, memory_cfg, snapshot)
+    (task_dir / "memory_retrieval_audit.json").write_text(
+        json.dumps(audit, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     entry = {
         "arm": args.arm, "run_id": run_id, "task_id": task["task_id"],
         "kind": task["kind"], "dataset": task["dataset"],
@@ -193,13 +378,17 @@ def run_one(task, oracle_data, args, skills_text, env):
         "skills": args.skills, "repeat": args.repeat,
         "exit_code": exit_code, "wall_seconds": duration,
         "cost": cost_of(report), "evaluation": evaluation,
+        "memory_retrieval_status": audit["status"],
+        "memory_query_sha256": audit["query_sha256"],
+        "skills_injection_proof": skills_proof,
         "stderr_tail": stderr_tail if exit_code not in (0, 1) else "",
     }
     eval_path.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
                          encoding="utf-8")
     print(run_id, "exit=", exit_code, "status=", report.get("status"),
           "eval=", evaluation["evaluation_status"],
-          "score=", evaluation["score"], "wall=", duration, flush=True)
+          "score=", evaluation["score"], "wall=", duration,
+          "retrieval=", audit["status"], flush=True)
     return entry
 
 
@@ -245,8 +434,8 @@ def aggregate(entries, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arm", required=True)
-    parser.add_argument("--memory", choices=("off", "on"), default="off")
-    parser.add_argument("--skills", choices=("none", "context"), default="none")
+    parser.add_argument("--memory", choices=("off", "on"), default=None)
+    parser.add_argument("--skills", choices=("none", "context"), default=None)
     parser.add_argument("--dataset", choices=("dev", "held_out", "all"), default="all")
     parser.add_argument("--task-ids", default="")
     parser.add_argument("--repeat", type=int, default=1)
@@ -260,12 +449,19 @@ def main():
                              "evaluator; never calls the LLM or tools")
     args = parser.parse_args()
 
+    condition = resolve_arm(args.arm, args.memory, args.skills,
+                            allow_legacy=args.rescore_only)
+    args.memory = condition["memory"]
+    args.skills = condition["skills"]
+
     if args.rescore_only:
         tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8-sig"))["tasks"]
         wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
         selected = [t for t in tasks
                     if (args.dataset == "all" or t["dataset"] == args.dataset)
                     and (not wanted or t["task_id"] in wanted)]
+        snapshot = create_memory_snapshot() if args.memory == "on" else {
+            "db_sha256": None, "snapshot_sha256": None}
         entries = []
         for task in selected:
             task_dir = args.out_root / args.arm / task["task_id"] / f"r{args.repeat:02d}"
@@ -319,17 +515,21 @@ def main():
     env["HF_HUB_OFFLINE"] = "1"
     env["TRANSFORMERS_OFFLINE"] = "1"
 
+    snapshot = create_memory_snapshot() if args.memory == "on" else None
     tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8-sig"))["tasks"]
     oracles = load_task_oracles()
     wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
     selected = [t for t in tasks
                 if (args.dataset == "all" or t["dataset"] == args.dataset)
                 and (not wanted or t["task_id"] in wanted)]
-    skills_text = skill_context() if args.skills == "context" else ""
+    skills_text, skills_names, skills_sha = skill_context() if args.skills == "context" else ("", [], None)
+    skills_proof = ({"skills_injected": True, "skills_names": skills_names,
+                     "skills_context_sha256": skills_sha}
+                    if args.skills == "context" else None)
     entries = []
     for task in selected:
         entries.append(run_one(task, oracles[task["task_id"]], args,
-                               skills_text, env))
+                               skills_text, skills_proof, env, snapshot))
     summary = aggregate(entries, args)
     out = args.out_root / args.arm
     out.mkdir(parents=True, exist_ok=True)

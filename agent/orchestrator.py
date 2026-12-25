@@ -20,6 +20,7 @@ machine's iteration limit.
 """
 import hashlib
 import json
+import time
 from pathlib import Path
 
 from agent.safety_guard import (ACCEPT, ROLLBACK, BlockedTransition, SafetyGuard)
@@ -104,16 +105,36 @@ class Orchestrator:
         self._save_memory(verdict["decision"])
         return verdict
 
+    # Only keys accepted by the search_experience tool schema may be dispatched.
+    SEARCH_QUERY_KEYS = ("task_type", "tags", "model", "hardware", "vllm_version",
+                         "workload", "top_k", "weights", "exclude_task_id",
+                         "db_path")
+
     def _memory_on(self, key, default=True):
         return bool(self.memory.get("enabled", True)) and bool(self.memory.get(key, default))
 
     def _retrieve_memory(self):
         """Search prior experiences right before the attempts begin."""
-        query = dict(self.memory.get("query") or {})
+        if not self.memory.get("enabled", True):
+            return
+        raw_query = dict(self.memory.get("query") or {})
+        query = {key: raw_query[key] for key in self.SEARCH_QUERY_KEYS
+                 if key in raw_query}
+        provenance = {
+            "query_source": raw_query.get("query_source") or self.memory.get("query_source"),
+            "query_sha256": raw_query.get("query_sha256") or self.memory.get("query_sha256"),
+            "db_path": self.memory.get("db_path"),
+        }
         if not (query.get("task_type") or query.get("tags") or query.get("model")
                 or query.get("workload")):
+            # A declared valid public query must never silently skip retrieval.
+            if provenance["query_source"] and provenance["query_sha256"]:
+                self._decision(self.machine.state, "memory_retrieval_failed",
+                               "valid query supplied but contains no searchable fields",
+                               **provenance)
+                return
             self._decision(self.machine.state, "memory_retrieval_skipped",
-                           "memory.query has no searchable fields")
+                           "memory.query has no searchable fields", **provenance)
             return
         query.setdefault("top_k", self.memory.get("top_k", 5))
         if self.memory.get("db_path") and "db_path" not in query:
@@ -121,17 +142,27 @@ class Orchestrator:
             query["db_path"] = self.memory["db_path"]
         if self.memory.get("exclude_current_task", True):
             query["exclude_task_id"] = self.memory.get("task_id") or self.task_dir.name
+        started = time.monotonic()
         try:
             result = self._dispatch("search_experience", query, self.machine.state)
         except Exception as exc:
             self._decision(self.machine.state, "memory_retrieval_failed",
-                           f"{type(exc).__name__}: {exc}")
+                           f"{type(exc).__name__}: {exc}", **provenance)
             return
+        duration = round(time.monotonic() - started, 3)
         self.evidence.setdefault(self.machine.state, {})["search_experience"] = result
         self.evidence_attempts[(self.machine.state, "search_experience")] = self.attempt_index
         self.retrieved_experiences = result.get("results", [])
+        hits = [item.get("experience_id") for item in self.retrieved_experiences
+                if item.get("experience_id")]
+        status = ("retrieval_succeeded_with_hits" if hits
+                  else "retrieval_succeeded_zero_hits")
         self._decision(self.machine.state, "memory_retrieval",
-                       f"Retrieved {len(self.retrieved_experiences)} prior experiences")
+                       f"Retrieved {len(self.retrieved_experiences)} prior experiences",
+                       status=status, query_sha256=provenance["query_sha256"],
+                       query_source=provenance["query_source"],
+                       db_path=provenance["db_path"], hit_ids=hits,
+                       duration_seconds=duration)
 
     def _evidence_snapshot(self):
         """Freeze this attempt's artifacts into an immutable snapshot.
@@ -156,6 +187,8 @@ class Orchestrator:
 
     def _save_memory(self, verdict, failure=None):
         """Record one attempt experience; a memory failure never changes the verdict."""
+        if not self.memory.get("enabled", True):
+            return
         if not self._memory_on("save"):
             return
         if self.attempt_index in self._saved_attempts:

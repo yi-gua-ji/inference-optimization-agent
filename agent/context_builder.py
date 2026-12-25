@@ -1,5 +1,6 @@
 """Compact, evidence-based LLM context: summaries and citations, never raw
 Nsight databases, full benchmark JSON dumps or large source trees."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -69,3 +70,19 @@ class ContextBuilder:
         return [{"role": "system", "content": self.system_prompt},
                 {"role": "user",
                  "content": json.dumps(payload, ensure_ascii=False, default=str)}]
+
+    @staticmethod
+    def memory_context_proof(messages, retrieved_experiences):
+        """Hash the serialized LLM messages and prove retrieved hits are present."""
+        serialized = json.dumps(messages, ensure_ascii=False, default=str,
+                                sort_keys=True)
+        experience_ids = [item.get("experience_id") for item
+                          in retrieved_experiences[:5]
+                          if item.get("experience_id")]
+        return {
+            "experience_ids": experience_ids,
+            "context_sha256": hashlib.sha256(serialized.encode("utf-8")).hexdigest(),
+            "contains_hit_ids": bool(experience_ids) and all(
+                exp_id in serialized for exp_id in experience_ids),
+            "message_count": len(messages),
+        }

@@ -47,6 +47,7 @@ class AgentController:
         self.status = None
         self.failure = None
         self._transport_failures = 0
+        self._memory_context_injected = False
 
     def run(self):
         orch = self.orchestrator
@@ -62,6 +63,7 @@ class AgentController:
                 messages = self.context_builder.build(
                     self.task_text, orch, self.allowed_tools, self.budget,
                     history=self.history, registry=self.registry)
+                self._record_memory_context(messages)
                 orch.trace.record("Decision", "llm_request",
                                   llm_calls=self.budget.llm_calls + 1,
                                   agent_state=orch.machine.state)
@@ -130,6 +132,16 @@ class AgentController:
         return orch.finalize(self.task_text, self.status or "failed", self.failure,
                              extras={key: value for key, value in extras.items()
                                      if value is not None})
+
+    def _record_memory_context(self, messages):
+        """Emit one auditable proof that retrieved hits entered the LLM context."""
+        orch = self.orchestrator
+        if self._memory_context_injected or not orch.retrieved_experiences:
+            return
+        proof = self.context_builder.memory_context_proof(
+            messages, orch.retrieved_experiences)
+        orch.trace.record("Memory", "memory_context_injected", **proof)
+        self._memory_context_injected = True
 
     def _reject(self, reason, consecutive_invalid):
         """Record a rejected decision; returns None when the limit is spent."""
