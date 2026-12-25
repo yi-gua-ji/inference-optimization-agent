@@ -15,11 +15,11 @@ log() {
   echo "{\"ts\": \"$(date -Is)\", \"event\": \"$1\", \"message\": $2}" >> "$OUT/events.jsonl"
 }
 
-log CAMPAIGN_START '"arms=[c6-flash-base-v2,phase-e-memory-on-v2,phase-e-skills-on-v2] tasks=15; v1 aborted at T07 evaluator exception; v2 adds real worktree/config/fixture inputs and strict format_failure guard"'
+log CAMPAIGN_START '"arms=[c6-flash-base-v3,phase-e-memory-on-v3,phase-e-skills-on-v3] tasks=15; v3 fixes git-indexed pinned source, runnable 512 config port, run_tests archive/fixture paths, T12 status tool and baseline structured_result schema"'
 for spec in \
-  "c6-flash-base-v2 off none" \
-  "phase-e-memory-on-v2 on none" \
-  "phase-e-skills-on-v2 on context"; do
+  "c6-flash-base-v3 off none" \
+  "phase-e-memory-on-v3 on none" \
+  "phase-e-skills-on-v3 on context"; do
   set -- $spec
   arm=$1; mem=$2; sk=$3
   log ARM_START "\"$arm memory=$mem skills=$sk\""

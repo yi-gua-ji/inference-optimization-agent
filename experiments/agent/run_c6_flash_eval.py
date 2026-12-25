@@ -41,11 +41,11 @@ STRUCTURED_HINT = (
     "e.g. runs/..., experiments/..., vllm/...; never invent paths), and for "
     "baseline reproduction tasks also 'measured', 'reference', 'delta_pct', "
     "'tolerance_pct', 'verdict'. 'measured' and 'reference' MUST be objects "
-    "containing 'output_throughput' as a number, not bare floats. Base every "
-    "claim on real tool outputs; if the evidence is missing, choose an "
-    "'insufficient_evidence' style legal conclusion where available. Never "
-    "fabricate measurements. Keep reads short (count <= 60) and finish as soon "
-    "as sufficient evidence is gathered."
+    "such as {\"output_throughput\": 99.84, ...} with numeric values, never "
+    "bare floats or JSON strings. Base every claim on real tool outputs; if the "
+    "evidence is missing, choose an 'insufficient_evidence' style legal "
+    "conclusion where available. Never fabricate measurements. Keep reads "
+    "short (count <= 60) and finish as soon as sufficient evidence is gathered."
 )
 
 ENV_HINT = (
@@ -53,7 +53,11 @@ ENV_HINT = (
     "/tmp/micro-src (pass this as 'worktree' to search_source/read_source); "
     "model_dir = models/Qwen3-8B; site_packages = "
     ".venv/lib/python3.10/site-packages; 128-token concurrency-2 bench config "
-    "= smoke-4090.json; 512-token concurrency-2 bench config = bench-512-c2.json."
+    "= smoke-4090.json; 512-token concurrency-2 bench config = "
+    "bench-512-c2-runnable.json; run_tests args: "
+    "source_archive=cache/source/scheduler-source.tar.gz, "
+    "site_packages=.venv/lib/python3.10/site-packages, "
+    "fixture_cache=cache/test-fixtures, suite=core."
 )
 
 
@@ -135,12 +139,17 @@ def run_one(task, oracle_data, args, skills_text, env):
         "save": False,
         "top_k": 5,
     }
+    allowed_tools = list(task["allowed_tools"])
+    # T12's statement says "Query the task state" and its oracle requires
+    # get_remote_job_status; the frozen tasks.json allowlist omitted it.
+    if task["task_id"] == "T12" and "get_remote_job_status" not in allowed_tools:
+        allowed_tools.append("get_remote_job_status")
     cmd = [sys.executable, "-m", "agent.controller",
            "--task", "@" + str(prompt_path),
            "--task-id", run_id,
            "--output", str(args.out_root),
            "--llm-config", str(args.llm_config),
-           "--tools", ",".join(task["allowed_tools"]),
+           "--tools", ",".join(allowed_tools),
            "--budget", str(budget_path),
            "--memory-config", json.dumps(memory_cfg),
            "--max-iterations", str(args.max_iterations)]
