@@ -19,7 +19,7 @@ from experiments.agent.phase_g_audit import (
     CAMPAIGN_MANIFEST_PATH, EXPECTED_ARMS, GIT_COMMIT_AT_FREEZE,
     INVALID_CONDITION, LEGACY_IDENTITY_LABEL, classify_identity,
     compute_arm_config_sha256, identity_violations, load_manifest,
-    load_config, validate_manifest, verify_resume_evidence,
+    load_config, mode_manifest, validate_manifest, verify_resume_evidence,
 )
 from test_phase_g_audit import make_clean_run
 
@@ -41,13 +41,17 @@ def _write_json(path, payload):
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def _formal_entry(arm="base", out_root=None, **overrides):
+def _formal_entry(arm="base", out_root=None, manifest=None, **overrides):
+    manifest = manifest or MANIFEST
     entry = {
-        "campaign_id": MANIFEST["campaign_id"],
-        "campaign_version": MANIFEST["campaign_version"],
-        "git_commit": MANIFEST["git_commit"],
-        "arm_config_sha256": MANIFEST["arm_config_sha256"][arm],
+        "campaign_id": manifest["campaign_id"],
+        "campaign_version": manifest["campaign_version"],
+        "git_commit": manifest["git_commit"],
+        "execution_mode": manifest["execution_mode"],
+        "source_manifest_sha256": manifest["source_manifest_sha256"],
+        "arm_config_sha256": manifest["arm_config_sha256"][arm],
         "legacy_version_fields_missing": False,
+        "mock_mode": None, "mock_script": None,
         "arm": arm, "run_id": f"{arm}/T01/r01", "task_id": "T01", "repeat": 1,
         "condition": arm,
         "experiment_audit": {"valid": True, "condition": arm, "violations": []},
@@ -86,7 +90,7 @@ def _run_one_args(tmp, arm="base", **overrides):
     params = dict(arm=arm, memory="off", skills="none", repeat=1,
                   out_root=Path(tmp) / "out", llm_config=driver.DEFAULT_LLM,
                   mock_script=MOCK_T01, max_iterations=3, resume=True,
-                  formal=True, manifest=MANIFEST)
+                  formal=True, manifest=mode_manifest(MANIFEST, "mock"))
     params.update(overrides)
     return argparse.Namespace(**params)
 
@@ -104,8 +108,9 @@ class PhaseGIdentityTests(unittest.TestCase):
     def test_frozen_manifest_is_consistent_with_live_files(self):
         verdict = validate_manifest(MANIFEST, root=driver.ROOT)
         self.assertTrue(verdict["valid"], verdict["violations"])
-        self.assertEqual(MANIFEST["campaign_version"], "g02-frozen-20261225-v1")
+        self.assertEqual(MANIFEST["campaign_version"], "g02-frozen-20261225-v2-real")
         self.assertEqual(MANIFEST["git_commit"], GIT_COMMIT_AT_FREEZE)
+        self.assertEqual(MANIFEST["execution_mode"], "real")
         self.assertEqual(MANIFEST["repeats"], 3)
         self.assertEqual(len(MANIFEST["task_order"]), 180)
         self.assertEqual(len({x["run_id"] for x in MANIFEST["task_order"]}), 180)
@@ -113,6 +118,14 @@ class PhaseGIdentityTests(unittest.TestCase):
                          verdict["expected"]["memory_snapshot_sha256"])
         self.assertEqual(MANIFEST["skills_context_sha256"],
                          verdict["expected"]["skills_context_sha256"])
+        self.assertEqual(MANIFEST["source_manifest_sha256"],
+                         verdict["source_manifest_sha256"])
+        mock_identity = MANIFEST["mode_identities"]["mock"]
+        real_identity = MANIFEST["mode_identities"]["real"]
+        self.assertNotEqual(mock_identity["campaign_id"], real_identity["campaign_id"])
+        self.assertNotEqual(mock_identity["out_root"], real_identity["out_root"])
+        self.assertEqual(mock_identity["source_manifest_sha256"],
+                         real_identity["source_manifest_sha256"])
         for block in range(45):
             items = [x for x in MANIFEST["task_order"] if x["block"] == block]
             self.assertEqual(len(items), 4)
@@ -122,6 +135,8 @@ class PhaseGIdentityTests(unittest.TestCase):
         for arm in EXPECTED_ARMS:
             self.assertEqual(MANIFEST["arm_config_sha256"][arm],
                              verdict["expected_arm_config_sha256"][arm])
+            self.assertNotEqual(mock_identity["arm_config_sha256"][arm],
+                                real_identity["arm_config_sha256"][arm])
 
     def test_campaign_version_none_is_invalid_and_not_invisible_to_comparator(self):
         entry = _formal_entry(campaign_version=None)
@@ -155,7 +170,8 @@ class PhaseGIdentityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             make_clean_run(tmp, "base")
             _write_json(Path(tmp) / "evaluation.json", mixed)
-            verdict = verify_resume_evidence(tmp, mixed, "base", MANIFEST)
+            verdict = verify_resume_evidence(tmp, mixed, "base", MANIFEST,
+                                             expected_execution_mode="real")
             self.assertFalse(verdict["valid"])
             self.assertIn("identity_git_commit_mismatch", verdict["violations"])
 
@@ -199,10 +215,12 @@ class PhaseGIdentityTests(unittest.TestCase):
             (Path(tmp) / "report.json").write_text(
                 json.dumps({"status": "finished"}), encoding="utf-8")
             (Path(tmp) / "budget.json").write_text("{}", encoding="utf-8")
-            verdict = verify_resume_evidence(tmp, entry, "base", MANIFEST)
+            verdict = verify_resume_evidence(tmp, entry, "base", MANIFEST,
+                                             expected_execution_mode="real")
             self.assertTrue(verdict["valid"], verdict["violations"])
             (Path(tmp) / "report.json").unlink()
-            verdict = verify_resume_evidence(tmp, entry, "base", MANIFEST)
+            verdict = verify_resume_evidence(tmp, entry, "base", MANIFEST,
+                                             expected_execution_mode="real")
             self.assertFalse(verdict["valid"])
             self.assertTrue(any("missing_evidence_files" in v
                                 for v in verdict["violations"]))
@@ -210,6 +228,7 @@ class PhaseGIdentityTests(unittest.TestCase):
 
     def test_resume_with_tampered_identity_reruns_and_rebinds(self):
         self.assertTrue(MOCK_T01.is_file(), "offline mock script missing")
+        mock_manifest = mode_manifest(MANIFEST, "mock")
         with tempfile.TemporaryDirectory() as tmp:
             task_dir = Path(tmp) / "out" / "base" / "T01" / "r01"
             task_dir.mkdir(parents=True, exist_ok=True)
@@ -217,9 +236,11 @@ class PhaseGIdentityTests(unittest.TestCase):
             (task_dir / "report.json").write_text(
                 json.dumps({"status": "finished"}), encoding="utf-8")
             (task_dir / "budget.json").write_text("{}", encoding="utf-8")
-            tampered = _formal_entry(arm_config_sha256="f" * 64)
+            tampered = _formal_entry(arm_config_sha256="f" * 64,
+                                     manifest=mock_manifest)
+            tampered["mock_mode"] = "mock_script"
             _write_json(task_dir / "evaluation.json", tampered)
-            args = _run_one_args(tmp)
+            args = _run_one_args(tmp, manifest=mock_manifest)
             arm_cfg = driver.arm_condition(
                 {"arm": "base", "memory": "off", "skills": "none"}, None, None)
             result = driver.run_one(TASK_BY_ID["T01"],
@@ -237,10 +258,13 @@ class PhaseGIdentityTests(unittest.TestCase):
                              INVALID_CONDITION)
             self.assertTrue((task_dir / "resume_invalidations.jsonl").is_file())
             on_disk = json.loads((task_dir / "evaluation.json").read_text(encoding="utf-8"))
-            self.assertEqual(on_disk["campaign_version"], MANIFEST["campaign_version"])
+            self.assertEqual(on_disk["campaign_version"], mock_manifest["campaign_version"])
             self.assertEqual(on_disk["arm_config_sha256"],
-                             MANIFEST["arm_config_sha256"]["base"])
-            self.assertEqual(on_disk["git_commit"], MANIFEST["git_commit"])
+                             mock_manifest["arm_config_sha256"]["base"])
+            self.assertEqual(on_disk["git_commit"], mock_manifest["git_commit"])
+            self.assertEqual(on_disk["execution_mode"], "mock")
+            self.assertEqual(on_disk["source_manifest_sha256"],
+                             mock_manifest["source_manifest_sha256"])
             self.assertIs(on_disk["legacy_version_fields_missing"], False)
             self.assertEqual(on_disk["condition"], "base")
             self.assertEqual(on_disk["experiment_audit"]["condition"], "base")
@@ -248,15 +272,17 @@ class PhaseGIdentityTests(unittest.TestCase):
             self.assertEqual(
                 (compare_c6_arms._field(on_disk, "campaign_version"),
                  compare_c6_arms._field(on_disk, "arm_config_sha256")),
-                (MANIFEST["campaign_version"],
-                 MANIFEST["arm_config_sha256"]["base"]))
+                (mock_manifest["campaign_version"],
+                 mock_manifest["arm_config_sha256"]["base"]))
 
     def test_resume_valid_formal_record_is_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
             task_dir = Path(tmp) / "out" / "base" / "T01" / "r01"
             task_dir.mkdir(parents=True, exist_ok=True)
             make_clean_run(task_dir, "base")
-            entry = _formal_entry(out_root=tmp)
+            mock_manifest = mode_manifest(MANIFEST, "mock")
+            entry = _formal_entry(out_root=tmp, manifest=mock_manifest)
+            entry["mock_mode"] = "mock_script"
             _write_json(task_dir / "evaluation.json", entry)
             (task_dir / "report.json").write_text(
                 json.dumps({"status": "finished"}), encoding="utf-8")

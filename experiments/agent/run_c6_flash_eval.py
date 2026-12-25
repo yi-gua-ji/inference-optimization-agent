@@ -340,19 +340,29 @@ def arm_condition(condition, snapshot, skills_proof):
 
 
 def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
-            arm_cfg):
+            arm_cfg, attempt_dir=None):
     run_id = f"{args.arm}/{task['task_id']}/r{args.repeat:02d}"
-    task_dir = args.out_root / run_id
+    task_dir = Path(attempt_dir) if attempt_dir is not None else args.out_root / run_id
     task_dir.mkdir(parents=True, exist_ok=True)
     eval_path = task_dir / "evaluation.json"
     formal = getattr(args, "formal", False)
     manifest = getattr(args, "manifest", None)
     if formal and manifest is None:
         raise SystemExit("formal mode requires a frozen campaign manifest")
+    effective_mode = (manifest or {}).get("execution_mode")
+    mock_script = args.mock_script
+    if mock_script and mock_script.is_dir():
+        mock_script = mock_script / f"{task['task_id']}.json"
+    if formal and effective_mode == "real" and mock_script:
+        raise SystemExit("REAL MODE REFUSING MOCK SCRIPT: " + str(mock_script))
+    if formal and effective_mode == "mock" and not mock_script:
+        raise SystemExit("MOCK MODE REQUIRES A MOCK SCRIPT")
     if args.resume and eval_path.is_file():
         data = json.loads(eval_path.read_text(encoding="utf-8"))
         if formal:
-            verdict = verify_resume_evidence(task_dir, data, arm_cfg, manifest)
+            verdict = verify_resume_evidence(
+                task_dir, data, arm_cfg, manifest,
+                expected_execution_mode=effective_mode)
             if verdict["valid"]:
                 print("RESUME VALID", run_id, data["evaluation"]["evaluation_status"],
                       "condition=", data.get("condition"), flush=True)
@@ -392,19 +402,19 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
     # allowlist). Never expose search_experience to the LLM: ad-hoc extra
     # retrievals would violate the exactly-one-retrieval condition and break
     # factorial comparability.
+    attempt_dir = getattr(args, "attempt_dir", None)
+    controller_task_id = (Path(attempt_dir).resolve().relative_to(
+        Path(args.out_root).resolve()).as_posix()
+        if attempt_dir is not None else run_id)
     cmd = [sys.executable, "-m", "agent.controller",
            "--task", "@" + str(prompt_path),
-           "--task-id", run_id,
+           "--task-id", controller_task_id,
            "--output", str(args.out_root),
            "--llm-config", str(args.llm_config),
            "--tools", ",".join(allowed_tools),
            "--budget", str(budget_path),
            "--memory-config", json.dumps(memory_cfg),
            "--max-iterations", str(args.max_iterations)]
-    mock_script = args.mock_script
-    if mock_script and mock_script.is_dir():
-        # Directory of per-task generated scripts -> select this task's file.
-        mock_script = mock_script / f"{task['task_id']}.json"
     if mock_script:
         cmd += ["--mock-script", str(mock_script)]
     started = time.time()
@@ -450,6 +460,8 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
             "campaign_id": manifest["campaign_id"],
             "campaign_version": manifest["campaign_version"],
             "git_commit": manifest["git_commit"],
+            "execution_mode": manifest["execution_mode"],
+            "source_manifest_sha256": manifest["source_manifest_sha256"],
             "arm_config_sha256": manifest["arm_config_sha256"][args.arm],
             "legacy_version_fields_missing": False,
         }
@@ -470,6 +482,8 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
         "skills_injection_proof": skills_proof,
         "mock_mode": "mock_script" if mock_script else None,
         "mock_script": str(mock_script) if mock_script else None,
+        "attempt_id": getattr(args, "attempt_id", None),
+        "attempt_dir": str(task_dir) if attempt_dir is not None else None,
         "stderr_tail": stderr_tail if exit_code not in (0, 1) else "",
     }
     if formal:
@@ -594,11 +608,14 @@ def main():
     args.manifest = None
     if args.formal:
         manifest_path = args.campaign_manifest or CAMPAIGN_MANIFEST_PATH
-        args.manifest = load_manifest(manifest_path)
-        verdict = validate_manifest(args.manifest, root=ROOT)
+        full_manifest = load_manifest(manifest_path)
+        verdict = validate_manifest(full_manifest, root=ROOT)
         if not verdict["valid"]:
             raise SystemExit("FROZEN MANIFEST INVALID: " +
                              violations_str(verdict["violations"]))
+        from experiments.agent.phase_g_audit import mode_manifest
+        args.manifest = mode_manifest(full_manifest,
+                                      "mock" if args.mock_script else "real")
 
     condition = resolve_arm(args.arm, args.memory, args.skills,
                             allow_legacy=args.rescore_only)
@@ -658,6 +675,9 @@ def main():
                     "campaign_id": args.manifest["campaign_id"],
                     "campaign_version": args.manifest["campaign_version"],
                     "git_commit": args.manifest["git_commit"],
+                    "execution_mode": args.manifest["execution_mode"],
+                    "source_manifest_sha256":
+                        args.manifest["source_manifest_sha256"],
                     "arm_config_sha256":
                         args.manifest["arm_config_sha256"][args.arm],
                     "legacy_version_fields_missing": False,

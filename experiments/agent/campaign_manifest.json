@@ -1,9 +1,9 @@
 {
-  "campaign_id": "phase-g02-180-run",
-  "campaign_version": "g02-frozen-20261225-v1",
-  "git_commit": "5350e9e10e39af67cda9ebee82ecb3c0bb64fcb5",
+  "campaign_id": "phase-g02-real",
+  "campaign_version": "g02-frozen-20261225-v2-real",
+  "git_commit": "e3c51cc6efa5a1fa1f8bddf6279b5cbe7206d47b",
   "frozen_at": "2026-12-25",
-  "git_commit_note": "HEAD of local git repository at freeze time; chunge execution tree is synced from this commit",
+  "git_commit_note": "Development provenance of local git HEAD at freeze; chunge has no .git. Execution identity is proven by source_manifest_sha256.",
   "task_set_sha256": "9c13ea4b238fd8c9675f92d0b4104d9e8ac88ccea778576e0f0f9613078f12db",
   "oracle_sha256": "c6fe351193d295376de2d62a82978502a45a43549c9e32b8586776969156c88d",
   "evaluator_sha256": {
@@ -15,10 +15,10 @@
   "skills_context_sha256": "fdfdb25c7cf93fcd5a4a24324f9e34e36383834045eda19c1d4b942408887af2",
   "phase_g_config_sha256": "ccf4e9c9e31833295d8a5502271d06b111cc440c6b03680fb8bad7c139953f19",
   "arm_config_sha256": {
-    "base": "48ea46a0d52dc6be7b02d07a7f70c262430c2b887cd6388d9955a7dc2fd9d115",
-    "memory_only": "28d3a6911fe10b53f78d03be66d0e5c47bbc98a7adc7dbffb439be90eb0fcea0",
-    "skills_only": "19c618052840362b575d987e04afb88f88a09a0d8edf11ae4675944b40382803",
-    "full": "1a4361bb7b12a6b7079b708216ee937e40aa2b99af7a1154010eae4a5b97ed7c"
+    "base": "0bab1242977f04cf53c0e76e5519737f4ca12a207fbaa53ccbe998b816734732",
+    "memory_only": "e825656036fe9096d817c6d2f3ae5ec214f8b598007b4fb5450683eec643d828",
+    "skills_only": "2070d74433bfae9bbd8a9e925be14989444e7486b43e0b8125b839f45a741358",
+    "full": "ab204b023e576321dbfdc22a43b10f483aae34b78e5ebe536e5363bb277fd8fb"
   },
   "random_seed": 20261225,
   "task_order_policy": {
@@ -1499,5 +1499,44 @@
     "flock": "/tmp/weekend-gpu.lock",
     "llm_config": "experiments/agent/llm-deepseek-flash.json",
     "model": "deepseek-flash"
-  }
+  },
+  "source_manifest_sha256": "5af56ca92c27339cf6a7088d677f3472ca99f24b8eef4182602ff4dcfeef7896",
+  "source_manifest_path": "experiments/agent/source_manifest.json",
+  "mode_identities": {
+    "mock": {
+      "campaign_id": "phase-g02-mock",
+      "campaign_version": "g02-frozen-20261225-v2-mock",
+      "execution_mode": "mock",
+      "out_root": "agent-runs/g02-mock",
+      "permitted_out_roots": [
+        "agent-runs/g02-mock",
+        "agent-runs/g02-mock-016"
+      ],
+      "source_manifest_sha256": "5af56ca92c27339cf6a7088d677f3472ca99f24b8eef4182602ff4dcfeef7896",
+      "arm_config_sha256": {
+        "base": "63a67d5d5de560f7e30b67a4f46d3781bfc46bc84393cf0f44a3769760d90e8e",
+        "memory_only": "fcde0cbd96aaade5a7e5f5b68b5416e831aa9f703d2cf8884fed7a839b6abb2e",
+        "skills_only": "5bd1b5def83f2ad6be603ca2b9da01cacc12c2d723ab307de7319a84c4459b6b",
+        "full": "079dc21815d596fe0b425d857d4f980a49d4e2dcf9d28900a63227d6b2de91cf"
+      }
+    },
+    "real": {
+      "campaign_id": "phase-g02-real",
+      "campaign_version": "g02-frozen-20261225-v2-real",
+      "execution_mode": "real",
+      "out_root": "agent-runs/g02-real",
+      "permitted_out_roots": [
+        "agent-runs/g02-real"
+      ],
+      "source_manifest_sha256": "5af56ca92c27339cf6a7088d677f3472ca99f24b8eef4182602ff4dcfeef7896",
+      "arm_config_sha256": {
+        "base": "0bab1242977f04cf53c0e76e5519737f4ca12a207fbaa53ccbe998b816734732",
+        "memory_only": "e825656036fe9096d817c6d2f3ae5ec214f8b598007b4fb5450683eec643d828",
+        "skills_only": "2070d74433bfae9bbd8a9e925be14989444e7486b43e0b8125b839f45a741358",
+        "full": "ab204b023e576321dbfdc22a43b10f483aae34b78e5ebe536e5363bb277fd8fb"
+      }
+    }
+  },
+  "execution_mode": "real",
+  "out_root": "agent-runs/g02-real"
 }

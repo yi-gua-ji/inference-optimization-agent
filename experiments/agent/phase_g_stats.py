@@ -251,6 +251,10 @@ def make_row(entry, path, arm, arm_dir, task_id, repeat, task_index=None):
         "campaign_version": _field(entry, "campaign_version"),
         "arm_config_sha256": _field(entry, "arm_config_sha256"),
         "git_commit": _field(entry, "git_commit"),
+        "execution_mode": _field(entry, "execution_mode"),
+        "source_manifest_sha256": _field(entry, "source_manifest_sha256"),
+        "mock_mode": _field(entry, "mock_mode"),
+        "mock_script": _field(entry, "mock_script"),
         "memory_snapshot_sha256": _field(entry, "memory_snapshot_sha256"),
         "skills_context_sha256": _field(entry, "skills_context_sha256"),
         "evaluation": evaluation,
@@ -393,6 +397,19 @@ def load_arm_data(arm, repeats=1, out_root=OUT, task_index=None, *,
         for v in version_keys
     ] if len(version_keys) > 1 else []
     single_version = version_keys[0] if len(version_keys) == 1 else (None, None, None)
+    execution_modes = defaultdict(int)
+    mock_contamination = []
+    for row in rows:
+        execution_modes[row.get("execution_mode")] += 1
+        if row.get("mock_mode") is not None or row.get("mock_script") is not None:
+            mock_contamination.append({"task_id": row["task_id"],
+                                       "repeat": row["repeat"],
+                                       "reason": "mock_evidence_in_row"})
+        text = json.dumps(row, ensure_ascii=False, default=str)
+        if "mock-model" in text or "DRY_RUN_MOCK_NOT_REAL_API_RESULTS" in text:
+            mock_contamination.append({"task_id": row["task_id"],
+                                       "repeat": row["repeat"],
+                                       "reason": "mock_marker_in_row"})
     summary_path = arm_dir / "ARM_RESULTS.json"
     summary = _read_json(summary_path) or {}
     return {
@@ -401,6 +418,8 @@ def load_arm_data(arm, repeats=1, out_root=OUT, task_index=None, *,
         "duplicates": duplicates,
         "missing_cells": missing_cells, "extra_cells": extra_cells,
         "bad_records": bad_records, "path_mismatches": path_mismatches,
+        "execution_modes": dict(execution_modes),
+        "mock_contamination": mock_contamination,
         "version_counts": contamination, "contamination": contamination,
         "campaign_version": single_version[0],
         "arm_config_sha256": single_version[1],
@@ -506,12 +525,20 @@ def validate_arms(arms_data, *, formal=False, allow_legacy=False, manifest=None)
                 arm_issues.setdefault("manifest_mismatch", []).append({
                     "arm": arm, "field": "arm_config_sha256",
                     "expected": expected_hash, "actual": actual_hash})
-            for field in ("campaign_version", "git_commit"):
+            for field in ("campaign_version", "git_commit", "execution_mode",
+                          "source_manifest_sha256"):
                 expected = manifest.get(field)
                 if expected is not None and data.get(field) != expected:
                     arm_issues.setdefault("manifest_mismatch", []).append({
                         "arm": arm, "field": field,
                         "expected": expected, "actual": data.get(field)})
+            expected_mode = manifest.get("execution_mode")
+            if expected_mode is not None:
+                modes = data.get("execution_modes") or {}
+                if set(modes) != {expected_mode}:
+                    arm_issues["execution_mode_mismatch"] = modes
+                if data.get("mock_contamination"):
+                    arm_issues["mock_contamination"] = data["mock_contamination"]
             expected_snapshot = (manifest.get("memory_snapshot_sha256")
                                  or manifest.get("snapshot_sha256")
                                  or (manifest.get("snapshot_policy") or {})
@@ -521,7 +548,10 @@ def validate_arms(arms_data, *, formal=False, allow_legacy=False, manifest=None)
                                .get("skills_context_sha256"))
             for row in data.get("rows", []):
                 for field, expected in (("memory_snapshot_sha256", expected_snapshot),
-                                        ("skills_context_sha256", expected_skills)):
+                                        ("skills_context_sha256", expected_skills),
+                                        ("execution_mode", expected_mode),
+                                        ("source_manifest_sha256",
+                                         manifest.get("source_manifest_sha256"))):
                     if expected is None or not row.get(field):
                         continue
                     if row[field] != expected:
@@ -535,11 +565,14 @@ def validate_arms(arms_data, *, formal=False, allow_legacy=False, manifest=None)
     if formal:
         versions = {a: d.get("campaign_version") for a, d in arms_data.items()}
         commits = {a: d.get("git_commit") for a, d in arms_data.items()}
+        modes = {a: d.get("execution_mode") for a, d in arms_data.items()}
         non_null_versions = {v for v in versions.values() if v is not None}
         if len(non_null_versions) > 1:
             issues.setdefault("_campaign", {})["campaign_version_mismatch"] = versions
         if len(set(commits.values())) > 1:
             issues.setdefault("_campaign", {})["git_commit_mismatch"] = commits
+        if len(set(modes.values())) > 1:
+            issues.setdefault("_campaign", {})["execution_mode_mismatch"] = modes
     return issues
 
 

@@ -41,10 +41,19 @@ REPEATS = 3
 DEFAULT_MANIFEST = audit.CAMPAIGN_MANIFEST_PATH
 DEFAULT_OUT_ROOT = ROOT / "agent-runs" / "g02"
 DEFAULT_MOCK_SCRIPTS = ROOT / "agent-runs" / "phase-g-mock" / "mock-scripts"
+CAMPAIGN_STATE_FIELDS = ("execution_mode", "campaign_id", "campaign_version",
+                         "source_manifest_sha256")
 
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
+
+
+def allowed_out_roots(manifest, mode):
+    """Frozen output roots permitted for this execution mode."""
+    block = (manifest.get("mode_identities") or {}).get(mode) or {}
+    rels = block.get("permitted_out_roots") or manifest.get("permitted_out_roots") or ()
+    return {(ROOT / rel).resolve() for rel in rels}
 
 
 def append_event(events_path, event):
@@ -55,10 +64,12 @@ def append_event(events_path, event):
     return record
 
 
-def load_state(path):
+def load_state(path, manifest=None):
     path = Path(path) if path is not None else None
     if path is not None and path.is_file():
         state = json.loads(path.read_text(encoding="utf-8"))
+        if manifest is not None:
+            audit.check_state_identity(state, manifest)
     else:
         state = {}
     defaults = {
@@ -68,11 +79,17 @@ def load_state(path):
         "started_at": state.get("started_at") or now_iso(),
         "updated_at": now_iso(),
     }
+    if manifest is not None:
+        for key in CAMPAIGN_STATE_FIELDS:
+            defaults[key] = manifest[key]
+        defaults["mock_mode"] = ("mock_script"
+                                 if manifest["execution_mode"] == "mock" else None)
     defaults.update(state)
     return defaults
 
 
-def save_state(path, state):
+def save_state(path, state, manifest):
+    audit.check_state_identity(state, manifest)
     state["updated_at"] = now_iso()
     return audit.write_json_atomic(path, state)
 
@@ -240,6 +257,8 @@ def write_repeat_summary(task_dir, spec, entry, report_info, attempt,
         "campaign_id": manifest["campaign_id"],
         "campaign_version": manifest["campaign_version"],
         "git_commit": manifest["git_commit"],
+        "execution_mode": manifest["execution_mode"],
+        "source_manifest_sha256": manifest["source_manifest_sha256"],
         "arm_config_sha256": manifest["arm_config_sha256"][spec["arm"]],
         "legacy_version_fields_missing": False,
         "run_id": spec["run_id"], "order_index": spec["index"],
@@ -271,7 +290,10 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
         "campaign_id": manifest["campaign_id"],
         "campaign_version": manifest["campaign_version"],
         "git_commit": manifest["git_commit"],
+        "execution_mode": manifest["execution_mode"],
+        "source_manifest_sha256": manifest["source_manifest_sha256"],
         "manifest_sha256": audit.sha256_file(args.manifest),
+        "out_root": str(args.out_root),
         "mock_mode": ("DRY_RUN_MOCK_NOT_REAL_API_RESULTS" if mock_mode else None),
         "repeats": REPEATS, "arms": list(G01_ARMS),
         "expected_runs": expected_runs,
@@ -296,7 +318,8 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
     try:
         comparison = compare_c6_arms.build_comparison(
             G01_ARMS, repeats=REPEATS, out_root=out_root,
-            task_index=task_index, base_arm="base")
+            task_index=task_index, base_arm="base",
+            formal=True, manifest=manifest)
     except compare_c6_arms.ComparisonError as exc:
         payload["status"] = "comparison_rejected"
         payload["comparison_error"] = str(exc)
@@ -349,14 +372,15 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--out-root", type=Path, default=DEFAULT_OUT_ROOT)
-    parser.add_argument("--dry-run-mock", action="store_true",
-                        help="Exact 180-run matrix with MockClient scripts, "
-                             "no real API calls")
+    parser.add_argument("--out-root", type=Path, default=None)
+    mode_group = parser.add_mutually_exclusive_group(required=True)
+    mode_group.add_argument("--dry-run-mock", action="store_true",
+                            help="Exact 180-run matrix with MockClient scripts, "
+                                 "no real API calls")
+    mode_group.add_argument("--execute-real-180", action="store_true",
+                            help="Explicit opt-in for real 180-run API campaign "
+                                 "(forbidden unless lead authorises)")
     parser.add_argument("--mock-scripts", type=Path, default=DEFAULT_MOCK_SCRIPTS)
-    parser.add_argument("--execute-real-180", action="store_true",
-                        help="Explicit opt-in for real 180-run API campaign "
-                             "(forbidden unless lead authorises)")
     parser.add_argument("--pilot", action="store_true",
                         help="DISABLED: must never launch real 180 API runs")
     parser.add_argument("--resume", action="store_true")
@@ -367,37 +391,49 @@ def main(argv=None):
     parser.add_argument("--retry-limit", type=int, default=None)
     parser.add_argument("--no-flock", action="store_true",
                         help="Skip flock acquisition (unit tests only)")
-    args = parser.parse_args(argv)
-
-    if args.pilot:
+    if argv is None:
+        argv = sys.argv[1:]
+    argv = list(argv)
+    if "--pilot" in argv:
         raise SystemExit(
             "G-02 --pilot is DISABLED: real 180-run API launch is forbidden "
             "this round; use --dry-run-mock for the offline harness rehearsal")
-    if not args.dry_run_mock and not args.execute_real_180:
+    if ("--dry-run-mock" not in argv and "--execute-real-180" not in argv
+            and "--help" not in argv and "-h" not in argv):
         raise SystemExit(
             "G-02 real 180-run API launch requires explicit --execute-real-180; "
             "this round forbids launching real 180 runs; use --dry-run-mock")
+    args = parser.parse_args(argv)
     mock_mode = bool(args.dry_run_mock)
-    if mock_mode and not args.mock_scripts.is_dir():
-        raise SystemExit(f"mock scripts directory missing: {args.mock_scripts}")
+    mode = "mock" if mock_mode else "real"
 
-    manifest = audit.load_manifest(args.manifest)
-    verdict = audit.validate_manifest(manifest, root=ROOT)
+    full_manifest = audit.load_manifest(args.manifest)
+    verdict = audit.validate_manifest(full_manifest, root=ROOT)
     if not verdict["valid"]:
         raise SystemExit("G02 REFUSING TO START: frozen manifest invalid: " +
                          "; ".join(verdict["violations"]))
+    manifest = audit.mode_manifest(full_manifest, mode)
+    if args.out_root is None:
+        args.out_root = ROOT / manifest["out_root"]
+    allowed_roots = allowed_out_roots(manifest, mode)
+    if Path(args.out_root).resolve() not in allowed_roots:
+        raise SystemExit(
+            f"{mode.upper()} MODE OUT ROOT NOT PERMITTED: {args.out_root}; "
+            f"allowed: {', '.join(sorted(str(r) for r in allowed_roots))}")
+    if mock_mode and not args.mock_scripts.is_dir():
+        raise SystemExit(f"mock scripts directory missing: {args.mock_scripts}")
+    audit.assert_no_mock_contamination(args.out_root, mode, manifest)
+
     task_index = compare_c6_arms._task_index()
-    order = verify_task_order(manifest, task_index, args.out_root)
     contexts = build_arm_contexts(manifest)
-    env = build_env(mock_mode)
     events_path = args.out_root / "events.jsonl"
     state_path = args.out_root / "state.json"
     if state_path.is_file() and not args.resume:
         raise SystemExit(f"existing campaign state {state_path}; pass --resume")
-    state = load_state(state_path) if args.resume else load_state(None)
-    state["campaign_version"] = manifest["campaign_version"]
-    state["mock_mode"] = "mock_script" if mock_mode else None
-    save_state(state_path, state)
+    state = load_state(state_path, manifest) if args.resume else load_state(None, manifest)
+    order = verify_task_order(manifest, task_index, args.out_root)
+    env = build_env(mock_mode)
+    save_state(state_path, state, manifest)
     budget_cfg = manifest["budget_config"]
     retry_limit = (args.retry_limit if args.retry_limit is not None
                    else int(budget_cfg.get("runner_retry_limit", 1)))
@@ -407,12 +443,17 @@ def main(argv=None):
 
     with gpu_lock(manifest["runtime_env"]["flock"], enabled=not args.no_flock):
         append_event(events_path, {
-            "event": "runner_started", "mock_mode": "mock_script" if mock_mode else None,
+            "event": "runner_started", "execution_mode": mode,
+            "campaign_id": manifest["campaign_id"],
+            "source_manifest_sha256": manifest["source_manifest_sha256"],
+            "mock_mode": "mock_script" if mock_mode else None,
             "resume": args.resume, "manifest": str(args.manifest),
             "campaign_version": manifest["campaign_version"], "total_runs": len(order)})
         append_event(events_path, {
             "event": "manifest_validated", "valid": True,
             "violations": [], "task_order_runs": len(order),
+            "execution_mode": mode,
+            "source_manifest_sha256": manifest["source_manifest_sha256"],
             "arm_config_sha256": manifest["arm_config_sha256"]})
         models_seen = set()
         processed = 0
@@ -435,7 +476,8 @@ def main(argv=None):
             if args.resume and eval_path.is_file():
                 existing = json.loads(eval_path.read_text(encoding="utf-8"))
                 verdict = audit.verify_resume_evidence(
-                    task_dir, existing, ctx["arm_cfg"], manifest)
+                    task_dir, existing, ctx["arm_cfg"], manifest,
+                    expected_execution_mode=mode)
                 if verdict["valid"]:
                     if run_id not in state["completed"]:
                         state["completed"].append(run_id)
@@ -447,7 +489,7 @@ def main(argv=None):
                     else:
                         state["invalid"] = [x for x in state["invalid"] if x != run_id]
                     state["failed"] = [x for x in state["failed"] if x != run_id]
-                    save_state(state_path, state)
+                    save_state(state_path, state, manifest)
                     append_event(events_path, {"event": "resume_skipped",
                                                "run_id": run_id,
                                                "condition": existing.get("condition")})
@@ -537,7 +579,7 @@ def main(argv=None):
             state["cumulative"] = cumulative
             if run_id in state["failed"] and run_id in state["completed"]:
                 state["failed"].remove(run_id)
-            save_state(state_path, state)
+            save_state(state_path, state, manifest)
             append_event(events_path, {
                 "event": "run_finished", "run_id": run_id, "attempt": attempt,
                 "condition": (entry or {}).get("condition"),

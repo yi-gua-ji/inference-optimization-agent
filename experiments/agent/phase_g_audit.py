@@ -17,12 +17,57 @@ from experiments.agent.phase_g_query import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = Path(__file__).resolve().with_name("phase_g_configs.json")
 CAMPAIGN_MANIFEST_PATH = Path(__file__).resolve().with_name("campaign_manifest.json")
-GIT_COMMIT_AT_FREEZE = "5350e9e10e39af67cda9ebee82ecb3c0bb64fcb5"
+SOURCE_MANIFEST_PATH = Path(__file__).resolve().with_name("source_manifest.json")
+SOURCE_MANIFEST_VERSION = "g02-source-v1"
+# Development provenance only (HEAD of local git at freeze). chunge has no
+# .git directory; execution identity is proven by source_manifest_sha256.
+GIT_COMMIT_AT_FREEZE = "e3c51cc6efa5a1fa1f8bddf6279b5cbe7206d47b"
+EXECUTION_MODES = ("mock", "real")
+MODE_IDENTITY_DEFAULTS = {
+    "mock": {
+        "campaign_id": "phase-g02-mock",
+        "campaign_version": "g02-frozen-20261225-v2-mock",
+        "execution_mode": "mock",
+        "out_root": "agent-runs/g02-mock",
+        "permitted_out_roots": ("agent-runs/g02-mock",
+                                "agent-runs/g02-mock-016"),
+    },
+    "real": {
+        "campaign_id": "phase-g02-real",
+        "campaign_version": "g02-frozen-20261225-v2-real",
+        "execution_mode": "real",
+        "out_root": "agent-runs/g02-real",
+        "permitted_out_roots": ("agent-runs/g02-real",),
+    },
+}
 EXPECTED_ARMS = ("base", "memory_only", "skills_only", "full")
 LEGACY_IDENTITY_LABEL = "legacy version fields missing"
 IDENTITY_FIELDS = ("campaign_id", "campaign_version", "git_commit",
+                   "execution_mode", "source_manifest_sha256",
                    "arm_config_sha256", "condition", "experiment_audit",
                    "legacy_version_fields_missing")
+MOCK_MODE_MARKERS = ("mock-model", "DRY_RUN_MOCK_NOT_REAL_API_RESULTS",
+                     "mock_script", "mock_script_directory")
+SOURCE_ROOTS = ("agent", "evaluation", "experiments/agent", "skills",
+                "microbench", "analysis", "campaigns/formal-v1")
+SOURCE_CONFIG_FILES = (
+    "smoke.json", "smoke-4090.json", "bench-512-c2.json",
+    "evaluation/tasks.json", "evaluation/oracles/tasks.json",
+    "evaluation/ground_truth.json", "evaluation/acceptance_policy_v2.json",
+    "experiments/agent/phase_g_configs.json",
+    "experiments/agent/llm-deepseek-flash.json",
+    "experiments/agent/llm-deepseek-pro.json",
+)
+EXCLUDED_SOURCE_DIRS = frozenset((
+    "agent-runs", "runs", "acceptance-runs", "archives", "data", "cache",
+    "__pycache__", ".venv", ".pytest_cache", "weekend-runs",
+    "experiments/microbenchmark", "experiments/phase-f",
+    "experiments/profiling-v2", "experiments/correctness",
+))
+EXCLUDED_SOURCE_FILES = frozenset((
+    "experiments/agent/campaign_manifest.json",
+    "experiments/agent/source_manifest.json",
+))
 EVALUATOR_FILES = ("evaluation/evaluator.py", "evaluation/evaluators.py")
 SKILL_NAMES = ("benchmark_result_interpretation", "correctness_regression",
                "gpu_profiling_analysis", "inference_bottleneck_diagnosis")
@@ -47,6 +92,171 @@ def _read_json(path):
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def _source_relpaths(root=ROOT):
+    """Deterministic enumeration of every execution-relevant source file.
+
+    Covers Python sources, Skills, schema/config JSON, tasks, oracle and
+    evaluator configs. Excludes experiment outputs, caches, secrets and both
+    manifests (to avoid a circular self-hash).
+    """
+    root = Path(root)
+    rels = set()
+    for path in sorted(root.glob("*.py")):
+        rel = path.name
+        if "key" not in rel.lower() and rel not in EXCLUDED_SOURCE_FILES:
+            rels.add(rel)
+    for rel in SOURCE_CONFIG_FILES:
+        if (root / rel).is_file() and "key" not in rel.lower():
+            rels.add(rel)
+    for src_root in SOURCE_ROOTS:
+        base = root / src_root
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root).as_posix()
+            parts = set(Path(rel).parts)
+            if parts & EXCLUDED_SOURCE_DIRS:
+                continue
+            if rel in EXCLUDED_SOURCE_FILES or "key" in path.name.lower():
+                continue
+            if (path.suffix == ".py" or path.name == "SKILL.md"
+                    or path.name == "schema.json"
+                    or (path.suffix == ".json" and src_root == "evaluation")):
+                rels.add(rel)
+    return sorted(rels)
+
+
+def build_source_manifest(root=ROOT):
+    """Compute the canonical content hash of all frozen execution sources."""
+    root = Path(root)
+    files = {rel: sha256_file(root / rel) for rel in _source_relpaths(root)}
+    payload = {
+        "version": SOURCE_MANIFEST_VERSION,
+        "file_count": len(files),
+        "files": files,
+    }
+    digest = canonical_json_sha256(payload)
+    return {**payload, "source_manifest_sha256": digest}
+
+
+def write_source_manifest(root=ROOT, path=SOURCE_MANIFEST_PATH):
+    """Freeze source_manifest.json on disk from the current live sources."""
+    manifest = build_source_manifest(root)
+    write_json_atomic(path, manifest)
+    return manifest
+
+
+def load_source_manifest(path=SOURCE_MANIFEST_PATH):
+    return _read_json(path)
+
+
+def mode_manifest(manifest, mode):
+    """Return the frozen effective manifest for one execution mode."""
+    if mode not in EXECUTION_MODES:
+        raise ValueError(f"unknown execution mode {mode!r}")
+    effective = dict(manifest)
+    block = (manifest.get("mode_identities") or {}).get(mode)
+    if block is None:
+        return effective
+    effective.update({k: v for k, v in block.items()
+                      if k not in ("arm_config_sha256", "permitted_out_roots")})
+    effective["arm_config_sha256"] = dict(block.get("arm_config_sha256") or {})
+    effective["permitted_out_roots"] = tuple(block.get("permitted_out_roots") or ())
+    return effective
+
+
+def _mock_artifacts_in(obj, path=""):
+    """Find forbidden Mock markers inside a dict/list/string payload.
+
+    Null-valued keys such as ``"mock_script": null`` are normal in Real mode
+    and are never treated as contamination.
+    """
+    hits = []
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            where = f"{path}.{key}" if path else str(key)
+            if key in ("mock_mode", "mock_script") and value is not None:
+                hits.append(f"{where}={value!r}")
+            if key == "execution_mode" and value not in (None, "real"):
+                hits.append(f"{where}={value!r}")
+            hits.extend(_mock_artifacts_in(value, where))
+    elif isinstance(obj, list):
+        for idx, value in enumerate(obj):
+            hits.extend(_mock_artifacts_in(value, f"{path}[{idx}]"))
+    elif isinstance(obj, str):
+        for marker in MOCK_MODE_MARKERS:
+            if marker in obj:
+                hits.append(f"{path}:{marker}")
+    return hits
+
+
+def assert_no_mock_contamination(out_root, mode, manifest):
+    """Hard guard: Real mode never inherits any Mock evidence or artifacts."""
+    out_root = Path(out_root)
+    if mode != "real":
+        return []
+    hits = []
+    candidates = [out_root / name for name in
+                  ("state.json", "G02_RESULTS.json", "pause_state.json",
+                   "attempt_ledger.json")]
+    candidates += [out_root / "events.jsonl"]
+    candidates += list(out_root.glob("*/*/r*/evaluation.json"))
+    candidates += list(out_root.glob("*/*/r*/repeat_summary.json"))
+    candidates += list(out_root.glob("*/*/r*/report.json"))
+    for path in dict.fromkeys(candidates):
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for marker in ("mock-model", "DRY_RUN_MOCK_NOT_REAL_API_RESULTS"):
+            if marker in text:
+                hits.append(f"{path.relative_to(out_root)}:{marker}")
+        if path.suffix == ".jsonl":
+            objects = []
+            for line in text.splitlines():
+                if line.strip():
+                    try:
+                        objects.append(json.loads(line))
+                    except ValueError:
+                        pass
+        else:
+            try:
+                objects = [json.loads(text)]
+            except ValueError:
+                objects = []
+        for obj in objects:
+            if isinstance(obj, dict):
+                for hit in _mock_artifacts_in(obj):
+                    hits.append(f"{path.relative_to(out_root)}:{hit}")
+                if obj.get("campaign_id") not in (None,
+                                                  manifest["campaign_id"]):
+                    hits.append(f"{path.relative_to(out_root)}:campaign_id="
+                                f"{obj.get('campaign_id')!r}")
+    if hits:
+        raise SystemExit("REAL MODE MOCK CONTAMINATION REFUSED: " +
+                         "; ".join(sorted(set(hits))[:20]))
+    return hits
+
+
+def check_state_identity(state, manifest):
+    """Refuse to overwrite state.json whose frozen identity differs."""
+    violations = []
+    for key in ("execution_mode", "campaign_id", "campaign_version",
+                "source_manifest_sha256"):
+        expected = manifest.get(key)
+        actual = state.get(key)
+        if expected is None:
+            violations.append(f"state_identity_manifest_missing_{key}")
+        elif actual != expected:
+            violations.append(f"state_identity_{key}_mismatch")
+    if manifest.get("execution_mode") == "real" and state.get("mock_mode") is not None:
+        violations.append("state_identity_real_with_mock_mode")
+    if violations:
+        raise SystemExit("STATE IDENTITY MISMATCH — REFUSING TO OVERWRITE: " +
+                         ", ".join(violations))
 
 
 def load_events(task_dir):
@@ -330,6 +540,8 @@ def expected_file_digests(root=ROOT):
         "skills_context_sha256": skills_context_sha256(root),
         "phase_g_config_sha256": sha256_file(
             root / "experiments" / "agent" / "phase_g_configs.json"),
+        "source_manifest_sha256": build_source_manifest(root)[
+            "source_manifest_sha256"],
     }
 
 
@@ -340,7 +552,10 @@ def compute_arm_config_sha256(arm, identity, config=None):
     payload = {
         "arm": arm,
         "arm_config": arm_cfg,
+        "campaign_id": identity.get("campaign_id"),
         "campaign_version": identity.get("campaign_version"),
+        "execution_mode": identity.get("execution_mode"),
+        "source_manifest_sha256": identity.get("source_manifest_sha256"),
         "task_set_sha256": identity.get("task_set_sha256"),
         "oracle_sha256": identity.get("oracle_sha256"),
         "evaluator_sha256": identity.get("evaluator_sha256"),
@@ -382,13 +597,22 @@ def load_manifest(path=CAMPAIGN_MANIFEST_PATH):
 
 
 def validate_manifest(manifest=None, path=CAMPAIGN_MANIFEST_PATH, root=ROOT):
-    """Validate frozen manifest against live files (read-only)."""
+    """Validate frozen manifest against live files (read-only).
+
+    Git HEAD is development provenance only: on chunge ``git_head_commit()``
+    returns None and validation still succeeds because the canonical
+    ``source_manifest_sha256`` proves the exact live execution version.
+    """
     manifest = manifest if manifest is not None else load_manifest(path)
     root = Path(root)
     expected = expected_file_digests(root)
+    live_source = build_source_manifest(root)
     violations = []
-    for key in ("campaign_id", "campaign_version", "git_commit", "random_seed",
-                "repeats", "task_order", "budget_config", "runtime_env"):
+    required = ("campaign_id", "campaign_version", "git_commit",
+                "execution_mode", "source_manifest_sha256", "mode_identities",
+                "out_root", "random_seed", "repeats", "task_order",
+                "budget_config", "runtime_env")
+    for key in required:
         if key not in manifest:
             violations.append(f"manifest_missing_{key}")
     commit = manifest.get("git_commit")
@@ -397,15 +621,72 @@ def validate_manifest(manifest=None, path=CAMPAIGN_MANIFEST_PATH, root=ROOT):
     elif commit != GIT_COMMIT_AT_FREEZE:
         violations.append("git_commit_mismatch_with_frozen_head")
     head = git_head_commit(root)
-    if head is not None and head != commit:
-        violations.append("git_commit_mismatch_with_local_head")
+    # Provenance only: head != commit is reported, never a validation bypass.
     for key, value in expected.items():
         declared = manifest.get(key)
         if declared != value:
             violations.append(f"{key}_mismatch")
+    declared_source_sha = manifest.get("source_manifest_sha256")
+    if declared_source_sha != live_source["source_manifest_sha256"]:
+        violations.append("source_manifest_sha256_mismatch")
+    missing_sources = [rel for rel, sha in live_source["files"].items()
+                       if sha is None]
+    on_disk_source = load_source_manifest(
+        root / "experiments/agent/source_manifest.json"
+        if root != ROOT else SOURCE_MANIFEST_PATH)
+    missing_sources.extend(sorted(set((on_disk_source or {}).get("files") or {})
+                                  - set(live_source["files"])))
+    if missing_sources:
+        violations.append("source_manifest_missing_files: " +
+                          ", ".join(sorted(set(missing_sources))[:10]))
+    if on_disk_source != live_source:
+        violations.append("source_manifest_file_drift")
+    mode = manifest.get("execution_mode")
+    if mode not in EXECUTION_MODES:
+        violations.append("execution_mode_invalid")
+    mode_blocks = manifest.get("mode_identities") or {}
+    if set(mode_blocks) != set(EXECUTION_MODES):
+        violations.append("mode_identities_missing_mode")
+    roots_seen = set()
+    for mode_name, defaults in MODE_IDENTITY_DEFAULTS.items():
+        block = mode_blocks.get(mode_name) or {}
+        for key, expected_value in (("campaign_id", defaults["campaign_id"]),
+                                    ("execution_mode", mode_name),
+                                    ("out_root", defaults["out_root"]),
+                                    ("source_manifest_sha256", declared_source_sha)):
+            if block.get(key) != expected_value:
+                violations.append(f"mode_identities_{mode_name}_{key}_mismatch")
+        roots_seen.add(block.get("out_root"))
+        identity = dict(expected, campaign_id=defaults["campaign_id"],
+                        campaign_version=block.get("campaign_version"),
+                        execution_mode=mode_name,
+                        source_manifest_sha256=declared_source_sha)
+        frozen_arm_shas = {}
+        for arm in EXPECTED_ARMS:
+            frozen_arm_shas[arm] = compute_arm_config_sha256(arm, identity)
+            declared = (block.get("arm_config_sha256") or {}).get(arm)
+            if declared != frozen_arm_shas[arm]:
+                violations.append(
+                    f"mode_identities_{mode_name}_arm_config_sha256_mismatch:{arm}")
+        if mode_name == mode:
+            for arm in EXPECTED_ARMS:
+                if (manifest.get("arm_config_sha256") or {}).get(arm) != frozen_arm_shas[arm]:
+                    violations.append(f"arm_config_sha256_mismatch:{arm}")
+    if len(roots_seen) != len(EXECUTION_MODES):
+        violations.append("mode_identities_out_root_not_distinct")
+    if manifest.get("out_root") != MODE_IDENTITY_DEFAULTS.get(mode, {}).get("out_root"):
+        violations.append("out_root_mismatch_with_mode_identity")
+    if manifest.get("campaign_id") != MODE_IDENTITY_DEFAULTS.get(mode, {}).get("campaign_id"):
+        violations.append("campaign_id_mismatch_with_mode_identity")
+    if manifest.get("campaign_version") != MODE_IDENTITY_DEFAULTS.get(
+            mode, {}).get("campaign_version"):
+        violations.append("campaign_version_mismatch_with_mode_identity")
     frozen_arm_shas = {}
     for arm in EXPECTED_ARMS:
-        identity = dict(expected, campaign_version=manifest.get("campaign_version"))
+        identity = dict(expected, campaign_id=manifest.get("campaign_id"),
+                        campaign_version=manifest.get("campaign_version"),
+                        execution_mode=mode,
+                        source_manifest_sha256=declared_source_sha)
         frozen_arm_shas[arm] = compute_arm_config_sha256(arm, identity)
         declared = (manifest.get("arm_config_sha256") or {}).get(arm)
         if declared != frozen_arm_shas[arm]:
@@ -426,6 +707,8 @@ def validate_manifest(manifest=None, path=CAMPAIGN_MANIFEST_PATH, root=ROOT):
         "violations": violations,
         "expected": expected,
         "expected_arm_config_sha256": frozen_arm_shas,
+        "source_manifest_sha256": live_source["source_manifest_sha256"],
+        "source_manifest": live_source,
         "git_head": head,
         "manifest": manifest,
     }
@@ -461,6 +744,20 @@ def identity_violations(entry, manifest, arm=None):
     """Return all identity violations for a formal evaluation record."""
     arm = arm or entry.get("arm")
     violations = []
+    expected_mode = manifest.get("execution_mode")
+    declared_mode = _field(entry, "execution_mode")
+    if expected_mode is not None:
+        if declared_mode is None:
+            violations.append("identity_execution_mode_missing")
+        elif declared_mode != expected_mode:
+            violations.append("identity_execution_mode_mismatch")
+    expected_source_sha = manifest.get("source_manifest_sha256")
+    declared_source_sha = _field(entry, "source_manifest_sha256")
+    if expected_source_sha is not None:
+        if declared_source_sha is None:
+            violations.append("identity_source_manifest_sha256_missing")
+        elif declared_source_sha != expected_source_sha:
+            violations.append("identity_source_manifest_sha256_mismatch")
     version = _field(entry, "campaign_version")
     if version is None:
         violations.append("identity_campaign_version_missing")
@@ -478,6 +775,16 @@ def identity_violations(entry, manifest, arm=None):
         violations.append("identity_git_commit_mismatch")
     if entry.get("legacy_version_fields_missing") is not False:
         violations.append("identity_legacy_version_fields_missing_flag")
+    mock_mode = _field(entry, "mock_mode")
+    mock_script = _field(entry, "mock_script")
+    if expected_mode == "real":
+        if mock_mode is not None or mock_script is not None:
+            violations.append("identity_real_with_mock_evidence")
+        for hit in _mock_artifacts_in(entry):
+            violations.append("identity_real_mock_contamination:" + hit)
+    elif expected_mode == "mock":
+        if mock_mode is None:
+            violations.append("identity_mock_mode_missing")
     audit = entry.get("experiment_audit") or {}
     if entry.get("condition") == INVALID_CONDITION or audit.get("valid") is False:
         violations.append("identity_experiment_audit_invalid")
@@ -502,10 +809,33 @@ def required_evidence_files(task_dir, arm_config):
     return sorted(set(files))
 
 
-def verify_resume_evidence(task_dir, entry, arm_config, manifest=None):
-    """Full --resume gate: identity + manifest + evidence files + audit_run()."""
+def verify_resume_evidence(task_dir, entry, arm_config, manifest=None,
+                           expected_execution_mode=None):
+    """Full --resume gate: identity + manifest + evidence files + audit_run().
+
+    ``expected_execution_mode`` binds the stored record to the active campaign
+    mode; a missing or mismatched ``execution_mode`` is always rejected.
+    """
     task_dir = Path(task_dir)
     violations = []
+    expected_mode = expected_execution_mode or (manifest or {}).get("execution_mode")
+    if expected_mode is not None:
+        if expected_mode not in EXECUTION_MODES:
+            violations.append("execution_mode_expected_invalid")
+        declared_mode = _field(entry, "execution_mode")
+        if declared_mode is None:
+            violations.append("execution_mode_missing")
+        elif declared_mode != expected_mode:
+            violations.append("execution_mode_mismatch")
+        if expected_mode == "real":
+            if _field(entry, "mock_mode") is not None or _field(entry, "mock_script") is not None:
+                violations.append("real_mode_mock_evidence_rejected")
+            for rel in ("report.json", "evaluation.json", "repeat_summary.json"):
+                payload = _read_json(task_dir / rel)
+                if payload is not None and _mock_artifacts_in(payload):
+                    violations.append(f"real_mode_mock_artifact_in_{rel}")
+        elif expected_mode == "mock" and _field(entry, "mock_mode") is None:
+            violations.append("mock_mode_missing_mock_script_proof")
     if manifest is not None:
         violations += identity_violations(entry, manifest)
     fresh_audit = audit_run(task_dir, arm_config)
@@ -593,6 +923,54 @@ def write_json_atomic(path, payload):
                    encoding="utf-8")
     os.replace(tmp, path)
     return path
+
+
+def refresh_campaign_manifest(root=ROOT, path=CAMPAIGN_MANIFEST_PATH,
+                              source_path=SOURCE_MANIFEST_PATH,
+                              campaign_version_prefix="g02-frozen-20261225-v2"):
+    """Re-freeze source_manifest.json + campaign_manifest.json from live sources.
+
+    Preserves frozen task_order, budget_config and runtime_env; recomputes all
+    digests and both mode identity blocks. Use only when explicitly freezing a
+    new campaign version, never to silently patch an active campaign.
+    """
+    root = Path(root)
+    source = write_source_manifest(root, source_path)
+    manifest = load_manifest(path)
+    expected = expected_file_digests(root)
+    manifest.update(expected)
+    manifest["git_commit"] = GIT_COMMIT_AT_FREEZE
+    manifest["git_commit_note"] = (
+        "Development provenance of local git HEAD at freeze; chunge has no "
+        ".git. Execution identity is proven by source_manifest_sha256.")
+    manifest["frozen_at"] = "2026-12-25"
+    manifest["source_manifest_path"] = "experiments/agent/source_manifest.json"
+    manifest["source_manifest_sha256"] = source["source_manifest_sha256"]
+    manifest["mode_identities"] = {}
+    for mode, defaults in MODE_IDENTITY_DEFAULTS.items():
+        version = f"{campaign_version_prefix}-{mode}"
+        identity = dict(expected, campaign_id=defaults["campaign_id"],
+                        campaign_version=version, execution_mode=mode,
+                        source_manifest_sha256=source["source_manifest_sha256"])
+        arm_shas = {arm: compute_arm_config_sha256(arm, identity)
+                    for arm in EXPECTED_ARMS}
+        manifest["mode_identities"][mode] = {
+            "campaign_id": defaults["campaign_id"],
+            "campaign_version": version,
+            "execution_mode": mode,
+            "out_root": defaults["out_root"],
+            "permitted_out_roots": list(defaults["permitted_out_roots"]),
+            "source_manifest_sha256": source["source_manifest_sha256"],
+            "arm_config_sha256": arm_shas,
+        }
+    real_block = manifest["mode_identities"]["real"]
+    manifest["execution_mode"] = "real"
+    manifest["campaign_id"] = real_block["campaign_id"]
+    manifest["campaign_version"] = real_block["campaign_version"]
+    manifest["out_root"] = real_block["out_root"]
+    manifest["arm_config_sha256"] = real_block["arm_config_sha256"]
+    write_json_atomic(path, manifest)
+    return manifest, source
 
 
 def quarantine_invalid_resume(task_dir, entry, violations):

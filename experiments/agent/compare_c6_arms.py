@@ -153,7 +153,8 @@ def build_comparison(arms, repeats=1, out_root=OUT, task_index=None,
     all_rows = [row for arm in arms for row in arms_data[arm]["rows"]]
     versions = sorted({(arms_data[a]["campaign_version"],
                         arms_data[a]["arm_config_sha256"],
-                        arms_data[a]["git_commit"]) for a in arms},
+                        arms_data[a]["git_commit"],
+                        arms_data[a].get("execution_mode")) for a in arms},
                       key=lambda v: tuple(str(x) for x in v))
     version_checks = {a: arms_data[a]["version_check"] for a in arms}
     legacy_only = all(v == stats.LEGACY_VERSION_STATUS
@@ -180,6 +181,7 @@ def build_comparison(arms, repeats=1, out_root=OUT, task_index=None,
             "campaign_versions": sorted({v[0] for v in versions}, key=str),
             "arm_config_sha256s": sorted({v[1] for v in versions}, key=str),
             "git_commits": sorted({v[2] for v in versions}, key=str),
+            "execution_modes": sorted({v[3] for v in versions}, key=str),
             "manifest": str(manifest) if isinstance(manifest, (str, Path))
                          else ("inline" if isinstance(manifest, dict) else None),
         },
@@ -191,6 +193,9 @@ def build_comparison(arms, repeats=1, out_root=OUT, task_index=None,
             "bad_records": 0,
             "path_mismatches": 0,
             "contamination": 0,
+            "execution_mode_check": ("passed" if is_formal and not issues
+                                     else ("not_formal" if not is_formal
+                                           else "rejected")),
             "version_check": ("contaminated" if any(
                 v == "contaminated" for v in version_checks.values())
                 else (stats.LEGACY_VERSION_STATUS if legacy_only else "clean")),
@@ -240,6 +245,9 @@ def build_comparison(arms, repeats=1, out_root=OUT, task_index=None,
             "campaign_version": data["campaign_version"],
             "arm_config_sha256": data["arm_config_sha256"],
             "git_commit": data["git_commit"],
+            "execution_mode": data.get("execution_mode"),
+            "execution_modes": data.get("execution_modes"),
+            "mock_contamination": data.get("mock_contamination"),
         }
         report["invalid_experiment_runs"][arm] = data["invalid_rows"]
         report["unaudited_legacy_runs"][arm] = data["unaudited_rows"]
