@@ -6,6 +6,7 @@ improvement rates; exploratory data are read only for side-by-side comparison
 and are NEVER merged into the estimates. No D1 verdict is produced here.
 """
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -347,13 +348,21 @@ def summarize(values, iterations, seed, label):
     }
 
 
-def analyze(args):
-    campaign_dir = Path(args.campaign_dir)
-    cfg = load_json(campaign_dir / "config_fingerprint.json")
-    matrix = load_json(campaign_dir / "task_matrix.json")
-    exploratory_dir = Path(args.exploratory_dir)
+def expected_config_sha(cfg, scenario):
+    """Scenario-specific runner config_sha256 (fallback to legacy runner config)."""
+    return cfg.get("per_scenario_config_sha256", {}).get(
+        scenario, cfg["runner_config"]["config_sha256"])
 
-    # 1. Completeness and config consistency over all 80 arms.
+
+def collect_completeness(campaign_dir, cfg, matrix, summary_override=None):
+    """Strict per-arm completeness, config and golden digest validation.
+
+    `summary_override` optionally maps arm tag -> summary dict to validate in
+    place of the on-disk summary; the read-only self-check uses it to prove
+    tampering is rejected without modifying any raw batch/verification file.
+    """
+    campaign_dir = Path(campaign_dir)
+    summary_override = summary_override or {}
     problems = []
     verified = {}
     for arm in matrix["arms"]:
@@ -375,6 +384,7 @@ def analyze(args):
             problems.append(f"{tag}: task marker missing or non-zero")
 
     samples_total = 0
+    invalid_total = 0
     config_shas = set()
     golden_digests = set()
     governor_counts = {}
@@ -395,27 +405,108 @@ def analyze(args):
                     smt_nonidle.append(s["last_executed_nonidle_count"])
         if post:
             loadavg_end = post.get("loadavg_raw")
-        summary = load_json(Path(rec["batch_dir"]) / f"summary-{tag}.json")
-        config_shas.add(summary.get("config_sha256"))
-        golden_digests.add(summary.get("results", {}).get(rec["scenario"], {}).get("output_sha256"))
-        stats = summary["results"][rec["scenario"]]["stats"]
+        summary = summary_override.get(tag) or load_json(Path(rec["batch_dir"]) / f"summary-{tag}.json")
+        scenario = rec["scenario"]
+        actual_cfg_sha = summary.get("config_sha256")
+        expected_cfg_sha = expected_config_sha(cfg, scenario)
+        config_shas.add(actual_cfg_sha)
+        if actual_cfg_sha != expected_cfg_sha:
+            problems.append(f"{tag}: config_sha256 {actual_cfg_sha} != {expected_cfg_sha} for {scenario}")
+        result = summary.get("results", {}).get(scenario, {})
+        actual_golden = result.get("output_sha256")
+        expected_golden = cfg["golden"]["scenario_output_sha256"][scenario]
+        golden_digests.add(actual_golden)
+        if actual_golden != expected_golden:
+            problems.append(f"{tag}: golden digest {actual_golden} != {expected_golden} for {scenario}")
+        stats = result["stats"]
+        if stats["valid_samples"] != cfg["samples"]:
+            problems.append(f"{tag}: valid_samples {stats['valid_samples']} != {cfg['samples']}")
+        if stats["invalid_samples"] != 0:
+            problems.append(f"{tag}: invalid_samples {stats['invalid_samples']} != 0")
         samples_total += stats["valid_samples"]
+        invalid_total += stats["invalid_samples"]
         med = stats["median_ns"]
-        raw_within_arm.setdefault(rec["scenario"], []).append({
+        raw_within_arm.setdefault(scenario, []).append({
             "tag": tag, "kind": rec["kind"], "median_ns": med,
             "mad_rel_pct": r3(stats["mad_ns"] / med * 100),
             "p95_minus_median_rel_pct": r3((stats["p95_ns"] - med) / med * 100),
         })
-    expected_config_shas = set(cfg.get("per_scenario_config_sha256", {}).values())
-    if not expected_config_shas:
-        expected_config_shas = {cfg["runner_config"]["config_sha256"]}
-    if not config_shas.issubset(expected_config_shas):
-        problems.append(f"config_sha256 inconsistency: {sorted(config_shas)} vs {sorted(expected_config_shas)}")
-    if golden_digests != set(cfg["golden"]["scenario_output_sha256"].values()):
-        problems.append(f"golden digest inconsistency: {sorted(golden_digests)}")
     expected_samples = len(matrix["arms"]) * cfg["samples"]
     if samples_total != expected_samples:
         problems.append(f"raw sample total {samples_total} != {expected_samples}")
+    return {
+        "problems": problems, "verified": verified, "samples_total": samples_total,
+        "invalid_total": invalid_total, "config_shas": config_shas,
+        "golden_digests": golden_digests, "governor_counts": governor_counts,
+        "affinity_counts": affinity_counts, "loadavg_start": loadavg_start,
+        "loadavg_end": loadavg_end, "smt_nonidle": smt_nonidle,
+        "raw_within_arm": raw_within_arm, "expected_samples": expected_samples,
+    }
+
+
+def self_check(args):
+    """Read-only regression check: real 80 arms pass, tampering is rejected."""
+    campaign_dir = Path(args.campaign_dir)
+    cfg = load_json(campaign_dir / "config_fingerprint.json")
+    matrix = load_json(campaign_dir / "task_matrix.json")
+    real = collect_completeness(campaign_dir, cfg, matrix)
+    tag = next(a["tag"] for a in matrix["arms"] if a["scenario"] == "S7-D")
+    rec = real["verified"][tag]
+    scenario = rec["scenario"]
+    summary = load_json(Path(rec["batch_dir"]) / f"summary-{tag}.json")
+
+    golden_bad = copy.deepcopy(summary)
+    golden_bad["results"][scenario]["output_sha256"] = "0" * 64
+    golden_res = collect_completeness(campaign_dir, cfg, matrix, {tag: golden_bad})
+
+    config_bad = copy.deepcopy(summary)
+    config_bad["config_sha256"] = "1" * 64
+    config_res = collect_completeness(campaign_dir, cfg, matrix, {tag: config_bad})
+
+    samples_bad = copy.deepcopy(summary)
+    samples_bad["results"][scenario]["stats"]["valid_samples"] -= 1
+    samples_bad["results"][scenario]["stats"]["invalid_samples"] = 1
+    samples_res = collect_completeness(campaign_dir, cfg, matrix, {tag: samples_bad})
+
+    checks = {
+        "real_dataset_passes": not real["problems"],
+        "tampered_golden_rejected": any(f"{tag}: golden digest" in p for p in golden_res["problems"]),
+        "tampered_config_sha_rejected": any(f"{tag}: config_sha256" in p for p in config_res["problems"]),
+        "tampered_samples_rejected": (
+            any(f"{tag}: valid_samples" in p for p in samples_res["problems"])
+            and any(f"{tag}: invalid_samples" in p for p in samples_res["problems"])),
+    }
+    print(json.dumps({
+        "ok": all(checks.values()), "checks": checks, "tag": tag,
+        "real_problems": real["problems"],
+        "tampered_golden_problems": golden_res["problems"],
+        "tampered_config_problems": config_res["problems"],
+        "tampered_samples_problems": samples_res["problems"],
+    }, indent=2, sort_keys=True))
+    return 0 if all(checks.values()) else 1
+
+
+def analyze(args):
+    campaign_dir = Path(args.campaign_dir)
+    cfg = load_json(campaign_dir / "config_fingerprint.json")
+    matrix = load_json(campaign_dir / "task_matrix.json")
+    exploratory_dir = Path(args.exploratory_dir)
+
+    # 1. Completeness and config consistency over all 80 arms.
+    comp = collect_completeness(campaign_dir, cfg, matrix)
+    problems = comp["problems"]
+    verified = comp["verified"]
+    samples_total = comp["samples_total"]
+    invalid_total = comp["invalid_total"]
+    config_shas = comp["config_shas"]
+    golden_digests = comp["golden_digests"]
+    governor_counts = comp["governor_counts"]
+    affinity_counts = comp["affinity_counts"]
+    loadavg_start = comp["loadavg_start"]
+    loadavg_end = comp["loadavg_end"]
+    smt_nonidle = comp["smt_nonidle"]
+    raw_within_arm = comp["raw_within_arm"]
+    expected_samples = comp["expected_samples"]
 
     # 2. Per-pair improvement rates (from medians of paired arms).
     pair_results = {kind: {s: [] for s in SCENARIOS} for kind in KINDS}
@@ -571,7 +662,7 @@ def analyze(args):
             "verified_arms": len(verified),
             "expected_raw_samples": expected_samples,
             "actual_raw_samples": samples_total,
-            "invalid_samples": 0,
+            "invalid_samples": invalid_total,
             "problems": problems,
             "ok": not problems,
             "runner_config_sha256s": sorted(config_shas),
@@ -726,6 +817,9 @@ def main():
     p_a.add_argument("--bootstrap-iterations", type=int, default=10000)
     p_a.add_argument("--seed", type=int, default=42)
     p_a.set_defaults(func=analyze)
+    p_sc = sub.add_parser("self-check", help="read-only tampering regression check")
+    p_sc.add_argument("--campaign-dir", required=True)
+    p_sc.set_defaults(func=self_check)
     args = parser.parse_args()
     sys.exit(args.func(args))
 

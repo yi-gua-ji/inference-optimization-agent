@@ -1,0 +1,92 @@
+{
+  "calibration_registration": {
+    "global_tolerance_pct": 4.266,
+    "measurement_conditions": {
+      "cpu_affinity": 8,
+      "gc_policy": "off_timed",
+      "preset": "formal",
+      "samples": 500,
+      "warmup": 50
+    },
+    "tolerance_pct_by_scenario": {
+      "S7-D": 4.266,
+      "S8-M": 3.175
+    }
+  },
+  "campaign_fingerprint_sha256": "79ce542c5a7f3bdd91b6d36189fa09f96c56b1b48b9e0e0983e0bbe1aafc52f3",
+  "campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199",
+  "derived_from": "confirm_summary.json: paired A/A improvement medians (n=10 pairs per scenario)",
+  "experiment_class": "confirmation",
+  "exploratory_data_merged": false,
+  "generated_at": "2026-12-25T09:42:51+08:00",
+  "policy_registration": {
+    "global": {
+      "noise_band_pct": 4.266,
+      "note": "bandwidths are for future policy/calibration registration; this task does not modify policy/calibration.json or build a D1 verdict",
+      "rule": "paired median improvement > scenario noise_band_pct and positive pair fraction >= 0.8"
+    },
+    "preset": "formal",
+    "scenarios": {
+      "S7-D": {
+        "ab_descriptive_only": {
+          "bootstrap_ci95_pct": [
+            6.803,
+            8.63
+          ],
+          "mad_pct": 0.793,
+          "max_abs_swing_pct": 9.408,
+          "median_pct": 7.812,
+          "note": "descriptive statistics only; no D1 verdict is issued by this task",
+          "positive_fraction": 1.0
+        },
+        "basis": {
+          "aa_bootstrap_ci95_pct": [
+            0.118,
+            2.108
+          ],
+          "aa_mad_pct": 0.603,
+          "aa_max_abs_swing_pct": 4.266,
+          "aa_median_pct": 0.758,
+          "aa_pairs": 10,
+          "raw_within_arm_mad_rel_pct": 1.566
+        },
+        "calibration_tolerance_pct": 4.266,
+        "formula": "max(aa.max_abs_swing_pct, 3*aa.mad_pct, abs(aa.bootstrap_ci95_pct))",
+        "min_gain_threshold_pct": 4.266,
+        "noise_band_pct": 4.266,
+        "recommended_positive_pair_fraction": 0.8
+      },
+      "S8-M": {
+        "ab_descriptive_only": {
+          "bootstrap_ci95_pct": [
+            2.09,
+            4.168
+          ],
+          "mad_pct": 1.087,
+          "max_abs_swing_pct": 4.6,
+          "median_pct": 2.653,
+          "note": "descriptive statistics only; no D1 verdict is issued by this task",
+          "positive_fraction": 1.0
+        },
+        "basis": {
+          "aa_bootstrap_ci95_pct": [
+            -0.545,
+            1.627
+          ],
+          "aa_mad_pct": 0.928,
+          "aa_max_abs_swing_pct": 3.175,
+          "aa_median_pct": 0.778,
+          "aa_pairs": 10,
+          "raw_within_arm_mad_rel_pct": 1.294
+        },
+        "calibration_tolerance_pct": 3.175,
+        "formula": "max(aa.max_abs_swing_pct, 3*aa.mad_pct, abs(aa.bootstrap_ci95_pct))",
+        "min_gain_threshold_pct": 3.175,
+        "noise_band_pct": 3.175,
+        "recommended_positive_pair_fraction": 0.8
+      }
+    },
+    "source": "confirmation A/A"
+  },
+  "schema_version": "1.0"
+}
