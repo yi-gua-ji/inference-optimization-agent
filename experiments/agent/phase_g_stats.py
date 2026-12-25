@@ -398,9 +398,11 @@ def load_arm_data(arm, repeats=1, out_root=OUT, task_index=None, *,
     ] if len(version_keys) > 1 else []
     single_version = version_keys[0] if len(version_keys) == 1 else (None, None, None)
     execution_modes = defaultdict(int)
+    source_manifests = defaultdict(int)
     mock_contamination = []
     for row in rows:
         execution_modes[row.get("execution_mode")] += 1
+        source_manifests[row.get("source_manifest_sha256")] += 1
         if row.get("mock_mode") is not None or row.get("mock_script") is not None:
             mock_contamination.append({"task_id": row["task_id"],
                                        "repeat": row["repeat"],
@@ -410,6 +412,9 @@ def load_arm_data(arm, repeats=1, out_root=OUT, task_index=None, *,
             mock_contamination.append({"task_id": row["task_id"],
                                        "repeat": row["repeat"],
                                        "reason": "mock_marker_in_row"})
+    single_mode = next(iter(execution_modes)) if len(execution_modes) == 1 else None
+    single_source = (next(iter(source_manifests))
+                     if len(source_manifests) == 1 else None)
     summary_path = arm_dir / "ARM_RESULTS.json"
     summary = _read_json(summary_path) or {}
     return {
@@ -424,6 +429,8 @@ def load_arm_data(arm, repeats=1, out_root=OUT, task_index=None, *,
         "campaign_version": single_version[0],
         "arm_config_sha256": single_version[1],
         "git_commit": single_version[2],
+        "execution_mode": single_mode,
+        "source_manifest_sha256": single_source,
         "version_keys": version_keys,
         "version_check": ("contaminated" if contamination
                           else ("legacy version fields missing"
@@ -537,8 +544,16 @@ def validate_arms(arms_data, *, formal=False, allow_legacy=False, manifest=None)
                 modes = data.get("execution_modes") or {}
                 if set(modes) != {expected_mode}:
                     arm_issues["execution_mode_mismatch"] = modes
-                if data.get("mock_contamination"):
+                if (expected_mode == "real" and data.get("mock_contamination")):
                     arm_issues["mock_contamination"] = data["mock_contamination"]
+                if expected_mode == "mock":
+                    missing_mock = [{"task_id": r["task_id"],
+                                     "repeat": r["repeat"],
+                                     "reason": "mock_evidence_missing"}
+                                    for r in data.get("rows", [])
+                                    if r.get("mock_mode") is None]
+                    if missing_mock:
+                        arm_issues["mock_evidence_missing"] = missing_mock
             expected_snapshot = (manifest.get("memory_snapshot_sha256")
                                  or manifest.get("snapshot_sha256")
                                  or (manifest.get("snapshot_policy") or {})

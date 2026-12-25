@@ -26,7 +26,6 @@ EXECUTION_MODES = ("mock", "real")
 MODE_IDENTITY_DEFAULTS = {
     "mock": {
         "campaign_id": "phase-g02-mock",
-        "campaign_version": "g02-frozen-20261225-v2-mock",
         "execution_mode": "mock",
         "out_root": "agent-runs/g02-mock",
         "permitted_out_roots": ("agent-runs/g02-mock",
@@ -34,7 +33,6 @@ MODE_IDENTITY_DEFAULTS = {
     },
     "real": {
         "campaign_id": "phase-g02-real",
-        "campaign_version": "g02-frozen-20261225-v2-real",
         "execution_mode": "real",
         "out_root": "agent-runs/g02-real",
         "permitted_out_roots": ("agent-runs/g02-real",),
@@ -678,8 +676,8 @@ def validate_manifest(manifest=None, path=CAMPAIGN_MANIFEST_PATH, root=ROOT):
         violations.append("out_root_mismatch_with_mode_identity")
     if manifest.get("campaign_id") != MODE_IDENTITY_DEFAULTS.get(mode, {}).get("campaign_id"):
         violations.append("campaign_id_mismatch_with_mode_identity")
-    if manifest.get("campaign_version") != MODE_IDENTITY_DEFAULTS.get(
-            mode, {}).get("campaign_version"):
+    if manifest.get("campaign_version") != (mode_blocks.get(mode) or {}).get(
+            "campaign_version"):
         violations.append("campaign_version_mismatch_with_mode_identity")
     frozen_arm_shas = {}
     for arm in EXPECTED_ARMS:
@@ -927,7 +925,7 @@ def write_json_atomic(path, payload):
 
 def refresh_campaign_manifest(root=ROOT, path=CAMPAIGN_MANIFEST_PATH,
                               source_path=SOURCE_MANIFEST_PATH,
-                              campaign_version_prefix="g02-frozen-20261225-v2"):
+                              campaign_version_prefix="g02-frozen-20261225-v3"):
     """Re-freeze source_manifest.json + campaign_manifest.json from live sources.
 
     Preserves frozen task_order, budget_config and runtime_env; recomputes all

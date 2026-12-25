@@ -1,14 +1,20 @@
 """Dedicated G-02 180-run campaign runner (15 tasks x 4 arms x 3 repeats).
 
 Runs on chunge only. Loads the frozen campaign_manifest.json, validates every
-SHA-256 identity + git commit + read-only memory snapshot + skills context,
-then executes the fixed-seed 45-block balanced order with DeepSeek Flash.
+SHA-256 identity + live source_manifest.json + read-only memory snapshot +
+skills context, then executes the fixed-seed 45-block balanced order.
 
 Safety:
-  - Real 180-run API launch requires explicit --execute-real-180.
+  - --dry-run-mock and --execute-real-180 are strictly mutually exclusive.
   - --pilot is disabled and can never launch real 180 runs.
-  - --dry-run-mock drives the exact same 180-run matrix with MockClient
-    scripts and never contacts the real API; results are labelled mock.
+  - Every attempt runs in a clean independent attempt-<id> directory; the
+    failed scene is preserved immutably and never reused.
+  - Every attempt is appended immediately to attempt_ledger.json; cumulative
+    budget is rebuilt from that immutable ledger on resume (including failures).
+  - Formal Real mode forbids --no-flock and all frozen-policy overrides,
+    reserves per-run budget before launch, pauses on auth / reservation /
+    repeated infrastructure failures, and gates COMPLETED on 180 valid runs,
+    45 paired blocks, strict comparison and zero contamination.
   - Actual cost is None unless a real price table is configured; never
     fabricated.
 
@@ -17,14 +23,19 @@ Usage (on chunge):
   python3 experiments/agent/run_g02.py --dry-run-mock
   python3 experiments/agent/run_g02.py --dry-run-mock --resume
   # Only when the lead explicitly authorises the real campaign:
+  python3 experiments/agent/run_g02.py --execute-real-180
+  python3 experiments/agent/run_g02.py --execute-real-180 --status-only
+  python3 experiments/agent/run_g02.py --execute-real-180 --pause
   python3 experiments/agent/run_g02.py --execute-real-180 --resume
 """
 import argparse
 import contextlib
 import json
 import os
+import re
 import shutil
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,6 +54,17 @@ DEFAULT_OUT_ROOT = ROOT / "agent-runs" / "g02"
 DEFAULT_MOCK_SCRIPTS = ROOT / "agent-runs" / "phase-g-mock" / "mock-scripts"
 CAMPAIGN_STATE_FIELDS = ("execution_mode", "campaign_id", "campaign_version",
                          "source_manifest_sha256")
+LEDGER_FIELDS = ("input_tokens", "output_tokens", "llm_calls", "tool_calls",
+                 "wall_seconds", "actual_cost")
+AUTH_MARKERS = ("401", "403", "unauthorized", "authentication",
+                "invalid_api_key", "auth_failure", "permission_denied",
+                "insufficient_balance", "insufficient_quota")
+INFRA_MARKERS = ("api", "transport", "timeout", "connection", "ratelimit",
+                 "rate_limit", "5xx", "server_error", "crashed")
+FORBIDDEN_ATTEMPT_FILES = ("trace.jsonl", "report.json", "evaluation.json",
+                           "budget.json", "memory_retrieval_audit.json",
+                           "repeat_summary.json", "skills_injection_proof.json")
+FROZEN_OVERRIDE_FLAGS = ("budget_override", "policy_override", "prompt_override")
 
 
 def now_iso():
@@ -201,58 +223,43 @@ def cost_and_models(report, price_table):
     }
 
 
-def budget_violations(cumulative, budget_cfg):
-    violations = []
-    for key, limit_key in (("input_tokens", "max_total_input_tokens"),
-                           ("output_tokens", "max_total_output_tokens")):
-        limit = budget_cfg.get(limit_key)
-        if limit is not None and cumulative.get(key, 0) > limit:
-            violations.append(f"{key}_exceeded_{limit_key}")
-    cost_limit = budget_cfg.get("max_total_actual_cost")
-    actual = cumulative.get("actual_cost")
-    if cost_limit is not None and actual is not None and actual > cost_limit:
-        violations.append("actual_cost_exceeded_max_total_actual_cost")
-    return violations
+# ---------------------------------------------------------------------------
+# P0-3: clean per-attempt directories and immutable attempt ledger
+# ---------------------------------------------------------------------------
+
+def next_attempt_id(run_dir, attempt_number):
+    """Allocate a never-reused attempt-<id> under a cell's run_dir."""
+    run_dir = Path(run_dir)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    candidate = run_dir / f"attempt-{attempt_number:04d}"
+    if not candidate.exists():
+        return f"attempt-{attempt_number:04d}", candidate
+    candidate = run_dir / f"attempt-{attempt_number:04d}-{stamp}"
+    if candidate.exists():
+        candidate = run_dir / f"attempt-{attempt_number:04d}-{stamp}-{os.getpid()}"
+    return candidate.name, candidate
 
 
-def update_heartbeat(campaign_dir, spec, phase, state, attempt):
-    payload = {
-        "timestamp": now_iso(), "phase": phase, "order_index": spec["index"],
-        "block": spec["block"], "run_id": spec["run_id"],
-        "task_id": spec["task_id"], "repeat": spec["repeat"],
-        "arm": spec["arm"], "attempt": attempt,
-        "completed": len(state["completed"]), "failed": len(state["failed"]),
-        "invalid": len(state["invalid"]), "pid": os.getpid(),
-    }
-    audit.write_json_atomic(Path(campaign_dir) / "heartbeat.json", payload)
-    audit.write_json_atomic(Path(campaign_dir) / "heartbeat" /
-                            (spec["task_id"] + ".json"), payload)
-    return payload
+def assert_clean_attempt_dir(task_dir):
+    """Refuse to launch into any directory holding inherited attempt evidence."""
+    task_dir = Path(task_dir)
+    if task_dir.exists():
+        inherited = [p.name for p in task_dir.iterdir()]
+        if inherited or any((task_dir / name).exists() for name in FORBIDDEN_ATTEMPT_FILES):
+            raise SystemExit(f"ATTEMPT DIR NOT CLEAN — refusing inherited evidence: "
+                             f"{task_dir} contains {sorted(inherited)}")
+    return task_dir
 
 
-def preserve_failure_scene(campaign_dir, task_dir, run_id, attempt):
-    dest = (Path(campaign_dir) / "failures" /
-            f"{run_id.replace('/', '__')}-attempt{attempt}-"
-            f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if Path(task_dir).is_dir():
-        shutil.copytree(task_dir, dest, dirs_exist_ok=True)
-    return dest
-
-
-def should_retry(entry, report, attempt, retry_limit):
-    if attempt > retry_limit:
-        return False
-    exit_code = entry.get("exit_code")
-    if exit_code not in (0, 1) or report.get("status") == "crashed":
-        return True
-    failure = str(report.get("failure") or "").lower()
-    return any(token in failure for token in
-               ("api", "transport", "timeout", "connection", "ratelimit"))
-
-
-def write_repeat_summary(task_dir, spec, entry, report_info, attempt,
-                         mock_mode, mock_script, manifest):
+def promote_selected_attempt(run_dir, task_dir, spec, entry, report_info,
+                             attempt, attempt_id, mock_mode, mock_script,
+                             manifest):
+    """Copy ONLY the selected attempt's evidence to the canonical cell dir."""
+    run_dir, task_dir = Path(run_dir), Path(task_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    for item in sorted(task_dir.iterdir()):
+        if item.is_file():
+            shutil.copy2(item, run_dir / item.name)
     summary = {
         "campaign_id": manifest["campaign_id"],
         "campaign_version": manifest["campaign_version"],
@@ -264,7 +271,9 @@ def write_repeat_summary(task_dir, spec, entry, report_info, attempt,
         "run_id": spec["run_id"], "order_index": spec["index"],
         "block": spec["block"], "task_id": spec["task_id"],
         "repeat": spec["repeat"], "arm": spec["arm"],
-        "attempt": attempt, "condition": entry.get("condition"),
+        "attempt": attempt, "attempt_id": attempt_id,
+        "attempt_dir": str(task_dir),
+        "condition": entry.get("condition"),
         "valid": (entry.get("experiment_audit") or {}).get("valid") is True
                  and entry.get("condition") == spec["arm"],
         "experiment_audit": entry.get("experiment_audit"),
@@ -279,11 +288,355 @@ def write_repeat_summary(task_dir, spec, entry, report_info, attempt,
         "timestamp": now_iso(),
         **report_info,
     }
-    return audit.write_json_atomic(Path(task_dir) / "repeat_summary.json", summary)
+    return audit.write_json_atomic(run_dir / "repeat_summary.json", summary)
+
+
+def attempt_ledger_path(out_root):
+    return Path(out_root) / "attempt_ledger.json"
+
+
+def append_attempt_ledger(out_root, record, manifest, events_path=None):
+    """Append one immutable per-attempt accounting entry immediately."""
+    entry = dict(record)
+    for key in ("timestamp", "campaign_id", "campaign_version", "execution_mode",
+                "source_manifest_sha256", "run_id", "attempt_id"):
+        if entry.get(key) is None:
+            raise SystemExit(f"ATTEMPT LEDGER INCOMPLETE: missing {key}")
+    audit.check_state_identity(entry, manifest)
+    for field in LEDGER_FIELDS:
+        entry.setdefault(field, None)
+    entry.setdefault("status", "unknown")
+    entry.setdefault("failure_reason", None)
+    path = attempt_ledger_path(out_root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    if events_path is not None:
+        append_event(events_path, {"event": "attempt_ledger_appended",
+                                   "run_id": entry["run_id"],
+                                   "attempt_id": entry["attempt_id"],
+                                   "input_tokens": entry["input_tokens"],
+                                   "output_tokens": entry["output_tokens"],
+                                   "failure_reason": entry["failure_reason"]})
+    return entry
+
+
+def read_attempt_ledger(out_root, manifest=None):
+    """Read all immutable attempt ledger entries; reject identity drift."""
+    path = attempt_ledger_path(out_root)
+    if not path.is_file():
+        return []
+    entries = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        entry = json.loads(line)
+        if manifest is not None:
+            audit.check_state_identity(entry, manifest)
+        entries.append(entry)
+    return entries
+
+
+def rebuild_cumulative_from_ledger(entries):
+    """Rebuild cumulative budget from ALL attempts (including failures)."""
+    cumulative = {key: 0 for key in LEDGER_FIELDS}
+    known_costs = []
+    for entry in entries:
+        for key in ("input_tokens", "output_tokens", "llm_calls", "tool_calls",
+                    "wall_seconds"):
+            value = entry.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                cumulative[key] += value
+        if entry.get("actual_cost") is not None:
+            known_costs.append(float(entry["actual_cost"]))
+    cumulative["input_tokens"] = int(cumulative["input_tokens"])
+    cumulative["output_tokens"] = int(cumulative["output_tokens"])
+    cumulative["llm_calls"] = int(cumulative["llm_calls"])
+    cumulative["tool_calls"] = int(cumulative["tool_calls"])
+    cumulative["wall_seconds"] = round(cumulative["wall_seconds"], 3)
+    cumulative["actual_cost"] = round(sum(known_costs), 6) if known_costs else None
+    cumulative["attempt_count"] = len(entries)
+    return cumulative
+
+
+def validate_ledger_budget(cumulative, budget_cfg):
+    violations = []
+    for key, limit_key in (("input_tokens", "max_total_input_tokens"),
+                           ("output_tokens", "max_total_output_tokens"),
+                           ("wall_seconds", "max_total_wall_seconds")):
+        limit = budget_cfg.get(limit_key)
+        if limit is not None and cumulative.get(key, 0) > limit:
+            violations.append(f"{key}_exceeded_{limit_key}")
+    cost_limit = budget_cfg.get("max_total_actual_cost")
+    actual = cumulative.get("actual_cost")
+    if cost_limit is not None and actual is not None and actual > cost_limit:
+        violations.append("actual_cost_exceeded_max_total_actual_cost")
+    return violations
+
+
+def reservation_violations(cumulative, remaining_runs, budget_cfg):
+    """Reserve conservative per-run input/output/wall before the next launch."""
+    violations = []
+    for key, limit_key, reserve_key in (
+            ("input_tokens", "max_total_input_tokens",
+             "reserve_input_tokens_per_run"),
+            ("output_tokens", "max_total_output_tokens",
+             "reserve_output_tokens_per_run"),
+            ("wall_seconds", "max_total_wall_seconds",
+             "reserve_wall_seconds_per_run")):
+        limit = budget_cfg.get(limit_key)
+        reserve = budget_cfg.get(reserve_key)
+        if limit is None or reserve is None:
+            continue
+        projected = cumulative.get(key, 0) + remaining_runs * reserve
+        if projected > limit:
+            violations.append(f"reservation_insufficient_{key}: "
+                              f"projected={projected} limit={limit}"
+                              f" remaining={remaining_runs} reserve={reserve}")
+    if budget_cfg.get("price_table") is None:
+        violations = [v for v in violations if not v.startswith("actual_cost")]
+    return violations
+
+
+def classify_attempt_failure(entry, report):
+    """Return (failure_reason, is_auth_failure, is_infra_failure)."""
+    exit_code = entry.get("exit_code")
+    status = str(report.get("status") or "")
+    text = " ".join(str(report.get(key) or "") for key in
+                    ("failure", "error", "stderr_tail", "final_summary")).lower()
+    combined = f"{status.lower()} {text}"
+    is_auth = any(marker in combined for marker in AUTH_MARKERS)
+    failure = str(report.get("failure") or "").lower()
+    is_infra = (exit_code not in (0, 1) or status == "crashed"
+                or any(marker in combined for marker in INFRA_MARKERS)
+                or any(token in failure for token in
+                       ("api", "transport", "timeout", "connection", "ratelimit")))
+    if is_auth:
+        return "auth_failure", True, True
+    if is_infra:
+        return ("infrastructure_failure:" + (status or f"exit_{exit_code}")
+                if status or exit_code not in (0, 1) else "infrastructure_failure",
+                False, True)
+    return None, False, False
+
+
+def consecutive_infra_failures(entries):
+    """Count trailing failed attempts from the immutable ledger."""
+    count = 0
+    for entry in reversed(entries):
+        reason = str(entry.get("failure_reason") or "")
+        if reason and (reason.startswith("infrastructure_failure")
+                       or reason == "auth_failure"):
+            count += 1
+        else:
+            break
+    return count
+
+
+# ---------------------------------------------------------------------------
+# Independent 60-second heartbeat during a task run
+# ---------------------------------------------------------------------------
+
+def update_heartbeat(campaign_dir, spec, phase, state, attempt, extra=None):
+    payload = {
+        "timestamp": now_iso(), "phase": phase, "order_index": spec["index"],
+        "block": spec["block"], "run_id": spec["run_id"],
+        "task_id": spec["task_id"], "repeat": spec["repeat"],
+        "arm": spec["arm"], "attempt": attempt,
+        "completed": len(state["completed"]), "failed": len(state["failed"]),
+        "invalid": len(state["invalid"]), "pid": os.getpid(),
+    }
+    if extra:
+        payload.update(extra)
+    audit.write_json_atomic(Path(campaign_dir) / "heartbeat.json", payload)
+    audit.write_json_atomic(Path(campaign_dir) / "heartbeat_live.json", payload)
+    audit.write_json_atomic(Path(campaign_dir) / "heartbeat" /
+                            (spec["task_id"] + ".json"), payload)
+    return payload
+
+
+def start_heartbeat_thread(campaign_dir, spec, state, attempt, interval=60.0):
+    """Update heartbeat_live.json every `interval` seconds while a run executes."""
+    stop = threading.Event()
+    started = time.monotonic()
+    first = {"timestamp": now_iso(), "phase": "during_run",
+             "order_index": spec["index"], "block": spec["block"],
+             "run_id": spec["run_id"], "task_id": spec["task_id"],
+             "repeat": spec["repeat"], "arm": spec["arm"],
+             "attempt": attempt, "pid": os.getpid(),
+             "elapsed_seconds": 0.0}
+    audit.write_json_atomic(Path(campaign_dir) / "heartbeat_live.json", first)
+
+    def loop():
+        while not stop.wait(interval):
+            payload = dict(first)
+            payload.update({"timestamp": now_iso(),
+                            "elapsed_seconds": round(time.monotonic() - started, 2),
+                            "completed": len(state["completed"]),
+                            "failed": len(state["failed"]),
+                            "invalid": len(state["invalid"])})
+            audit.write_json_atomic(Path(campaign_dir) / "heartbeat_live.json",
+                                    payload)
+
+    thread = threading.Thread(target=loop, name="g02-heartbeat", daemon=True)
+    thread.start()
+    return thread, stop
+
+
+def preserve_failure_scene(campaign_dir, task_dir, run_id, attempt_id):
+    """Copy a failed attempt immutably; never overwrite or mutate the scene."""
+    dest = (Path(campaign_dir) / "failures" /
+            f"{run_id.replace('/', '__')}-{attempt_id}-"
+            f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if Path(task_dir).is_dir():
+        shutil.copytree(task_dir, dest, dirs_exist_ok=False)
+    return dest
+
+
+def should_retry(entry, report, attempt, retry_limit, is_infra=False):
+    if attempt > retry_limit:
+        return False
+    exit_code = entry.get("exit_code")
+    if exit_code not in (0, 1) or report.get("status") == "crashed":
+        return True
+    failure = str(report.get("failure") or "").lower()
+    return is_infra or any(token in failure for token in
+                           ("api", "transport", "timeout", "connection", "ratelimit"))
+
+
+# ---------------------------------------------------------------------------
+# Long-run safeguards and COMPLETED gate
+# ---------------------------------------------------------------------------
+
+def validate_real_cli(args, budget_cfg, mode):
+    """Formal CLI cannot override frozen policy/budget/prompt or skip flock."""
+    for flag in FROZEN_OVERRIDE_FLAGS:
+        if getattr(args, flag, False):
+            raise SystemExit(
+                f"FROZEN POLICY OVERRIDE REJECTED: --{flag.replace('_', '-')} "
+                "requires a new frozen manifest")
+    if mode != "real":
+        return
+    if args.no_flock:
+        raise SystemExit("REAL MODE FORBIDS --no-flock: flock serialization required")
+    if args.max_runs is not None:
+        raise SystemExit("REAL MODE FORBIDS --max-runs: frozen 180-run matrix only")
+    if args.max_iterations != 3:
+        raise SystemExit("REAL MODE FORBIDS --max-iterations override: frozen policy")
+    retry_default = int(budget_cfg.get("runner_retry_limit", 1))
+    if args.retry_limit is not None and args.retry_limit != retry_default:
+        raise SystemExit("REAL MODE FORBIDS --retry-limit override: frozen policy")
+    if args.mock_scripts != DEFAULT_MOCK_SCRIPTS:
+        raise SystemExit("REAL MODE FORBIDS --mock-scripts")
+
+
+def read_pause_flag(out_root):
+    path = Path(out_root) / "pause.flag"
+    return path.is_file()
+
+
+def write_pause_state(out_root, reason, details=None):
+    payload = {"timestamp": now_iso(), "status": "PAUSED", "reason": reason,
+               "details": details or {}}
+    audit.write_json_atomic(Path(out_root) / "pause_state.json", payload)
+    return payload
+
+
+def completion_gate(manifest, state, task_index, comparison, cumulative,
+                    events_path, ledger, mode):
+    """Strict COMPLETED gate; every listed condition must hold."""
+    violations = []
+    expected_runs = len(task_index) * len(G01_ARMS) * REPEATS
+    completed = set(state["completed"])
+    invalid = set(state["invalid"])
+    failed = set(state["failed"])
+    if len(completed) != expected_runs:
+        violations.append(f"completed_runs_{len(completed)}_of_{expected_runs}")
+    if invalid:
+        violations.append(f"invalid_experiment_runs_{len(invalid)}")
+    if failed:
+        violations.append(f"failed_runs_{len(failed)}")
+    if completed & invalid or completed & failed:
+        violations.append("overlapping_completed_invalid_or_failed")
+    blocks_complete = 0
+    for block in range(45):
+        cells = [spec for spec in manifest["task_order"] if spec["block"] == block]
+        if len(cells) == len(G01_ARMS) and all(c["run_id"] in completed for c in cells):
+            blocks_complete += 1
+    if blocks_complete != 45:
+        violations.append(f"complete_paired_blocks_{blocks_complete}_of_45")
+    if comparison is None:
+        violations.append("strict_comparison_missing")
+    else:
+        validation = comparison.get("validation") or {}
+        for key in ("strict_pairing", "version_check", "execution_mode_check"):
+            if validation.get(key) != ("passed" if key != "version_check" else "clean"):
+                violations.append(f"comparison_{key}_{validation.get(key)}")
+        for key in ("duplicates", "missing_cells", "extra_cells", "bad_records",
+                    "path_mismatches", "contamination", "invalid_count"):
+            if comparison.get(key, validation.get(key, 0)):
+                violations.append(f"comparison_{key}_nonzero")
+        if comparison.get("invalid_experiment_runs") and any(
+                comparison["invalid_experiment_runs"].values()):
+            violations.append("comparison_invalid_experiment_runs_nonzero")
+    identity_errors = []
+    if events_path.is_file():
+        for line in events_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if event.get("event") in ("identity_mismatch",
+                                      "identity_violation",
+                                      "comparison_rejected"):
+                identity_errors.append(event)
+    if identity_errors:
+        violations.append(f"identity_errors_{len(identity_errors)}")
+    contamination = []
+    if mode == "real":
+        for entry in ledger:
+            if entry.get("execution_mode") != "real":
+                contamination.append("ledger_non_real_execution_mode")
+            if entry.get("mock_mode") is not None or entry.get("mock_script") is not None:
+                contamination.append("ledger_mock_evidence")
+        if any(marker in json.dumps(comparison or {}, ensure_ascii=False,
+                                    default=str)
+               for marker in ("mock-model", "DRY_RUN_MOCK_NOT_REAL_API_RESULTS")):
+            contamination.append("comparison_mock_marker")
+    else:
+        for entry in ledger:
+            if entry.get("execution_mode") != "mock":
+                contamination.append("ledger_non_mock_execution_mode")
+    if contamination:
+        violations.append("mock_contamination_" +
+                           "_".join(sorted(set(contamination))[:5]))
+    ledger_run_ids = {e.get("run_id") for e in ledger}
+    missing_ledger = sorted({spec["run_id"] for spec in manifest["task_order"]}
+                            - ledger_run_ids)
+    if missing_ledger:
+        violations.append(f"missing_attempt_ledger_{len(missing_ledger)}")
+    rebuilt = rebuild_cumulative_from_ledger(ledger)
+    for key in ("input_tokens", "output_tokens", "llm_calls", "tool_calls"):
+        if rebuilt.get(key) != cumulative.get(key):
+            violations.append(f"cumulative_ledger_mismatch_{key}")
+    status = ("COMPLETED" if mode == "real" else "MOCK_COMPLETED") if not violations \
+        else ("REJECTED" if len(completed) == expected_runs else "INCOMPLETE")
+    return {"status": status, "valid": not violations, "violations": violations,
+            "completed_runs": len(completed), "invalid_runs": len(invalid),
+            "failed_runs": len(failed), "complete_paired_blocks": blocks_complete,
+            "identity_errors": len(identity_errors),
+            "mock_contamination": len(contamination),
+            "attempt_ledger_entries": len(ledger),
+            "cumulative": cumulative}
 
 
 def finalize_comparison(args, manifest, state, task_index, events_path,
-                        cumulative, models_seen, mock_mode):
+                        cumulative, models_seen, mock_mode, ledger):
     out_root = Path(args.out_root)
     expected_runs = len(task_index) * len(G01_ARMS) * REPEATS
     payload = {
@@ -307,13 +660,17 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
                    "returned": sorted(models_seen)},
         "state": state,
     }
-    if len(state["completed"]) != expected_runs or state["failed"]:
-        payload["status"] = "incomplete_matrix"
+    if len(state["completed"]) != expected_runs or state["failed"] or state["invalid"]:
+        gate = completion_gate(manifest, state, task_index, None, cumulative,
+                               events_path, ledger, manifest["execution_mode"])
+        payload["status"] = gate["status"]
+        payload["completion_gate"] = gate
         payload["comparison_error"] = (
-            "comparison skipped: completed runs do not cover all 180 cells")
+            "comparison skipped: completed runs do not cover all 180 valid cells")
         audit.write_json_atomic(out_root / "G02_RESULTS.json", payload)
         append_event(events_path, {"event": "comparison_skipped",
-                                   "reason": "incomplete_matrix"})
+                                   "reason": "incomplete_matrix",
+                                   "gate_violations": gate["violations"]})
         return payload
     try:
         comparison = compare_c6_arms.build_comparison(
@@ -327,7 +684,10 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
         append_event(events_path, {"event": "comparison_rejected",
                                    "error": str(exc)})
         raise SystemExit(f"G02 COMPARISON REJECTED: {exc}") from exc
-    payload["status"] = "mock_complete" if mock_mode else "complete"
+    gate = completion_gate(manifest, state, task_index, comparison, cumulative,
+                           events_path, ledger, manifest["execution_mode"])
+    payload["status"] = gate["status"]
+    payload["completion_gate"] = gate
     payload["comparison"] = comparison
     payload["arms"] = comparison["arms"]
     payload["pairs_vs_base"] = comparison["pairs_vs_base"]
@@ -337,8 +697,12 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
               if mock_mode else "Real DeepSeek Flash campaign")
     lines = ["# G-02 180-run paired campaign results", "",
              f"- {banner}",
+             f"- campaign_id: `{manifest['campaign_id']}`",
+             f"- execution_mode: `{manifest['execution_mode']}`",
+             f"- source_manifest_sha256: `{manifest['source_manifest_sha256']}`",
              f"- campaign_version: `{manifest['campaign_version']}`",
              f"- git_commit: `{manifest['git_commit']}`",
+             f"- status: `{gate['status']}`",
              f"- repeats: {REPEATS}, arms: {', '.join(G01_ARMS)}, "
              f"tasks: {len(task_index)}, runs: {expected_runs}",
              f"- validation: `{json.dumps(comparison['validation'])}`",
@@ -365,8 +729,55 @@ def finalize_comparison(args, manifest, state, task_index, events_path,
     (out_root / "G02_RESULTS.md").write_text("\n".join(lines) + "\n",
                                              encoding="utf-8")
     append_event(events_path, {"event": "comparison_completed",
-                               "validation": comparison["validation"]})
+                               "validation": comparison["validation"],
+                               "completion_status": gate["status"]})
     return payload
+
+
+def read_only_status(args, full_manifest, manifest, mode):
+    """Read-only preflight/status check: validates identity, state and ledger."""
+    out_root = Path(args.out_root)
+    verdict = audit.validate_manifest(full_manifest, root=ROOT)
+    state_path = out_root / "state.json"
+    state = load_state(state_path, manifest) if state_path.is_file() else {}
+    ledger = read_attempt_ledger(out_root, manifest)
+    cumulative = rebuild_cumulative_from_ledger(ledger)
+    budget_cfg = manifest["budget_config"]
+    order = audit.build_task_order(sorted(compare_c6_arms._task_index()),
+                                   arms=G01_ARMS, repeats=REPEATS,
+                                   seed=manifest["random_seed"])
+    remaining = sum(1 for spec in order
+                    if spec["run_id"] not in set(state.get("completed") or []))
+    return {
+        "status": "READ_ONLY_PREFLIGHT",
+        "execution_mode": mode,
+        "campaign_id": manifest["campaign_id"],
+        "campaign_version": manifest["campaign_version"],
+        "out_root": str(out_root),
+        "source_manifest_sha256": manifest["source_manifest_sha256"],
+        "manifest_valid": verdict["valid"],
+        "manifest_violations": verdict["violations"],
+        "git_head": verdict["git_head"],
+        "state_present": state_path.is_file(),
+        "state_identity_valid": bool(state),
+        "pause_flag": read_pause_flag(out_root),
+        "completed": len(state.get("completed") or []),
+        "failed": len(state.get("failed") or []),
+        "invalid": len(state.get("invalid") or []),
+        "remaining_runs": remaining,
+        "attempt_ledger_entries": len(ledger),
+        "cumulative": cumulative,
+        "budget_violations": validate_ledger_budget(cumulative, budget_cfg),
+        "reservation_violations": reservation_violations(
+            cumulative, remaining, budget_cfg),
+        "budget_defaults": {
+            key: budget_cfg.get(key) for key in (
+                "max_total_input_tokens", "max_total_output_tokens",
+                "max_total_wall_seconds", "reserve_input_tokens_per_run",
+                "reserve_output_tokens_per_run", "reserve_wall_seconds_per_run",
+                "heartbeat_interval_seconds", "max_total_actual_cost",
+                "price_table")},
+    }
 
 
 def main(argv=None):
@@ -385,12 +796,20 @@ def main(argv=None):
                         help="DISABLED: must never launch real 180 API runs")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--max-runs", type=int, default=None,
-                        help="Partial execution cap for diagnostics; "
-                             "skips final comparison")
+                        help="Mock diagnostics only; skips final comparison")
     parser.add_argument("--max-iterations", type=int, default=3)
     parser.add_argument("--retry-limit", type=int, default=None)
     parser.add_argument("--no-flock", action="store_true",
                         help="Skip flock acquisition (unit tests only)")
+    parser.add_argument("--status-only", action="store_true",
+                        help="Read-only identity/state/ledger preflight; no writes")
+    parser.add_argument("--pause", action="store_true",
+                        help="Write pause.flag safely; no API/GPU/state changes")
+    parser.add_argument("--allow-partial", action="store_true",
+                        help="Mock diagnostics only: allow 0 exit on --max-runs")
+    for flag in FROZEN_OVERRIDE_FLAGS:
+        parser.add_argument("--" + flag.replace("_", "-"), action="store_true",
+                            help="Rejected: frozen policy requires a new manifest")
     if argv is None:
         argv = sys.argv[1:]
     argv = list(argv)
@@ -413,6 +832,8 @@ def main(argv=None):
         raise SystemExit("G02 REFUSING TO START: frozen manifest invalid: " +
                          "; ".join(verdict["violations"]))
     manifest = audit.mode_manifest(full_manifest, mode)
+    budget_cfg = manifest["budget_config"]
+    validate_real_cli(args, budget_cfg, mode)
     if args.out_root is None:
         args.out_root = ROOT / manifest["out_root"]
     allowed_roots = allowed_out_roots(manifest, mode)
@@ -423,6 +844,19 @@ def main(argv=None):
     if mock_mode and not args.mock_scripts.is_dir():
         raise SystemExit(f"mock scripts directory missing: {args.mock_scripts}")
     audit.assert_no_mock_contamination(args.out_root, mode, manifest)
+    if args.status_only:
+        print(json.dumps(read_only_status(args, full_manifest, manifest, mode),
+                         indent=2, ensure_ascii=False))
+        return 0
+    if args.pause:
+        pause_payload = {"timestamp": now_iso(), "execution_mode": mode,
+                         "campaign_id": manifest["campaign_id"],
+                         "source_manifest_sha256": manifest["source_manifest_sha256"],
+                         "reason": "operator_safe_pause"}
+        audit.write_json_atomic(Path(args.out_root) / "pause.flag", pause_payload)
+        print(json.dumps({"status": "PAUSE_FLAG_WRITTEN",
+                          "pause_flag": str(Path(args.out_root) / "pause.flag")}))
+        return 0
 
     task_index = compare_c6_arms._task_index()
     contexts = build_arm_contexts(manifest)
@@ -432,14 +866,16 @@ def main(argv=None):
         raise SystemExit(f"existing campaign state {state_path}; pass --resume")
     state = load_state(state_path, manifest) if args.resume else load_state(None, manifest)
     order = verify_task_order(manifest, task_index, args.out_root)
+    ledger = read_attempt_ledger(args.out_root, manifest)
+    cumulative = rebuild_cumulative_from_ledger(ledger)
+    state["cumulative"] = cumulative
     env = build_env(mock_mode)
     save_state(state_path, state, manifest)
-    budget_cfg = manifest["budget_config"]
     retry_limit = (args.retry_limit if args.retry_limit is not None
                    else int(budget_cfg.get("runner_retry_limit", 1)))
     backoff = float(budget_cfg.get("runner_retry_backoff_seconds", 5.0))
+    heartbeat_interval = float(budget_cfg.get("heartbeat_interval_seconds", 60.0))
     oracles = load_task_oracles()
-    cumulative = dict(state["cumulative"])
 
     with gpu_lock(manifest["runtime_env"]["flock"], enabled=not args.no_flock):
         append_event(events_path, {
@@ -448,7 +884,8 @@ def main(argv=None):
             "source_manifest_sha256": manifest["source_manifest_sha256"],
             "mock_mode": "mock_script" if mock_mode else None,
             "resume": args.resume, "manifest": str(args.manifest),
-            "campaign_version": manifest["campaign_version"], "total_runs": len(order)})
+            "campaign_version": manifest["campaign_version"], "total_runs": len(order),
+            "ledger_entries": len(ledger), "cumulative": cumulative})
         append_event(events_path, {
             "event": "manifest_validated", "valid": True,
             "violations": [], "task_order_runs": len(order),
@@ -457,9 +894,30 @@ def main(argv=None):
             "arm_config_sha256": manifest["arm_config_sha256"]})
         models_seen = set()
         processed = 0
+        pause_reason = None
         for spec in order[:args.max_runs]:
-            violations = budget_violations(cumulative, budget_cfg)
+            # Re-validate critical source files before each task launch.
+            live_verdict = audit.validate_manifest(full_manifest, root=ROOT)
+            if not live_verdict["valid"]:
+                raise SystemExit(
+                    "SOURCE MANIFEST DRIFT BEFORE LAUNCH: " +
+                    "; ".join(live_verdict["violations"][:10]))
+            if read_pause_flag(args.out_root):
+                pause_reason = "operator_pause_flag"
+                write_pause_state(args.out_root, pause_reason,
+                                  {"run_id": spec["run_id"]})
+                append_event(events_path, {"event": "paused_by_operator",
+                                           "run_id": spec["run_id"]})
+                break
+            violations = validate_ledger_budget(cumulative, budget_cfg)
+            unfinished = sum(1 for s in order
+                             if s["run_id"] not in set(state["completed"]))
+            violations += reservation_violations(cumulative, unfinished, budget_cfg)
             if violations:
+                pause_reason = "budget_exhausted_or_reservation_insufficient"
+                write_pause_state(args.out_root, pause_reason,
+                                  {"violations": violations,
+                                   "cumulative": cumulative})
                 append_event(events_path, {"event": "budget_exhausted",
                                            "violations": violations,
                                            "cumulative": cumulative})
@@ -468,15 +926,15 @@ def main(argv=None):
             arm = spec["arm"]
             ctx = contexts[arm]
             task = task_index[spec["task_id"]]
-            task_dir = args.out_root / run_id
-            eval_path = task_dir / "evaluation.json"
+            run_dir = args.out_root / run_id
+            eval_path = run_dir / "evaluation.json"
             attempt = 0
             entry = None
 
             if args.resume and eval_path.is_file():
                 existing = json.loads(eval_path.read_text(encoding="utf-8"))
                 verdict = audit.verify_resume_evidence(
-                    task_dir, existing, ctx["arm_cfg"], manifest,
+                    run_dir, existing, ctx["arm_cfg"], manifest,
                     expected_execution_mode=mode)
                 if verdict["valid"]:
                     if run_id not in state["completed"]:
@@ -489,15 +947,16 @@ def main(argv=None):
                     else:
                         state["invalid"] = [x for x in state["invalid"] if x != run_id]
                     state["failed"] = [x for x in state["failed"] if x != run_id]
+                    state["cumulative"] = cumulative
                     save_state(state_path, state, manifest)
                     append_event(events_path, {"event": "resume_skipped",
                                                "run_id": run_id,
                                                "condition": existing.get("condition")})
                     processed += 1
                     continue
-                audit.quarantine_invalid_resume(task_dir, existing, verdict["violations"])
+                audit.quarantine_invalid_resume(run_dir, existing, verdict["violations"])
                 scene = audit.prepare_rerun_dir(
-                    task_dir, failure_root=args.out_root / "failures")
+                    run_dir, failure_root=args.out_root / "failures")
                 if run_id not in state["resume_invalidated"]:
                     state["resume_invalidated"].append(run_id)
                 if run_id not in state["invalid"]:
@@ -509,23 +968,37 @@ def main(argv=None):
 
             mock_script = (args.mock_scripts / f"{spec['task_id']}.json"
                            if mock_mode else None)
-            run_args = argparse.Namespace(
-                arm=arm, memory=ctx["condition"]["memory"],
-                skills=ctx["condition"]["skills"], repeat=spec["repeat"],
-                out_root=args.out_root, llm_config=driver.DEFAULT_LLM,
-                mock_script=mock_script, max_iterations=args.max_iterations,
-                resume=False, formal=True, manifest=manifest)
             report_info = {}
+            selected_dir = None
+            selected_attempt_id = None
             for attempt in range(1, retry_limit + 2):
-                update_heartbeat(args.out_root, spec, "before_run", state, attempt)
+                attempt_id, task_dir = next_attempt_id(run_dir, attempt)
+                assert_clean_attempt_dir(task_dir)
+                run_args = argparse.Namespace(
+                    arm=arm, memory=ctx["condition"]["memory"],
+                    skills=ctx["condition"]["skills"], repeat=spec["repeat"],
+                    out_root=args.out_root, llm_config=driver.DEFAULT_LLM,
+                    mock_script=mock_script, max_iterations=args.max_iterations,
+                    resume=False, formal=True, manifest=manifest,
+                    attempt_dir=task_dir, attempt_id=attempt_id)
+                update_heartbeat(args.out_root, spec, "before_run", state, attempt,
+                                 {"attempt_id": attempt_id})
                 append_event(events_path, {"event": "run_started",
                                            "run_id": run_id, "attempt": attempt,
+                                           "attempt_id": attempt_id,
+                                           "attempt_dir": str(task_dir),
                                            "order_index": spec["index"],
                                            "block": spec["block"], "arm": arm})
-                entry = driver.run_one(
-                    task, oracles[spec["task_id"]], run_args,
-                    ctx["skills_text"], ctx["skills_proof"], env,
-                    ctx["snapshot"], ctx["arm_cfg"])
+                hb_thread, hb_stop = start_heartbeat_thread(
+                    args.out_root, spec, state, attempt, heartbeat_interval)
+                try:
+                    entry = driver.run_one(
+                        task, oracles[spec["task_id"]], run_args,
+                        ctx["skills_text"], ctx["skills_proof"], env,
+                        ctx["snapshot"], ctx["arm_cfg"], attempt_dir=task_dir)
+                finally:
+                    hb_stop.set()
+                    hb_thread.join(timeout=1.0)
                 report_path = task_dir / "report.json"
                 report = (json.loads(report_path.read_text(encoding="utf-8"))
                           if report_path.is_file() else {"status": "crashed"})
@@ -534,26 +1007,93 @@ def main(argv=None):
                         report_info["model_requested"], report_info["model_actual"]]:
                     if model:
                         models_seen.add(model)
-                write_repeat_summary(task_dir, spec, entry, report_info, attempt,
-                                     mock_mode, mock_script, manifest)
-                update_heartbeat(args.out_root, spec, "after_run", state, attempt)
-                if should_retry(entry, report, attempt, retry_limit):
+                cost = report_info["cost"] or {}
+                failure_reason, is_auth, is_infra = classify_attempt_failure(
+                    entry, report)
+                write_json = audit.write_json_atomic(
+                    task_dir / "repeat_summary.json", {
+                        "campaign_id": manifest["campaign_id"],
+                        "campaign_version": manifest["campaign_version"],
+                        "execution_mode": manifest["execution_mode"],
+                        "source_manifest_sha256": manifest["source_manifest_sha256"],
+                        "run_id": run_id, "attempt": attempt,
+                        "attempt_id": attempt_id,
+                        "condition": (entry or {}).get("condition"),
+                        "mock_mode": "mock_script" if mock_mode else None,
+                        "failure_reason": failure_reason,
+                        **report_info,
+                    })
+                append_attempt_ledger(args.out_root, {
+                    "timestamp": now_iso(),
+                    "campaign_id": manifest["campaign_id"],
+                    "campaign_version": manifest["campaign_version"],
+                    "execution_mode": manifest["execution_mode"],
+                    "source_manifest_sha256": manifest["source_manifest_sha256"],
+                    "run_id": run_id, "order_index": spec["index"],
+                    "block": spec["block"], "arm": arm, "task_id": spec["task_id"],
+                    "repeat": spec["repeat"], "attempt": attempt,
+                    "attempt_id": attempt_id, "attempt_dir": str(task_dir),
+                    "input_tokens": int(cost.get("input_tokens") or 0),
+                    "output_tokens": int(cost.get("output_tokens") or 0),
+                    "llm_calls": int(cost.get("llm_calls") or 0),
+                    "tool_calls": int(cost.get("tool_calls") or 0),
+                    "wall_seconds": float(entry.get("wall_seconds")
+                                          or cost.get("elapsed_seconds") or 0.0),
+                    "actual_cost": report_info["actual_cost"],
+                    "model_requested": report_info["model_requested"],
+                    "model_actual": report_info["model_actual"],
+                    "failure_reason": failure_reason,
+                    "status": (entry or {}).get("condition")
+                              or (report.get("status") or "crashed"),
+                }, manifest, events_path)
+                ledger = read_attempt_ledger(args.out_root, manifest)
+                cumulative = rebuild_cumulative_from_ledger(ledger)
+                state["cumulative"] = cumulative
+                update_heartbeat(args.out_root, spec, "after_run", state, attempt,
+                                 {"attempt_id": attempt_id})
+                if is_auth:
+                    pause_reason = "auth_failure"
+                    write_pause_state(args.out_root, pause_reason,
+                                      {"run_id": run_id, "attempt_id": attempt_id,
+                                       "failure_reason": failure_reason})
+                    append_event(events_path, {"event": "paused_auth_failure",
+                                               "run_id": run_id,
+                                               "attempt_id": attempt_id})
+                    break
+                if consecutive_infra_failures(ledger) >= 3:
+                    pause_reason = "three_consecutive_infrastructure_failures"
+                    write_pause_state(args.out_root, pause_reason,
+                                      {"run_id": run_id, "attempt_id": attempt_id})
+                    append_event(events_path, {"event": "paused_infra_failures",
+                                               "run_id": run_id,
+                                               "attempt_id": attempt_id})
+                    break
+                if should_retry(entry, report, attempt, retry_limit, is_infra):
                     scene = preserve_failure_scene(args.out_root, task_dir,
-                                                   run_id, attempt)
+                                                   run_id, attempt_id)
                     append_event(events_path, {"event": "retry_scheduled",
                                                "run_id": run_id,
                                                "attempt": attempt,
+                                               "attempt_id": attempt_id,
+                                               "failure_reason": failure_reason,
                                                "failure_scene": str(scene)})
-                    time.sleep(backoff)
+                    if attempt < retry_limit:
+                        time.sleep(backoff)
                     continue
+                selected_dir = task_dir
+                selected_attempt_id = attempt_id
                 break
-
-            if entry is None or not eval_path.is_file():
+            if pause_reason:
+                break
+            if selected_dir is None or not selected_dir.is_dir():
                 if run_id not in state["failed"]:
                     state["failed"].append(run_id)
                 append_event(events_path, {"event": "run_failed",
                                            "run_id": run_id})
             else:
+                promote_selected_attempt(
+                    run_dir, selected_dir, spec, entry, report_info,
+                    attempt, selected_attempt_id, mock_mode, mock_script, manifest)
                 if run_id not in state["completed"]:
                     state["completed"].append(run_id)
                 state["attempts"][run_id] = attempt
@@ -568,40 +1108,46 @@ def main(argv=None):
                         "event": "model_mismatch", "run_id": run_id,
                         "model_requested": report_info.get("model_requested"),
                         "model_actual": report_info.get("model_actual")})
-            cumulative["input_tokens"] += int(report_info.get("cost", {}).get(
-                "input_tokens") or 0)
-            cumulative["output_tokens"] += int(report_info.get("cost", {}).get(
-                "output_tokens") or 0)
-            if budget_cfg.get("price_table") and report_info.get("actual_cost") is not None:
-                cumulative["actual_cost"] = round(
-                    (cumulative.get("actual_cost") or 0.0)
-                    + report_info["actual_cost"], 6)
-            state["cumulative"] = cumulative
             if run_id in state["failed"] and run_id in state["completed"]:
                 state["failed"].remove(run_id)
+            state["cumulative"] = cumulative
             save_state(state_path, state, manifest)
             append_event(events_path, {
                 "event": "run_finished", "run_id": run_id, "attempt": attempt,
+                "attempt_id": selected_attempt_id,
                 "condition": (entry or {}).get("condition"),
                 "evaluation_status": ((entry or {}).get("evaluation") or {})
                                      .get("evaluation_status"),
                 "score": ((entry or {}).get("evaluation") or {}).get("score"),
                 "model_requested": report_info.get("model_requested"),
                 "model_actual": report_info.get("model_actual"),
-                "actual_cost": report_info.get("actual_cost")})
+                "actual_cost": report_info.get("actual_cost"),
+                "cumulative": cumulative})
             processed += 1
 
-        if args.max_runs is None or processed >= len(order):
-            finalize_comparison(args, manifest, state, task_index, events_path,
-                                cumulative, models_seen, mock_mode)
+        result = None
+        if pause_reason is None and (args.max_runs is None or processed >= len(order)):
+            result = finalize_comparison(args, manifest, state, task_index,
+                                         events_path, cumulative, models_seen,
+                                         mock_mode, ledger)
         else:
+            gate = completion_gate(manifest, state, task_index, None, cumulative,
+                                   events_path, ledger, mode)
             append_event(events_path, {"event": "comparison_skipped",
-                                       "reason": "max_runs_partial"})
+                                       "reason": pause_reason or "max_runs_partial",
+                                       "gate_violations": gate["violations"]})
         append_event(events_path, {
             "event": "runner_finished", "completed": len(state["completed"]),
             "failed": len(state["failed"]), "invalid": len(state["invalid"]),
-            "cumulative": cumulative})
-    return 1 if state["failed"] else 0
+            "cumulative": cumulative, "pause_reason": pause_reason,
+            "completion_status": (result or {}).get("status")})
+    if pause_reason:
+        return 1
+    if result is not None:
+        return 0 if result.get("status") in ("COMPLETED", "MOCK_COMPLETED") else 1
+    if mock_mode and args.allow_partial and args.max_runs is not None:
+        return 0
+    return 1
 
 
 if __name__ == "__main__":

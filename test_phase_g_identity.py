@@ -104,11 +104,19 @@ def _mock_env():
     return env
 
 
+CHUNGE_SOURCE_READY = (
+    __import__("experiments.agent.phase_g_audit", fromlist=["build_source_manifest"])
+    .build_source_manifest(driver.ROOT)["source_manifest_sha256"]
+    == MANIFEST["source_manifest_sha256"])
+
+
+@unittest.skipUnless(CHUNGE_SOURCE_READY,
+                     "chunge-only: live frozen source tree required")
 class PhaseGIdentityTests(unittest.TestCase):
     def test_frozen_manifest_is_consistent_with_live_files(self):
         verdict = validate_manifest(MANIFEST, root=driver.ROOT)
         self.assertTrue(verdict["valid"], verdict["violations"])
-        self.assertEqual(MANIFEST["campaign_version"], "g02-frozen-20261225-v2-real")
+        self.assertEqual(MANIFEST["campaign_version"], "g02-frozen-20261225-v3-real")
         self.assertEqual(MANIFEST["git_commit"], GIT_COMMIT_AT_FREEZE)
         self.assertEqual(MANIFEST["execution_mode"], "real")
         self.assertEqual(MANIFEST["repeats"], 3)

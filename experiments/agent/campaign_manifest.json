@@ -1,6 +1,6 @@
 {
   "campaign_id": "phase-g02-real",
-  "campaign_version": "g02-frozen-20261225-v2-real",
+  "campaign_version": "g02-frozen-20261225-v3-real",
   "git_commit": "e3c51cc6efa5a1fa1f8bddf6279b5cbe7206d47b",
   "frozen_at": "2026-12-25",
   "git_commit_note": "Development provenance of local git HEAD at freeze; chunge has no .git. Execution identity is proven by source_manifest_sha256.",
@@ -15,10 +15,10 @@
   "skills_context_sha256": "fdfdb25c7cf93fcd5a4a24324f9e34e36383834045eda19c1d4b942408887af2",
   "phase_g_config_sha256": "ccf4e9c9e31833295d8a5502271d06b111cc440c6b03680fb8bad7c139953f19",
   "arm_config_sha256": {
-    "base": "0bab1242977f04cf53c0e76e5519737f4ca12a207fbaa53ccbe998b816734732",
-    "memory_only": "e825656036fe9096d817c6d2f3ae5ec214f8b598007b4fb5450683eec643d828",
-    "skills_only": "2070d74433bfae9bbd8a9e925be14989444e7486b43e0b8125b839f45a741358",
-    "full": "ab204b023e576321dbfdc22a43b10f483aae34b78e5ebe536e5363bb277fd8fb"
+    "base": "57e267c1de3b754d8a4fcc09d7d79eeab7203c62b357c08e40f1108ab919955b",
+    "memory_only": "328c8d146f2c78e1c73dd693189e120936baae5fd767fc90a81f9e1448377eba",
+    "skills_only": "e13035aba4b415431e625d902438eb166de667ce3964b1023aa768432563570b",
+    "full": "3db0fc4f2d1db04207e3317e3d3e5dd469b2e580bb87e08e3cccd1ffef0873a9"
   },
   "random_seed": 20261225,
   "task_order_policy": {
@@ -1485,11 +1485,16 @@
     "api_retry_limit": 4,
     "runner_retry_limit": 1,
     "runner_retry_backoff_seconds": 5.0,
-    "max_total_input_tokens": 100000000,
-    "max_total_output_tokens": 20000000,
+    "max_total_input_tokens": 18000000,
+    "max_total_output_tokens": 4000000,
+    "max_total_wall_seconds": 57600,
+    "reserve_input_tokens_per_run": 100000,
+    "reserve_output_tokens_per_run": 22000,
+    "reserve_wall_seconds_per_run": 320,
+    "heartbeat_interval_seconds": 60,
     "max_total_actual_cost": null,
     "price_table": null,
-    "actual_cost_note": "cost is None unless a real price table is configured; never fabricated"
+    "actual_cost_note": "18M input / 4M output / 16h wall reservation defaults, to be confirmed before formal launch; cost is None unless a real price table is configured, never fabricated"
   },
   "runtime_env": {
     "python": "3.10.12",
@@ -1500,40 +1505,40 @@
     "llm_config": "experiments/agent/llm-deepseek-flash.json",
     "model": "deepseek-flash"
   },
-  "source_manifest_sha256": "5af56ca92c27339cf6a7088d677f3472ca99f24b8eef4182602ff4dcfeef7896",
+  "source_manifest_sha256": "1c82e36fa19b8dcd4cbcd1a82a4251f3fad7e938ca4b42d9990514215b4bd2dc",
   "source_manifest_path": "experiments/agent/source_manifest.json",
   "mode_identities": {
     "mock": {
       "campaign_id": "phase-g02-mock",
-      "campaign_version": "g02-frozen-20261225-v2-mock",
+      "campaign_version": "g02-frozen-20261225-v3-mock",
       "execution_mode": "mock",
       "out_root": "agent-runs/g02-mock",
       "permitted_out_roots": [
         "agent-runs/g02-mock",
         "agent-runs/g02-mock-016"
       ],
-      "source_manifest_sha256": "5af56ca92c27339cf6a7088d677f3472ca99f24b8eef4182602ff4dcfeef7896",
+      "source_manifest_sha256": "1c82e36fa19b8dcd4cbcd1a82a4251f3fad7e938ca4b42d9990514215b4bd2dc",
       "arm_config_sha256": {
-        "base": "63a67d5d5de560f7e30b67a4f46d3781bfc46bc84393cf0f44a3769760d90e8e",
-        "memory_only": "fcde0cbd96aaade5a7e5f5b68b5416e831aa9f703d2cf8884fed7a839b6abb2e",
-        "skills_only": "5bd1b5def83f2ad6be603ca2b9da01cacc12c2d723ab307de7319a84c4459b6b",
-        "full": "079dc21815d596fe0b425d857d4f980a49d4e2dcf9d28900a63227d6b2de91cf"
+        "base": "a0b005ffed0dd609bbe5bb45a3a8a2d717f08a2ab5b16804683f00695dc66193",
+        "memory_only": "42fbe1601c7c4189cce82ed31813bf6361d5f909a7846efeab90b43978f91e41",
+        "skills_only": "e71081b7a55f79dbad00267ccd7d603ca936ba86c4fb968f7ab1f8d38f2ad977",
+        "full": "344a6dd6c6b0586f2275835a9da4f674c4f2e26a98f1a90c9a032ebc5e6ea6ba"
       }
     },
     "real": {
       "campaign_id": "phase-g02-real",
-      "campaign_version": "g02-frozen-20261225-v2-real",
+      "campaign_version": "g02-frozen-20261225-v3-real",
       "execution_mode": "real",
       "out_root": "agent-runs/g02-real",
       "permitted_out_roots": [
         "agent-runs/g02-real"
       ],
-      "source_manifest_sha256": "5af56ca92c27339cf6a7088d677f3472ca99f24b8eef4182602ff4dcfeef7896",
+      "source_manifest_sha256": "1c82e36fa19b8dcd4cbcd1a82a4251f3fad7e938ca4b42d9990514215b4bd2dc",
       "arm_config_sha256": {
-        "base": "0bab1242977f04cf53c0e76e5519737f4ca12a207fbaa53ccbe998b816734732",
-        "memory_only": "e825656036fe9096d817c6d2f3ae5ec214f8b598007b4fb5450683eec643d828",
-        "skills_only": "2070d74433bfae9bbd8a9e925be14989444e7486b43e0b8125b839f45a741358",
-        "full": "ab204b023e576321dbfdc22a43b10f483aae34b78e5ebe536e5363bb277fd8fb"
+        "base": "57e267c1de3b754d8a4fcc09d7d79eeab7203c62b357c08e40f1108ab919955b",
+        "memory_only": "328c8d146f2c78e1c73dd693189e120936baae5fd767fc90a81f9e1448377eba",
+        "skills_only": "e13035aba4b415431e625d902438eb166de667ce3964b1023aa768432563570b",
+        "full": "3db0fc4f2d1db04207e3317e3d3e5dd469b2e580bb87e08e3cccd1ffef0873a9"
       }
     }
   },
