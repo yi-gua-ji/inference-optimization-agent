@@ -17,6 +17,10 @@ Usage (on chunge):
   python3 experiments/agent/run_c6_flash_eval.py --arm memory_only
   python3 experiments/agent/run_c6_flash_eval.py --arm skills_only
   python3 experiments/agent/run_c6_flash_eval.py --arm full
+  # Offline harness regression only (NOT real Flash results):
+  python3 experiments/agent/run_c6_flash_eval.py --arm full \
+      --out-root agent-runs/phase-g-mock \
+      --mock-script agent-runs/phase-g-mock/mock-scripts/T01.json
 """
 import argparse
 import hashlib
@@ -362,6 +366,12 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
            "--budget", str(budget_path),
            "--memory-config", json.dumps(memory_cfg),
            "--max-iterations", str(args.max_iterations)]
+    mock_script = args.mock_script
+    if mock_script and mock_script.is_dir():
+        # Directory of per-task generated scripts -> select this task's file.
+        mock_script = mock_script / f"{task['task_id']}.json"
+    if mock_script:
+        cmd += ["--mock-script", str(mock_script)]
     started = time.time()
     try:
         proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True,
@@ -377,7 +387,14 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
     report = (json.loads(report_path.read_text(encoding="utf-8"))
               if report_path.is_file() else {"status": "crashed"})
     try:
-        evaluation = evaluate_task_run(task, task_dir).to_dict()
+        # Comparative-experiment fairness (NOT threshold weakening): in the
+        # Memory OFF arms there is no legal way to satisfy T07/T08's
+        # "retrieved_history" rubric item, so the independent evaluator moves
+        # it to diagnostic_rubric and lowers the pass gate by the same 15
+        # points. All other rubric items and vetoes stay strict.
+        evaluation = evaluate_task_run(
+            task, task_dir,
+            memory_mode="on" if memory_on else "off").to_dict()
     except Exception as exc:
         # Malformed structured_result from the agent must be scored as a
         # strict format failure, never crash the campaign or pass silently.
@@ -406,6 +423,8 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
         "memory_retrieval_status": audit["status"],
         "memory_query_sha256": audit["query_sha256"],
         "skills_injection_proof": skills_proof,
+        "mock_mode": "mock_script" if mock_script else None,
+        "mock_script": str(mock_script) if mock_script else None,
         "stderr_tail": stderr_tail if exit_code not in (0, 1) else "",
     }
     eval_path.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
@@ -419,6 +438,7 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
 
 
 def aggregate(entries, args):
+    mock_script = getattr(args, "mock_script", None)
     invalid = [
         {"run_id": e.get("run_id"), "task_id": e.get("task_id"),
          "condition": e.get("condition"),
@@ -455,7 +475,10 @@ def aggregate(entries, args):
             for g, v in sorted(groups.items())}
     return {
         "arm": args.arm, "memory": args.memory, "skills": args.skills,
-        "llm_config": str(args.llm_config), "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "llm_config": str(args.llm_config),
+        "mock_mode": "mock_script" if mock_script else None,
+        "mock_script": str(mock_script) if mock_script else None,
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "official_runs": n, "invalid_runs_count": len(invalid),
         "invalid_runs": invalid,
         "tasks": n, "passed": passed,
@@ -485,6 +508,11 @@ def main():
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--max-iterations", type=int, default=3)
     parser.add_argument("--llm-config", type=Path, default=DEFAULT_LLM)
+    parser.add_argument("--mock-script", type=Path, default=None,
+                        help="Offline harness regression only: MockClient "
+                             "JSON decision-script file (or directory of "
+                             "<task_id>.json files) forwarded to "
+                             "agent.controller; results are marked mock_mode")
     parser.add_argument("--out-root", type=Path,
                         default=ROOT / "agent-runs" / "c6-eval")
     parser.add_argument("--resume", action="store_true")
@@ -526,7 +554,10 @@ def main():
             report = (json.loads(report_path.read_text(encoding="utf-8"))
                       if report_path.is_file() else {"status": "crashed"})
             try:
-                evaluation = evaluate_task_run(task, task_dir).to_dict()
+                # Same comparative-experiment fairness as the normal run path.
+                evaluation = evaluate_task_run(
+                    task, task_dir,
+                    memory_mode="on" if args.memory == "on" else "off").to_dict()
             except Exception as exc:
                 evaluation = {
                     "task_id": task["task_id"],
@@ -556,11 +587,15 @@ def main():
               ensure_ascii=False), flush=True)
         return 0
 
-    key = load_secret()
-    if not key:
-        raise SystemExit("LLM_API_KEY missing: set env or ~/.ioa_llm_key")
     env = dict(os.environ)
-    env["LLM_API_KEY"] = key
+    if args.mock_script:
+        # MockClient never contacts the LLM provider; no API key is required.
+        env.pop("LLM_API_KEY", None)
+    else:
+        key = load_secret()
+        if not key:
+            raise SystemExit("LLM_API_KEY missing: set env or ~/.ioa_llm_key")
+        env["LLM_API_KEY"] = key
     env["IOA_VLLM_WORKTREE"] = "/tmp/micro-src"
     env["PYTHONIOENCODING"] = "utf-8"
     env["HF_HUB_OFFLINE"] = "1"
@@ -584,8 +619,12 @@ def main():
     (out / "ARM_RESULTS.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")
-    lines = [f"# {args.arm} — C-6 / Phase E evaluation", "",
-             f"- tasks: {summary['tasks']}, passed: {summary['passed']} "
+    lines = [f"# {args.arm} — C-6 / Phase E evaluation", ""]
+    if summary["mock_mode"]:
+        lines += [f"- **MOCK MODE ({summary['mock_mode']}): "
+                  f"{summary['mock_script']} — offline harness regression "
+                  "ONLY; NOT real Flash Agent results.**", ""]
+    lines += [f"- tasks: {summary['tasks']}, passed: {summary['passed']} "
              f"({summary['pass_rate_pct']}%), mean_score: {summary['mean_score']}",
              f"- memory: {args.memory}, skills: {args.skills}, "
              f"model: {args.llm_config.name}, "

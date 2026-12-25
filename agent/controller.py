@@ -284,8 +284,16 @@ def main():
     allowed = args.tools.split(",") if args.tools else None
 
     def _json_arg(raw):
-        path = Path(raw)
-        text = path.read_text(encoding="utf-8-sig") if path.is_file() else raw
+        # A JSON literal (e.g. --memory-config) can exceed the POSIX filename
+        # length limit; only probe the filesystem for short, file-like values.
+        text = raw
+        if not raw.lstrip().startswith(("{", "[")) and len(raw) < 240:
+            try:
+                path = Path(raw)
+                if path.is_file():
+                    text = path.read_text(encoding="utf-8-sig")
+            except OSError:
+                pass
         return json.loads(text)
 
     budget = Budget(**_json_arg(args.budget))
