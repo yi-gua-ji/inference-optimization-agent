@@ -13,7 +13,7 @@ campaign was **not** started. Task answers, scoring rules, prompt text,
 - Commit 1 (`31b6161`): P0-1 + P0-2 — `execution_mode` frozen identity, dual
   mode identity blocks, live `source_manifest.json` validation, mode-bound
   resume evidence and formal statistics.
-- Commit 2 (hash reported by git after final commit): P0-3 + P1 — clean
+- Commit 2 (`2e32731`): P0-3 + P1 — clean
   per-attempt directories, immutable `attempt_ledger.json`, ledger-based budget
   rebuild, pre-run reservation, 60 s heartbeat, Real-mode safeguards and
   `COMPLETED` gating.
@@ -63,16 +63,16 @@ Frozen **Mock** identity block (distinct from Real, same source hash):
 
 ## 2. Unit test counts
 
-- chunge `python3 -m unittest discover -q`: **Ran 369 tests, FAILED (failures=2,
-  skipped=1)**. The only 2 failures are the pre-existing baseline failures of
-  `test_14_serving_wrapper_runs_probe_with_fake_vllm` (duplicated discovery in
-  `evaluation/` and root; read-only candidate workspace permission error),
-  identical to the pre-change baseline.
-- Windows `python -m unittest discover -q`: **Ran 332 tests, FAILED (failures=4,
-  errors=4, skipped=26)**. All failures/errors are pre-existing environment
-  failures (skills test fixtures and `test_c4_acceptance` registration);
-  chunge-only live-source tests are skipped on Windows because Windows is
-  editing-only and lacks chunge-only source files.
+- chunge `python3 -m unittest discover -q`: **Ran 369 tests, OK (skipped=3)**
+  (final verification after all workers finished; an earlier parallel run saw
+  2 transient `test_14_serving_wrapper_runs_probe_with_fake_vllm` permission
+  failures from concurrent temp-workspace access, not reproducible alone).
+- Windows `python -m unittest discover -s <repo> -t <repo> -q`:
+  **Ran 332 tests, FAILED (failures=4, errors=10, skipped=26)**. All failures
+  and errors are pre-existing environment limitations on the editing-only
+  host: missing server-side artifacts (`weekend/aa_weekend_summary.json`,
+  `smoke.json`, capture dirs) and POSIX paths (`/home/ycg/...`), plus
+  chunge-only live-source tests skipped. All formal results use chunge.
 
 ## 3. 180-run Mock verification (frozen mock identity)
 

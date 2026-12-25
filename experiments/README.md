@@ -55,6 +55,6 @@ A/A 稳定性实验的 48 个有效轮次原始记录位于 `runs/`（20 个失�
 
 Phase D 四个可执行 Skills 见 [Skills 索引](../skills/README.md)，示例输出由真实归档产物生成；专项测试 28 项、全量 `python3 -m unittest discover -q` 304 项通过。
 
-C-6/Phase E v1–v4 为开发实验（见 [PHASE_E_RESULTS.md](agent/PHASE_E_RESULTS.md)）：v4 因 Memory ON 自动检索全部跳过、Memory OFF 仍能读取经验库，已降级且不作正式 A/B 结论；原始轨迹与失败现场保留在 `agent-runs/c6-eval/`，归档 `archives/records-2026-12-25-phase-e.zip`。有效评测见 Phase G-01 四臂预检报告 `agent/PHASE_G_PILOT_REPORT.md`；Phase G-01.5 冻结 manifest、G-02 Runner 与 180 次 MockClient 演练见 `agent/PHASE_G015_MOCK_REHEARSAL.md`，归档 `archives/records-2026-12-25-phase-g015.zip`。
+C-6/Phase E v1–v4 为开发实验（见 [PHASE_E_RESULTS.md](agent/PHASE_E_RESULTS.md)）：v4 因 Memory ON 自动检索全部跳过、Memory OFF 仍能读取经验库，已降级且不作正式 A/B 结论；原始轨迹与失败现场保留在 `agent-runs/c6-eval/`，归档 `archives/records-2026-12-25-phase-e.zip`。有效评测见 Phase G-01 四臂预检报告 `agent/PHASE_G_PILOT_REPORT.md`；Phase G-01.5 冻结 manifest、G-02 Runner 与 180 次 MockClient 演练见 `agent/PHASE_G015_MOCK_REHEARSAL.md`，归档 `archives/records-2026-12-25-phase-g015.zip`。Phase G-01.6 最终可靠性修复、就绪 preflight 与交付命令见 `agent/PHASE_G016_REPORT.md`，归档 `archives/records-2026-12-25-phase-g016.zip`。
 
 Phase F 冻结证据归档为 `archives/records-2026-12-25-phase-f.zip`（47 个关键文件，SHA-256 见同名 `.sha256`）；详细校验清单见 `acceptance-runs/c4-08-patch002/SHA256SUMS`、`acceptance-runs/c4-08-patch002-l4/SHA256SUMS` 与 `acceptance-runs/c4-08-patch002/calibration-s7-s8/SHA256SUMS`。
