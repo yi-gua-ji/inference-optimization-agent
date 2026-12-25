@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT))
 
 from agent.trace import TaskTrace  # noqa: E402
 from evaluation.evaluators import evaluate_task_run, load_task_oracles  # noqa: E402
+from experiments.agent.phase_g_audit import INVALID_CONDITION, audit_run  # noqa: E402
 from experiments.agent.phase_g_query import (  # noqa: E402
     QUERY_SOURCE, build_memory_query, canonical_query_digest,
 )
@@ -299,14 +300,35 @@ def cost_of(report):
     }
 
 
-def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot):
+def arm_condition(condition, snapshot, skills_proof):
+    """Build the exact condition dict handed to the independent auditor."""
+    return {
+        "arm": condition["arm"],
+        "memory": condition["memory"],
+        "skills": condition["skills"],
+        "db_path": (snapshot or {}).get("db_path"),
+        "snapshot_sha256": (snapshot or {}).get("snapshot_sha256"),
+        "skills_context_sha256": (skills_proof or {}).get("skills_context_sha256"),
+        "skills_names": (skills_proof or {}).get("skills_names"),
+    }
+
+
+def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot,
+            arm_cfg):
     run_id = f"{args.arm}/{task['task_id']}/r{args.repeat:02d}"
     task_dir = args.out_root / run_id
     task_dir.mkdir(parents=True, exist_ok=True)
     eval_path = task_dir / "evaluation.json"
     if args.resume and eval_path.is_file():
         data = json.loads(eval_path.read_text(encoding="utf-8"))
-        print("RESUME", run_id, data["evaluation"]["evaluation_status"], flush=True)
+        if "experiment_audit" not in data:
+            data["experiment_audit"] = audit_run(task_dir, arm_cfg)
+            data["condition"] = data["experiment_audit"]["condition"]
+            eval_path.write_text(
+                json.dumps(data, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8")
+        print("RESUME", run_id, data["evaluation"]["evaluation_status"],
+              "condition=", data.get("condition"), flush=True)
         return data
 
     prompt = build_prompt(task, oracle_data, skills_text, skills_proof)
@@ -371,6 +393,7 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot):
     audit = build_memory_retrieval_audit(task_dir, memory_cfg, snapshot)
     (task_dir / "memory_retrieval_audit.json").write_text(
         json.dumps(audit, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    experiment_audit = audit_run(task_dir, arm_cfg)
     entry = {
         "arm": args.arm, "run_id": run_id, "task_id": task["task_id"],
         "kind": task["kind"], "dataset": task["dataset"],
@@ -378,6 +401,8 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot):
         "skills": args.skills, "repeat": args.repeat,
         "exit_code": exit_code, "wall_seconds": duration,
         "cost": cost_of(report), "evaluation": evaluation,
+        "condition": experiment_audit["condition"],
+        "experiment_audit": experiment_audit,
         "memory_retrieval_status": audit["status"],
         "memory_query_sha256": audit["query_sha256"],
         "skills_injection_proof": skills_proof,
@@ -388,20 +413,33 @@ def run_one(task, oracle_data, args, skills_text, skills_proof, env, snapshot):
     print(run_id, "exit=", exit_code, "status=", report.get("status"),
           "eval=", evaluation["evaluation_status"],
           "score=", evaluation["score"], "wall=", duration,
-          "retrieval=", audit["status"], flush=True)
+          "retrieval=", audit["status"],
+          "condition=", entry["condition"], flush=True)
     return entry
 
 
 def aggregate(entries, args):
-    n = len(entries)
-    passed = sum(1 for e in entries
+    invalid = [
+        {"run_id": e.get("run_id"), "task_id": e.get("task_id"),
+         "condition": e.get("condition"),
+         "violations": (e.get("experiment_audit") or {}).get("violations", [])}
+        for e in entries
+        if e.get("condition") == INVALID_CONDITION
+        or (e.get("experiment_audit") and not e["experiment_audit"].get("valid", True))]
+    valid_entries = [
+        e for e in entries
+        if e.get("condition") != INVALID_CONDITION
+        and not (e.get("experiment_audit")
+                 and not e["experiment_audit"].get("valid", True))]
+    n = len(valid_entries)
+    passed = sum(1 for e in valid_entries
                  if e["evaluation"]["evaluation_status"] == "passed")
-    scores = [e["evaluation"]["score"] for e in entries]
+    scores = [e["evaluation"]["score"] for e in valid_entries]
     cost_keys = ("llm_calls", "tool_calls", "benchmark_calls",
                  "input_tokens", "output_tokens", "elapsed_seconds")
     costs = {}
     for k in cost_keys:
-        vals = [e["cost"].get(k) for e in entries
+        vals = [e["cost"].get(k) for e in valid_entries
                 if isinstance(e["cost"].get(k), (int, float))]
         costs[k] = {"mean": round(statistics.mean(vals), 2) if vals else None,
                     "median": round(statistics.median(vals), 2) if vals else None,
@@ -409,7 +447,7 @@ def aggregate(entries, args):
     by_group = {}
     for key in ("dataset", "kind", "difficulty"):
         groups = {}
-        for e in entries:
+        for e in valid_entries:
             groups.setdefault(e[key], []).append(e)
         by_group[key] = {
             g: {"passed": sum(1 for x in v if x["evaluation"]["evaluation_status"]
@@ -418,15 +456,21 @@ def aggregate(entries, args):
     return {
         "arm": args.arm, "memory": args.memory, "skills": args.skills,
         "llm_config": str(args.llm_config), "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "official_runs": n, "invalid_runs_count": len(invalid),
+        "invalid_runs": invalid,
         "tasks": n, "passed": passed,
         "pass_rate_pct": round(100.0 * passed / n, 2) if n else None,
         "mean_score": round(statistics.mean(scores), 2) if scores else None,
         "evaluation_status_counts": {
-            s: sum(1 for e in entries if e["evaluation"]["evaluation_status"] == s)
-            for s in sorted({e["evaluation"]["evaluation_status"] for e in entries})},
+            s: sum(1 for e in valid_entries
+                   if e["evaluation"]["evaluation_status"] == s)
+            for s in sorted({e["evaluation"]["evaluation_status"]
+                             for e in valid_entries})},
         "execution_status_counts": {
-            s: sum(1 for e in entries if e["evaluation"]["execution_status"] == s)
-            for s in sorted({e["evaluation"]["execution_status"] for e in entries})},
+            s: sum(1 for e in valid_entries
+                   if e["evaluation"]["execution_status"] == s)
+            for s in sorted({e["evaluation"]["execution_status"]
+                             for e in valid_entries})},
         "by_group": by_group, "cost": costs,
     }
 
@@ -453,6 +497,11 @@ def main():
                             allow_legacy=args.rescore_only)
     args.memory = condition["memory"]
     args.skills = condition["skills"]
+    skills_text, skills_names, skills_sha = (
+        skill_context() if args.skills == "context" else ("", [], None))
+    skills_proof = ({"skills_injected": True, "skills_names": skills_names,
+                     "skills_context_sha256": skills_sha}
+                    if args.skills == "context" else None)
 
     if args.rescore_only:
         tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8-sig"))["tasks"]
@@ -460,8 +509,8 @@ def main():
         selected = [t for t in tasks
                     if (args.dataset == "all" or t["dataset"] == args.dataset)
                     and (not wanted or t["task_id"] in wanted)]
-        snapshot = create_memory_snapshot() if args.memory == "on" else {
-            "db_sha256": None, "snapshot_sha256": None}
+        snapshot = create_memory_snapshot() if args.memory == "on" else None
+        arm_cfg = arm_condition(condition, snapshot, skills_proof)
         entries = []
         for task in selected:
             task_dir = args.out_root / args.arm / task["task_id"] / f"r{args.repeat:02d}"
@@ -490,11 +539,13 @@ def main():
                 }
             old["evaluation"] = evaluation
             old["cost"] = cost_of(report)
+            old["experiment_audit"] = audit_run(task_dir, arm_cfg)
+            old["condition"] = old["experiment_audit"]["condition"]
             path.write_text(json.dumps(old, indent=2, ensure_ascii=False) + "\n",
                             encoding="utf-8")
             entries.append(old)
             print("RESCORE", old["run_id"], evaluation["evaluation_status"],
-                  evaluation["score"], flush=True)
+                  evaluation["score"], "condition=", old["condition"], flush=True)
         summary = aggregate(entries, args)
         out = args.out_root / args.arm
         (out / "ARM_RESULTS.json").write_text(
@@ -522,14 +573,11 @@ def main():
     selected = [t for t in tasks
                 if (args.dataset == "all" or t["dataset"] == args.dataset)
                 and (not wanted or t["task_id"] in wanted)]
-    skills_text, skills_names, skills_sha = skill_context() if args.skills == "context" else ("", [], None)
-    skills_proof = ({"skills_injected": True, "skills_names": skills_names,
-                     "skills_context_sha256": skills_sha}
-                    if args.skills == "context" else None)
+    arm_cfg = arm_condition(condition, snapshot, skills_proof)
     entries = []
     for task in selected:
         entries.append(run_one(task, oracles[task["task_id"]], args,
-                               skills_text, skills_proof, env, snapshot))
+                               skills_text, skills_proof, env, snapshot, arm_cfg))
     summary = aggregate(entries, args)
     out = args.out_root / args.arm
     out.mkdir(parents=True, exist_ok=True)
@@ -540,7 +588,8 @@ def main():
              f"- tasks: {summary['tasks']}, passed: {summary['passed']} "
              f"({summary['pass_rate_pct']}%), mean_score: {summary['mean_score']}",
              f"- memory: {args.memory}, skills: {args.skills}, "
-             f"model: {args.llm_config.name}",
+             f"model: {args.llm_config.name}, "
+             f"invalid_runs: {summary['invalid_runs_count']}",
              f"- mean cost: {json.dumps(summary['cost'], sort_keys=True)}", "",
              "| task | kind | dataset | status | eval | score | llm | tools | wall s |",
              "|---|---|---|---|---|---:|---:|---:|---:|"]

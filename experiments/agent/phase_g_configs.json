@@ -1,0 +1,103 @@
+{
+  "version": "1.0",
+  "frozen_at": "2026-12-25",
+  "scope": "Phase G-01 2x2 factorial condition definitions; G-02 execution is planned only and NOT executed by this config",
+  "query_policy": {
+    "builder": "experiments.agent.phase_g_query.build_memory_query",
+    "query_source": "public_task_metadata_only",
+    "allowed_public_task_fields": ["task_id", "kind", "difficulty", "dataset", "statement", "allowed_tools"],
+    "forbidden_sources": ["evaluation/oracles/tasks.json", "any oracle file"],
+    "top_k": 5
+  },
+  "snapshot_policy": {
+    "source_db": "data/memory/experiences.sqlite3",
+    "snapshot_dir": "data/memory/snapshots",
+    "snapshot_filename": "experiences-8a843d1a2872.sqlite3",
+    "snapshot_sha256": "8a843d1a2872e2cf342e378929668b39e3f8f3b3921d628fe55498c2230bffd6",
+    "mode": 444,
+    "write_to_live_db": false,
+    "save_experience": false,
+    "disabled_db_sentinel": "data/memory/__memory_disabled_nonexistent__.sqlite3"
+  },
+  "skills_policy": {
+    "marker": "PHASE_G_SKILLS_INJECTION_PROOF",
+    "skills_names": [
+      "benchmark_result_interpretation",
+      "correctness_regression",
+      "gpu_profiling_analysis",
+      "inference_bottleneck_diagnosis"
+    ],
+    "skills_context_sha256": "fdfdb25c7cf93fcd5a4a24324f9e34e36383834045eda19c1d4b942408887af2",
+    "proof_locations": ["task.txt", "trace.jsonl", "skills_injection_proof.json", "evaluation.json"]
+  },
+  "tool_policy": {
+    "memory_off_excluded": ["search_experience", "save_experience"],
+    "memory_on_excluded": ["save_experience"],
+    "memory_on_automatic_tool": "search_experience",
+    "save_experience_always_excluded": true
+  },
+  "audit_policy": {
+    "auditor": "experiments.agent.phase_g_audit.audit_run",
+    "invalid_condition": "INVALID_EXPERIMENT",
+    "exclude_invalid_from_official_aggregates": true,
+    "preserve_invalid_in": "ARM_RESULTS.json:invalid_runs",
+    "memory_off_required": [
+      "zero_search_experience_or_save_experience_tool_events",
+      "zero_memory_retrieval_decisions",
+      "no_experience_db_path_in_trace",
+      "no_memory_context_injected_event"
+    ],
+    "memory_on_required": [
+      "exactly_one_real_memory_retrieval_or_retrieval_succeeded_zero_hits_with_real_query_hash",
+      "no_memory_retrieval_skipped_or_failed",
+      "db_sha256_matches_frozen_snapshot",
+      "context_injection_proof.contains_hit_ids_true_when_hits_positive"
+    ],
+    "skills_off_required": ["no_skills_injection_marker_in_prompt_or_trace"],
+    "skills_on_required": [
+      "skills_injection_proof_in_prompt_and_trace",
+      "skills_context_sha256_matches_expected",
+      "skills_names_match_expected"
+    ]
+  },
+  "arms": {
+    "base": {
+      "memory": "off",
+      "skills": "none",
+      "factorial_cell": [0, 0],
+      "memory_cfg": {"enabled": false, "retrieve": false, "save": false, "db_path": "<nonexistent sentinel>"},
+      "skills_injection": false
+    },
+    "memory_only": {
+      "memory": "on",
+      "skills": "none",
+      "factorial_cell": [1, 0],
+      "memory_cfg": {"enabled": true, "retrieve": true, "save": false, "top_k": 5, "db_path": "<frozen read-only snapshot>"},
+      "skills_injection": false
+    },
+    "skills_only": {
+      "memory": "off",
+      "skills": "context",
+      "factorial_cell": [0, 1],
+      "memory_cfg": {"enabled": false, "retrieve": false, "save": false, "db_path": "<nonexistent sentinel>"},
+      "skills_injection": true
+    },
+    "full": {
+      "memory": "on",
+      "skills": "context",
+      "factorial_cell": [1, 1],
+      "memory_cfg": {"enabled": true, "retrieve": true, "save": false, "top_k": 5, "db_path": "<frozen read-only snapshot>"},
+      "skills_injection": true
+    }
+  },
+  "g02_planned_design": {
+    "status": "planned_not_executed",
+    "design": "15x4x3",
+    "tasks": 15,
+    "arms": ["base", "memory_only", "skills_only", "full"],
+    "repeats_per_arm_per_task": 3,
+    "total_runs": 180,
+    "decision_model": "deepseek-flash",
+    "note": "Metadata only. No G-02 runs have been executed; lead triggers the pilot after Commits 3/4."
+  }
+}
