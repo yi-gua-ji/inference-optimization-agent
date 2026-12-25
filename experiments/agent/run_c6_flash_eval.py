@@ -1,0 +1,263 @@
+"""C-6 / Phase E formal Flash evaluation driver (run on chunge only).
+
+Executes the 15 frozen tasks in evaluation/tasks.json through the real
+agent.controller with deepseek-flash, scores every run with the independent
+evaluation.evaluators.evaluate_task_run() oracle, and aggregates pass rate
+plus execution cost. Supports paired arms for Phase E A/B experiments:
+  --memory off|on          : enable/disable experience retrieval
+  --skills none|context    : inject Phase D Skill guidance into task context
+                             (Skills are provided as context, NOT as tools)
+
+Usage (on chunge):
+  source .venv/bin/activate
+  python3 experiments/agent/run_c6_flash_eval.py --arm c6-flash-base --memory off
+  python3 experiments/agent/run_c6_flash_eval.py --arm phase-e-memory-on --memory on
+  python3 experiments/agent/run_c6_flash_eval.py --arm phase-e-skills-on --memory on --skills context
+"""
+import argparse
+import json
+import os
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from evaluation.evaluators import evaluate_task_run, load_task_oracles  # noqa: E402
+
+TASKS_PATH = ROOT / "evaluation" / "tasks.json"
+DEFAULT_LLM = ROOT / "experiments" / "agent" / "llm-deepseek-flash.json"
+KEY_FILE = Path.home() / ".ioa_llm_key"
+SKILLS = ("benchmark_result_interpretation", "correctness_regression",
+          "gpu_profiling_analysis", "inference_bottleneck_diagnosis")
+
+STRUCTURED_HINT = (
+    "Finish with a 'finish' decision whose structured_result is a JSON object "
+    "with keys: 'conclusion' (EXACTLY one of the legal conclusions listed "
+    "below), 'evidence_refs' (list of real files you actually read or produced, "
+    "e.g. runs/..., experiments/..., vllm/...; never invent paths), and for "
+    "baseline reproduction tasks also 'measured', 'reference', 'delta_pct', "
+    "'tolerance_pct', 'verdict'. Base every claim on real tool outputs; if the "
+    "evidence is missing, choose an 'insufficient_evidence' style legal "
+    "conclusion where available. Never fabricate measurements. Keep reads "
+    "short (count <= 60) and finish as soon as sufficient evidence is gathered."
+)
+
+
+def load_secret():
+    if os.environ.get("LLM_API_KEY"):
+        return os.environ["LLM_API_KEY"]
+    if KEY_FILE.is_file():
+        return KEY_FILE.read_text(encoding="utf-8").strip()
+    return None
+
+
+def skill_context():
+    blocks = []
+    for name in SKILLS:
+        path = ROOT / "skills" / name / "SKILL.md"
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            blocks.append(f"### Skill: {name}\n{text[:1800]}")
+    return "\n\n".join(blocks)
+
+
+def build_prompt(task, oracle_data, skills_text):
+    legal = oracle_data.get("legal_conclusions") or []
+    parts = [task["statement"], "", STRUCTURED_HINT,
+             "Legal conclusions: " + json.dumps(legal, ensure_ascii=False)]
+    if skills_text:
+        parts += ["", "Available Phase D Skill guidance (context only; "
+                  "call the allowed tools for real data):", skills_text]
+    return "\n".join(parts) + "\n"
+
+
+def cost_of(report):
+    budget = report.get("budget_usage") or {}
+    usage = report.get("llm_usage") or {}
+    return {
+        "llm_calls": budget.get("llm_calls"),
+        "tool_calls": budget.get("tool_calls"),
+        "benchmark_calls": budget.get("benchmark_calls"),
+        "input_tokens": budget.get("input_tokens"),
+        "output_tokens": usage.get("output_tokens"),
+        "elapsed_seconds": budget.get("elapsed_seconds"),
+        "invalid_decisions": budget.get("invalid_decisions"),
+    }
+
+
+def run_one(task, oracle_data, args, skills_text, env):
+    run_id = f"{args.arm}/{task['task_id']}/r{args.repeat:02d}"
+    task_dir = args.out_root / run_id
+    task_dir.mkdir(parents=True, exist_ok=True)
+    eval_path = task_dir / "evaluation.json"
+    if args.resume and eval_path.is_file():
+        data = json.loads(eval_path.read_text(encoding="utf-8"))
+        print("RESUME", run_id, data["evaluation"]["evaluation_status"], flush=True)
+        return data
+
+    prompt_path = task_dir / "task.txt"
+    prompt_path.write_text(build_prompt(task, oracle_data, skills_text),
+                           encoding="utf-8")
+    budget_path = task_dir / "budget.json"
+    budget = dict(task.get("budget") or {})
+    # Resource guard only (not an acceptance threshold): 50k default input
+    # tokens is too small for multi-step evidence reads with full tool schemas.
+    budget.setdefault("max_input_tokens", 200000)
+    budget.setdefault("max_seconds", 1800 if task["kind"] == "execution" else 600)
+    budget_path.write_text(json.dumps(budget, indent=2), encoding="utf-8")
+    memory_cfg = {
+        "enabled": args.memory == "on",
+        "retrieve": args.memory == "on",
+        "save": False,
+        "top_k": 5,
+    }
+    cmd = [sys.executable, "-m", "agent.controller",
+           "--task", "@" + str(prompt_path),
+           "--task-id", run_id,
+           "--output", str(args.out_root),
+           "--llm-config", str(args.llm_config),
+           "--tools", ",".join(task["allowed_tools"]),
+           "--budget", str(budget_path),
+           "--memory-config", json.dumps(memory_cfg),
+           "--max-iterations", str(args.max_iterations)]
+    started = time.time()
+    try:
+        proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
+                              timeout=budget["max_seconds"] + 120)
+        exit_code = proc.returncode
+        stderr_tail = proc.stderr[-1200:]
+    except subprocess.TimeoutExpired as exc:
+        exit_code = -9
+        stderr_tail = f"timeout after {exc.timeout}s"
+    duration = round(time.time() - started, 2)
+    report_path = task_dir / "report.json"
+    report = (json.loads(report_path.read_text(encoding="utf-8"))
+              if report_path.is_file() else {"status": "crashed"})
+    evaluation = evaluate_task_run(task, task_dir).to_dict()
+    entry = {
+        "arm": args.arm, "run_id": run_id, "task_id": task["task_id"],
+        "kind": task["kind"], "dataset": task["dataset"],
+        "difficulty": task["difficulty"], "memory": args.memory,
+        "skills": args.skills, "repeat": args.repeat,
+        "exit_code": exit_code, "wall_seconds": duration,
+        "cost": cost_of(report), "evaluation": evaluation,
+        "stderr_tail": stderr_tail if exit_code not in (0, 1) else "",
+    }
+    eval_path.write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
+                         encoding="utf-8")
+    print(run_id, "exit=", exit_code, "status=", report.get("status"),
+          "eval=", evaluation["evaluation_status"],
+          "score=", evaluation["score"], "wall=", duration, flush=True)
+    return entry
+
+
+def aggregate(entries, args):
+    n = len(entries)
+    passed = sum(1 for e in entries
+                 if e["evaluation"]["evaluation_status"] == "passed")
+    scores = [e["evaluation"]["score"] for e in entries]
+    cost_keys = ("llm_calls", "tool_calls", "benchmark_calls",
+                 "input_tokens", "output_tokens", "elapsed_seconds")
+    costs = {}
+    for k in cost_keys:
+        vals = [e["cost"].get(k) for e in entries
+                if isinstance(e["cost"].get(k), (int, float))]
+        costs[k] = {"mean": round(statistics.mean(vals), 2) if vals else None,
+                    "median": round(statistics.median(vals), 2) if vals else None,
+                    "sum": round(sum(vals), 2) if vals else None}
+    by_group = {}
+    for key in ("dataset", "kind", "difficulty"):
+        groups = {}
+        for e in entries:
+            groups.setdefault(e[key], []).append(e)
+        by_group[key] = {
+            g: {"passed": sum(1 for x in v if x["evaluation"]["evaluation_status"]
+                              == "passed"), "total": len(v)}
+            for g, v in sorted(groups.items())}
+    return {
+        "arm": args.arm, "memory": args.memory, "skills": args.skills,
+        "llm_config": str(args.llm_config), "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "tasks": n, "passed": passed,
+        "pass_rate_pct": round(100.0 * passed / n, 2) if n else None,
+        "mean_score": round(statistics.mean(scores), 2) if scores else None,
+        "evaluation_status_counts": {
+            s: sum(1 for e in entries if e["evaluation"]["evaluation_status"] == s)
+            for s in sorted({e["evaluation"]["evaluation_status"] for e in entries})},
+        "execution_status_counts": {
+            s: sum(1 for e in entries if e["evaluation"]["execution_status"] == s)
+            for s in sorted({e["evaluation"]["execution_status"] for e in entries})},
+        "by_group": by_group, "cost": costs,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arm", required=True)
+    parser.add_argument("--memory", choices=("off", "on"), default="off")
+    parser.add_argument("--skills", choices=("none", "context"), default="none")
+    parser.add_argument("--dataset", choices=("dev", "held_out", "all"), default="all")
+    parser.add_argument("--task-ids", default="")
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--max-iterations", type=int, default=3)
+    parser.add_argument("--llm-config", type=Path, default=DEFAULT_LLM)
+    parser.add_argument("--out-root", type=Path,
+                        default=ROOT / "agent-runs" / "c6-eval")
+    parser.add_argument("--resume", action="store_true")
+    args = parser.parse_args()
+
+    key = load_secret()
+    if not key:
+        raise SystemExit("LLM_API_KEY missing: set env or ~/.ioa_llm_key")
+    env = dict(os.environ)
+    env["LLM_API_KEY"] = key
+    env["IOA_VLLM_WORKTREE"] = "/tmp/micro-src"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["HF_HUB_OFFLINE"] = "1"
+    env["TRANSFORMERS_OFFLINE"] = "1"
+
+    tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8-sig"))["tasks"]
+    oracles = load_task_oracles()
+    wanted = {x.strip() for x in args.task_ids.split(",") if x.strip()}
+    selected = [t for t in tasks
+                if (args.dataset == "all" or t["dataset"] == args.dataset)
+                and (not wanted or t["task_id"] in wanted)]
+    skills_text = skill_context() if args.skills == "context" else ""
+    entries = []
+    for task in selected:
+        entries.append(run_one(task, oracles[task["task_id"]], args,
+                               skills_text, env))
+    summary = aggregate(entries, args)
+    out = args.out_root / args.arm
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "ARM_RESULTS.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8")
+    lines = [f"# {args.arm} — C-6 / Phase E evaluation", "",
+             f"- tasks: {summary['tasks']}, passed: {summary['passed']} "
+             f"({summary['pass_rate_pct']}%), mean_score: {summary['mean_score']}",
+             f"- memory: {args.memory}, skills: {args.skills}, "
+             f"model: {args.llm_config.name}",
+             f"- mean cost: {json.dumps(summary['cost'], sort_keys=True)}", "",
+             "| task | kind | dataset | status | eval | score | llm | tools | wall s |",
+             "|---|---|---|---|---|---:|---:|---:|---:|"]
+    for e in entries:
+        lines.append(
+            f"| {e['task_id']} | {e['kind']} | {e['dataset']} | "
+            f"{e['evaluation']['execution_status']} | "
+            f"{e['evaluation']['evaluation_status']} | "
+            f"{e['evaluation']['score']} | {e['cost']['llm_calls']} | "
+            f"{e['cost']['tool_calls']} | {e['wall_seconds']} |")
+    (out / "ARM_RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("SUMMARY", json.dumps({k: summary[k] for k in
+          ("arm", "tasks", "passed", "pass_rate_pct", "mean_score")},
+          ensure_ascii=False), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
