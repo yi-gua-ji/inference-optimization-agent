@@ -7,6 +7,8 @@
 - 编排语言：Python；任务/实验/轨迹：SQLite + JSONL
 - 已完成两个真实源码 Patch（C1、D1），均保留完整 Diff 与诚实的失败/不接受判定
 
+![关键实验结果总览：检测灵敏度、D1 局部收益、端到端逐负载对比与 S7-D/S8-M 确认校准](experiments/figures/project_overview.png)
+
 ## 核心能力
 
 | 模块 | 说明 |
@@ -27,7 +29,7 @@ evaluation/            统一验收引擎、冻结策略、证据契约、评测
 microbench/            调度器微基准、场景/预设、Profiling V2
 skills/                Phase D 四个可执行 Skill（SKILL.md + run_skill.py + Schema + 测试）
 campaigns/             正式验收驱动与判定构建器
-experiments/           实验文档、索引、校准数据与结果报告
+experiments/           实验文档、索引、校准数据与结果报告（figures/ 含总览图与生成脚本）
 acceptance-runs/       各候选的原始验收证据与版本化 verdict
 bench.py / compare.py  压测入口与同配置比较
 performance_comparison.py  批级配对比较与置信区间

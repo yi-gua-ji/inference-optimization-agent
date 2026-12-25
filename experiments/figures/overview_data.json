@@ -1,0 +1,123 @@
+{
+  "serial_calibration": {
+    "tolerance_pct": 3.5,
+    "labels": [
+      "spin0",
+      "spin7",
+      "spin37",
+      "spin111"
+    ],
+    "medians": [
+      -1.406,
+      -1.524,
+      -5.483,
+      -16.233
+    ],
+    "verdicts": [
+      "WITHIN_TOLERANCE",
+      "WITHIN_TOLERANCE",
+      "REGRESSION",
+      "REGRESSION"
+    ]
+  },
+  "l3_local": {
+    "scenarios": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7-D",
+      "S8-M"
+    ],
+    "improvement_pct": [
+      -0.519,
+      0.657,
+      1.361,
+      1.18,
+      0.97,
+      0.151,
+      5.925,
+      2.422
+    ],
+    "noise_bands": {
+      "S7-D": 4.266,
+      "S8-M": 3.175
+    },
+    "ab_v2_medians": {
+      "S1": -0.519,
+      "S2": 0.657,
+      "S3": 1.361,
+      "S4": 1.18,
+      "S5": 0.97,
+      "S6": 0.151,
+      "S7-D": 5.925,
+      "S8-M": 2.422
+    },
+    "positive_fractions": {
+      "S7-D": 1.0,
+      "S8-M": 1.0
+    }
+  },
+  "l4_e2e": {
+    "loads": [
+      "E1 128x1",
+      "E2 128x2",
+      "E3 512x1",
+      "E4 512x2"
+    ],
+    "output_throughput": [
+      0.026,
+      -1.133,
+      -0.031,
+      0.06
+    ],
+    "p50_ttft_ms": [
+      0.131,
+      3.313,
+      -0.129,
+      0.86
+    ],
+    "p99_ttft_ms": [
+      0.835,
+      0.287,
+      -0.207,
+      -0.088
+    ],
+    "soft_tolerance_pct": 1.0,
+    "hard_tolerance_pct": 5.0,
+    "verdict": "PERFORMANCE_TRADEOFF",
+    "reason_code": "SOFT_REGRESSION"
+  },
+  "s7_s8_confirm": {
+    "S7-D": {
+      "aa_median": 0.758,
+      "aa_ci": [
+        0.118,
+        2.108
+      ],
+      "ab_median": 7.812,
+      "ab_ci": [
+        6.803,
+        8.63
+      ],
+      "noise_band": 4.266,
+      "positive_fraction": 1.0
+    },
+    "S8-M": {
+      "aa_median": 0.778,
+      "aa_ci": [
+        -0.545,
+        1.627
+      ],
+      "ab_median": 2.653,
+      "ab_ci": [
+        2.09,
+        4.168
+      ],
+      "noise_band": 3.175,
+      "positive_fraction": 1.0
+    }
+  }
+}
