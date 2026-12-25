@@ -1,18 +1,24 @@
 """Compare Phase G-01 / C-6 arms from real per-task evaluation.json artifacts.
 
+ALL official metrics are recomputed from per-run ``evaluation.json`` rows via
+``experiments.agent.phase_g_stats``. ``ARM_RESULTS.json`` is a derived report
+and is NEVER used as a source of official aggregates; per-repeat
+``repeat_summary.json`` files are retained independently.
+
 Strict pairing by (task_id, repeat); never overwrite different repeats of the
-same task. Detects duplicate records, missing (task_id, repeat) cells and
-cross-version contamination (mixed campaign_version / arm_config_sha256 within
-an arm). Quarantines condition == "INVALID_EXPERIMENT" runs from official
-aggregates. Reports dev and held_out separately, raw_score mean vs
-veto_triggered counts, seven-category metrics, and paired bootstrap CIs.
+same task. Rejects duplicates, missing cells, extra cells, bad records,
+path<->task_id/repeat/arm mismatches, cross-version contamination, and mixed
+git_commit. In formal mode (``--formal`` or ``--manifest``), requires non-null
+campaign_version and arm_config_sha256 and valid experiment_audit; legacy runs
+are classified ``legacy version fields missing`` and excluded from formal
+comparison unless ``--allow-legacy`` is passed. ``INVALID_EXPERIMENT`` runs are
+quarantined into ``invalid_experiment_runs``.
 
 No hardcoded outcomes; no significance claim without paired evidence.
 """
 import argparse
 import json
 import random
-import re
 import statistics
 import sys
 from pathlib import Path
@@ -21,203 +27,49 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from evaluation.experiment_metrics import CATEGORIES, compute_category_metrics  # noqa: E402
+from experiments.agent import phase_g_stats as stats  # noqa: E402
 
-OUT = ROOT / "agent-runs" / "c6-eval"
-G01_ARMS = ("base", "memory_only", "skills_only", "full")
-LEGACY_ARMS = ("c6-flash-base-v4", "phase-e-memory-on-v4",
-               "phase-e-skills-on-v4")
-ARM_CANDIDATES = {
-    "base": ("base", "g01-base", "g01_base", "phase-g01-base",
-             "phase-g-01-base", "c6-g01-base"),
-    "memory_only": ("memory_only", "memory-only", "g01-memory-only",
-                    "g01_memory_only", "phase-g01-memory-only",
-                    "phase-g-01-memory-only", "c6-g01-memory-only"),
-    "skills_only": ("skills_only", "skills-only", "g01-skills-only",
-                    "g01_skills_only", "phase-g01-skills-only",
-                    "phase-g-01-skills-only", "c6-g01-skills-only"),
-    "full": ("full", "g01-full", "g01_full", "phase-g01-full",
-             "phase-g-01-full", "c6-g01-full"),
-}
-COST_KEYS = ("llm_calls", "tool_calls", "input_tokens", "output_tokens",
-             "elapsed_seconds")
-SPLIT_NOTE = (
-    "The 15 frozen tasks are development-validated (10 dev + 5 held_out); "
-    "'held_out' here is NOT a true untouched retention set. A true untouched "
-    "retention set is future work.")
-SMALL_SAMPLE_NOTE = (
-    "Small-sample caveat: paired descriptive deltas and bootstrap CIs on "
-    "n=15 frozen tasks (10 dev + 5 held_out) are not a high-power "
-    "significance test; multi-repeat runs further reduce independence.")
+OUT = stats.OUT
+G01_ARMS = stats.G01_ARMS
+LEGACY_ARMS = stats.LEGACY_ARMS
+ARM_CANDIDATES = stats.ARM_CANDIDATES
+COST_KEYS = stats.COST_FIELDS
+SPLIT_NOTE = stats.SPLIT_NOTE
+SMALL_SAMPLE_NOTE = stats.SMALL_SAMPLE_NOTE
 
 
-class ComparisonError(ValueError):
-    """Raised when strict pairing, duplication or contamination checks fail."""
-
-    def __init__(self, message, issues=None):
-        super().__init__(message)
-        self.issues = issues or {}
+class ComparisonError(stats.StatsValidationError):
+    """Raised when strict pairing, path identity or version checks fail."""
 
 
-def _task_index():
-    tasks = json.loads((ROOT / "evaluation" / "tasks.json")
-                       .read_text(encoding="utf-8-sig"))["tasks"]
-    return {t["task_id"]: t for t in tasks}
+_task_index = stats._task_index
+_field = stats._field
+_repeat_from = stats._repeat_from
+_raw_score = stats._raw_score
+_veto_triggered = stats._veto_triggered
+_dataset_of = lambda entry, task_index: (entry.get("dataset")  # noqa: E731
+                                         or (task_index.get(entry.get("task_id"))
+                                             or {}).get("dataset"))
+_search_roots = stats._search_roots
+resolve_arm_dir = stats.resolve_arm_dir
 
 
-def _field(entry, name, default=None):
-    if entry.get(name) is not None:
-        return entry[name]
-    for key in ("evaluation", "metadata", "config"):
-        nested = entry.get(key)
-        if isinstance(nested, dict) and nested.get(name) is not None:
-            return nested[name]
-    return default
+def load_arm(arm, repeats=1, out_root=OUT, task_index=None, *, formal=False):
+    """Load one arm's official per-run rows plus strict validation diagnostics."""
+    data = stats.load_arm_data(arm, repeats=repeats, out_root=out_root,
+                               task_index=task_index, formal=formal)
+    data["cells"] = {(r["task_id"], r["repeat"]): r for r in data["rows"]}
+    return data
 
 
-def _repeat_from(entry, dir_name):
-    repeat = entry.get("repeat")
-    if isinstance(repeat, int) and not isinstance(repeat, bool):
-        return repeat
-    if isinstance(repeat, str) and repeat.isdigit():
-        return int(repeat)
-    match = re.fullmatch(r"r0*(\d+)", dir_name)
-    if match:
-        return int(match.group(1))
-    return None
-
-
-def _raw_score(entry):
-    evaluation = entry.get("evaluation") or {}
-    value = evaluation.get("raw_score")
-    if value is None:
-        value = evaluation.get("score")
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
-
-
-def _veto_triggered(entry):
-    evaluation = entry.get("evaluation") or {}
-    if "veto_triggered" in evaluation:
-        return bool(evaluation["veto_triggered"])
-    return bool(evaluation.get("vetoes"))
-
-
-def _dataset_of(entry, task_index):
-    dataset = entry.get("dataset")
-    if dataset:
-        return dataset
-    return (task_index.get(entry.get("task_id")) or {}).get("dataset")
-
-
-def _search_roots(out_root):
-    roots = [Path(out_root).resolve(), (ROOT / "agent-runs" / "g01-eval").resolve(),
-             OUT.resolve()]
-    seen, result = set(), []
-    for root in roots:
-        if root not in seen:
-            seen.add(root)
-            result.append(root)
-    return result
-
-
-def resolve_arm_dir(arm, out_root=OUT):
-    """Resolve canonical G-01 short names, aliases or exact legacy folder names."""
-    candidates = ARM_CANDIDATES.get(arm)
-    if candidates is None:
-        variants = {arm, arm.replace("-", "_"), arm.replace("_", "-")}
-        candidates = tuple(sorted(variants)) + tuple(
-            f"g01-{arm}" for arm in variants)
-    for root in _search_roots(out_root):
-        for name in candidates:
-            path = root / name
-            if path.is_dir():
-                return path
-    return None
-
-
-def load_arm(arm, repeats=1, out_root=OUT, task_index=None):
-    task_index = task_index or _task_index()
-    arm_dir = resolve_arm_dir(arm, out_root)
-    if arm_dir is None:
-        raise ComparisonError(
-            f"arm directory not found for {arm!r}; searched "
-            + ", ".join(str(r) for r in _search_roots(out_root)))
-    cells, duplicates, invalid_runs, bad_records, versions = {}, [], [], [], {}
-    for path in sorted(arm_dir.glob("*/*/evaluation.json")):
-        try:
-            entry = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            bad_records.append({"path": str(path), "error": str(exc)})
-            continue
-        task_id, repeat = entry.get("task_id"), _repeat_from(entry, path.parent.name)
-        if task_id is None or repeat is None or task_id not in task_index:
-            bad_records.append({"path": str(path), "task_id": task_id,
-                                "repeat": repeat, "reason": "invalid task_id or repeat"})
-            continue
-        version = (_field(entry, "campaign_version"),
-                   _field(entry, "arm_config_sha256"))
-        if _field(entry, "condition") == "INVALID_EXPERIMENT":
-            invalid_runs.append({"task_id": task_id, "repeat": repeat,
-                                 "run_id": entry.get("run_id"),
-                                 "condition": "INVALID_EXPERIMENT",
-                                 "path": str(path)})
-            continue
-        versions[version] = versions.get(version, 0) + 1
-        key = (task_id, repeat)
-        if key in cells:
-            # NEVER overwrite another repeat or a duplicate of the same cell.
-            duplicates.append({"task_id": task_id, "repeat": repeat,
-                               "paths": [cells[key]["path"], str(path)]})
-            continue
-        cells[key] = {"entry": entry, "path": path, "task_id": task_id,
-                      "repeat": repeat, "version": version}
-    invalid_keys = {(r["task_id"], r["repeat"]) for r in invalid_runs}
-    expected = {(tid, r) for tid in task_index for r in range(1, repeats + 1)}
-    missing = [{"task_id": tid, "repeat": r,
-                "reason": ("quarantined INVALID_EXPERIMENT"
-                           if (tid, r) in invalid_keys else "no valid evaluation.json")}
-               for tid, r in sorted(expected - set(cells))]
-    extra = [{"task_id": tid, "repeat": r}
-             for tid, r in sorted(set(cells) - expected)]
-    version_keys = sorted(versions, key=lambda v: (str(v[0]), str(v[1])))
-    contamination = [{"campaign_version": v[0], "arm_config_sha256": v[1],
-                      "count": versions[v]} for v in version_keys] \
-        if len(version_keys) > 1 else []
-    summary_path = arm_dir / "ARM_RESULTS.json"
-    summary = (json.loads(summary_path.read_text(encoding="utf-8"))
-               if summary_path.is_file() else {})
-    return {
-        "arm": arm, "arm_dir": arm_dir, "cells": cells,
-        "duplicates": duplicates, "missing_cells": missing, "extra_cells": extra,
-        "bad_records": bad_records, "invalid_runs": invalid_runs,
-        "version_counts": contamination, "contamination": contamination,
-        "version_check": ("contaminated" if contamination
-                          else ("clean" if version_keys else "absent")),
-        "campaign_version": (version_keys[0][0] if len(version_keys) == 1
-                             else None),
-        "arm_config_sha256": (version_keys[0][1] if len(version_keys) == 1
-                              else None),
-        "summary": summary,
-    }
-
-
-def validate_arms(arms_data):
-    issues = {}
-    for arm, data in arms_data.items():
-        arm_issues = {}
-        if data["duplicates"]:
-            arm_issues["duplicates"] = data["duplicates"]
-        if data["missing_cells"]:
-            arm_issues["missing_cells"] = data["missing_cells"]
-        if data["contamination"]:
-            arm_issues["contamination"] = data["contamination"]
-        if data["bad_records"]:
-            arm_issues["bad_records"] = data["bad_records"]
-        if arm_issues:
-            issues[arm] = arm_issues
-    return issues
+def validate_arms(arms_data, *, formal=False, allow_legacy=False, manifest=None):
+    """Strict pairing, path identity, version identity and manifest checks."""
+    return stats.validate_arms(arms_data, formal=formal,
+                               allow_legacy=allow_legacy, manifest=manifest)
 
 
 def boot_ci(values, n=4000, seed=42):
+    """Legacy flat-value median bootstrap (kept for API compatibility)."""
     if not values:
         return None
     rng = random.Random(seed)
@@ -228,17 +80,14 @@ def boot_ci(values, n=4000, seed=42):
             round(samples[int(0.975 * n)], 3)]
 
 
-def summarize_cells(cells, task_index):
-    entries = [c["entry"] for c in cells]
-    evals = [e["evaluation"] for e in entries]
-    raw_scores = [_raw_score(e) for e in entries]
-    raw_scores = [v for v in raw_scores if v is not None]
+def category_metrics_for_rows(rows):
+    """Seven-category metrics derived from real trace/report/evaluation."""
     categories = {cat: {"true": 0, "false": 0, "null": 0}
                   for cat in CATEGORIES}
     diagnostic_hits = 0
-    for cell in cells:
-        evaluation = cell["entry"]["evaluation"]
-        result = compute_category_metrics(cell["path"].parent, evaluation)
+    for row in rows:
+        evaluation = row["evaluation"]
+        result = compute_category_metrics(Path(row["path"]).parent, evaluation)
         for cat in CATEGORIES:
             value = result["metrics"][cat]
             bucket = "true" if value is True else "false" if value is False else "null"
@@ -251,125 +100,199 @@ def summarize_cells(cells, task_index):
         categories[cat]["rate_pct"] = (
             round(100.0 * categories[cat]["true"] / decided, 2)
             if decided else None)
-    status_counts = {}
-    for ev in evals:
-        status = ev.get("evaluation_status")
-        status_counts[status] = status_counts.get(status, 0) + 1
-    passed = status_counts.get("passed", 0)
-    return {
-        "cells": len(cells),
-        "tasks": len({c["task_id"] for c in cells}),
-        "passed": passed,
-        "pass_rate_pct": round(100.0 * passed / len(cells), 2) if cells else None,
-        "raw_score_mean": round(statistics.mean(raw_scores), 2)
-        if raw_scores else None,
-        "veto_triggered_count": sum(_veto_triggered(e) for e in entries),
-        "evaluation_status_counts": status_counts,
-        "category_metrics": categories,
-        "diagnostic_retrieved_history_cells": diagnostic_hits,
-    }
+    return categories, diagnostic_hits
+
+
+def summarize_cells(cells, task_index=None):
+    """Official summary for a set of cells/rows, recomputed from raw rows."""
+    rows = []
+    for cell in cells:
+        if isinstance(cell, dict) and "cost" in cell and "task_id" in cell:
+            rows.append(cell)
+        elif isinstance(cell, dict) and isinstance(cell.get("entry"), dict):
+            rows.append(stats.make_row(
+                cell["entry"], cell["path"], cell["entry"].get("arm"),
+                Path(cell["path"]).parent.parent.parent, cell["task_id"],
+                cell["repeat"], task_index))
+    summary = stats.summarize_rows(rows)
+    categories, diagnostic_hits = category_metrics_for_rows(rows)
+    summary["category_metrics"] = categories
+    summary["diagnostic_retrieved_history_cells"] = diagnostic_hits
+    summary["dataset_split_note"] = SPLIT_NOTE
+    return summary
 
 
 def build_comparison(arms, repeats=1, out_root=OUT, task_index=None,
-                     base_arm=None):
+                     base_arm=None, *, formal=False, allow_legacy=False,
+                     manifest=None):
     """Validate strict pairing and build the full comparison report.
 
-    Raises ComparisonError on any duplicate, missing cell, bad record or
-    cross-version contamination.
+    Raises ComparisonError on any duplicate, missing cell, extra cell, bad
+    record, path mismatch, audit failure or cross-version contamination.
     """
     task_index = task_index or _task_index()
     arms = tuple(arms)
     if len(arms) < 2:
         raise ComparisonError("at least two arms are required")
-    arms_data = {arm: load_arm(arm, repeats=repeats, out_root=out_root,
-                               task_index=task_index) for arm in arms}
-    issues = validate_arms(arms_data)
+    is_formal = bool(formal or (manifest is not None))
+    arms_data = {
+        arm: load_arm(arm, repeats=repeats, out_root=out_root,
+                      task_index=task_index, formal=is_formal)
+        for arm in arms
+    }
+    issues = validate_arms(arms_data, formal=is_formal,
+                           allow_legacy=allow_legacy, manifest=manifest)
     if issues:
         summary = "; ".join(
-            f"{arm}: " + ", ".join(f"{k}={len(v)}" for k, v in a.items())
+            f"{arm}: " + ", ".join(f"{k}={len(v) if isinstance(v, list) else v}"
+                                   for k, v in a.items())
             for arm, a in issues.items())
         raise ComparisonError(f"strict pairing validation failed: {summary}",
                               issues)
     base = base_arm or arms[0]
+    all_rows = [row for arm in arms for row in arms_data[arm]["rows"]]
+    versions = sorted({(arms_data[a]["campaign_version"],
+                        arms_data[a]["arm_config_sha256"],
+                        arms_data[a]["git_commit"]) for a in arms},
+                      key=lambda v: tuple(str(x) for x in v))
+    version_checks = {a: arms_data[a]["version_check"] for a in arms}
+    legacy_only = all(v == stats.LEGACY_VERSION_STATUS
+                      for v in version_checks.values())
     report = {
         "arms": {}, "pairs_vs_base": {}, "base_arm": base,
         "repeats": repeats, "task_ids": sorted(task_index),
         "dataset_split_note": SPLIT_NOTE,
         "small_sample_note": SMALL_SAMPLE_NOTE,
         "invalid_experiment_runs": {},
-        "validation": {"strict_pairing": "passed", "duplicates": 0,
-                       "missing_cells": 0, "contamination": 0},
+        "unaudited_legacy_runs": {},
+        "official_cells": len(all_rows),
+        "invalid_count": sum(len(arms_data[a]["invalid_rows"]) for a in arms),
+        "missing_cost_fields": sorted({f for r in all_rows
+                                       for f in r["missing_cost_fields"]}),
+        "cost_unknown": any(r["cost_unknown"] for r in all_rows),
+        "formal": is_formal,
+        "allow_legacy": allow_legacy,
+        "formal_comparison": bool(is_formal and not legacy_only),
+        "legacy_note": (stats.LEGACY_VERSION_STATUS
+                        if legacy_only else None),
+        "campaign_identity": {
+            "version_checks": version_checks,
+            "campaign_versions": sorted({v[0] for v in versions}, key=str),
+            "arm_config_sha256s": sorted({v[1] for v in versions}, key=str),
+            "git_commits": sorted({v[2] for v in versions}, key=str),
+            "manifest": str(manifest) if isinstance(manifest, (str, Path))
+                         else ("inline" if isinstance(manifest, dict) else None),
+        },
+        "validation": {
+            "strict_pairing": "passed",
+            "duplicates": 0,
+            "missing_cells": 0,
+            "extra_cells": 0,
+            "bad_records": 0,
+            "path_mismatches": 0,
+            "contamination": 0,
+            "version_check": ("contaminated" if any(
+                v == "contaminated" for v in version_checks.values())
+                else (stats.LEGACY_VERSION_STATUS if legacy_only else "clean")),
+        },
     }
+    rows_by_arm = {}
     for arm in arms:
         data = arms_data[arm]
-        cells = list(data["cells"].values())
-        overall = summarize_cells(cells, task_index)
+        rows = data["rows"]
+        rows_by_arm[arm] = rows
+        overall = stats.summarize_rows(rows, repeats=repeats)
+        categories, diagnostic_hits = category_metrics_for_rows(rows)
+        overall["category_metrics"] = categories
+        overall["diagnostic_retrieved_history_cells"] = diagnostic_hits
+        overall["dataset_split_note"] = SPLIT_NOTE
         by_dataset = {}
         for split in ("dev", "held_out"):
-            subset = [c for c in cells
-                      if _dataset_of(c["entry"], task_index) == split]
-            by_dataset[split] = summarize_cells(subset, task_index)
+            subset = [r for r in rows if r["dataset"] == split]
+            split_summary = stats.summarize_rows(subset, repeats=repeats)
+            split_summary["category_metrics"], _ = category_metrics_for_rows(subset)
+            by_dataset[split] = split_summary
         report["arms"][arm] = {
             "arm_dir": str(data["arm_dir"]),
-            "cells": overall["cells"],
+            "cells": len(rows),
+            "official_cells": len(rows),
+            "invalid_count": len(data["invalid_rows"]),
+            "unaudited_count": len(data["unaudited_rows"]),
             "overall": overall,
             "dev": by_dataset["dev"],
             "held_out": by_dataset["held_out"],
             "raw_score_mean": overall["raw_score_mean"],
             "veto_triggered_count": overall["veto_triggered_count"],
-            "category_metrics": overall["category_metrics"],
-            "cost": (data["summary"].get("cost") or {}),
+            "category_metrics": categories,
+            "cost": overall["cost"],
+            "pass_at_3": overall["pass_at_3"],
+            "pass_3": overall["pass_3"],
+            "cost_per_successful_task": overall["cost_per_successful_task"],
+            "missing_cost_fields": overall["cost"]["missing_cost_fields"],
+            "cost_unknown": overall["cost"]["cost_unknown"],
             "reported_summary": data["summary"],
+            "derived_report_note": (
+                "ARM_RESULTS.json is a derived report; NEVER used for "
+                "official aggregates, which are recomputed from "
+                "per-run evaluation.json rows"),
+            "repeat_summaries": data["repeat_summaries"],
             "version_check": data["version_check"],
             "campaign_version": data["campaign_version"],
             "arm_config_sha256": data["arm_config_sha256"],
+            "git_commit": data["git_commit"],
         }
-        report["invalid_experiment_runs"][arm] = data["invalid_runs"]
+        report["invalid_experiment_runs"][arm] = data["invalid_rows"]
+        report["unaudited_legacy_runs"][arm] = data["unaudited_rows"]
         if arm == base:
             continue
-        base_cells = arms_data[base]["cells"]
-        paired = sorted(set(base_cells) & set(data["cells"]),
+        base_rows = rows_by_arm[base]
+        base_cells = {(r["task_id"], r["repeat"]): r for r in base_rows}
+        arm_cells = {(r["task_id"], r["repeat"]): r for r in rows}
+        paired = sorted(set(base_cells) & set(arm_cells),
                         key=lambda key: (key[0], key[1]))
-        score_deltas = [_raw_score(data["cells"][k]["entry"])
-                        - _raw_score(base_cells[k]["entry"]) for k in paired]
+        score_deltas = [arm_cells[k]["raw_score"] - base_cells[k]["raw_score"]
+                        for k in paired
+                        if arm_cells[k]["raw_score"] is not None
+                        and base_cells[k]["raw_score"] is not None]
         gains = [f"{t}@r{r:02d}" for t, r in paired
-                 if data["cells"][(t, r)]["entry"]["evaluation"]["evaluation_status"]
-                 == "passed"
-                 and base_cells[(t, r)]["entry"]["evaluation"]["evaluation_status"]
-                 != "passed"]
+                 if arm_cells[(t, r)]["evaluation_status"] == "passed"
+                 and base_cells[(t, r)]["evaluation_status"] != "passed"]
         losses = [f"{t}@r{r:02d}" for t, r in paired
-                  if data["cells"][(t, r)]["entry"]["evaluation"]["evaluation_status"]
-                  != "passed"
-                  and base_cells[(t, r)]["entry"]["evaluation"]["evaluation_status"]
-                  == "passed"]
-        cost_deltas = {}
-        for key in COST_KEYS:
-            vals = [((data["cells"][k]["entry"].get("cost") or {}).get(key) or 0)
-                    - ((base_cells[k]["entry"].get("cost") or {}).get(key) or 0)
-                    for k in paired]
-            cost_deltas[key] = {
-                "mean_delta": round(statistics.mean(vals), 2) if vals else None,
-                "median_delta": round(statistics.median(vals), 2) if vals else None,
-                "bootstrap_ci95_median": boot_ci(vals),
-            }
+                  if arm_cells[(t, r)]["evaluation_status"] != "passed"
+                  and base_cells[(t, r)]["evaluation_status"] == "passed"]
+        deltas_by_task = stats.paired_deltas_by_task(
+            rows_by_arm, base, (base, arm))
+        clustered = stats.clustered_bootstrap_ci(deltas_by_task)
+        cost_deltas = stats.paired_cost_deltas(rows_by_arm, arm, base)
         report["pairs_vs_base"][arm] = {
             "paired_cells": len(paired),
-            "base_passed": sum(
-                1 for k in paired
-                if base_cells[k]["entry"]["evaluation"]["evaluation_status"]
-                == "passed"),
-            "arm_passed": sum(
-                1 for k in paired
-                if data["cells"][k]["entry"]["evaluation"]["evaluation_status"]
-                == "passed"),
+            "base_passed": sum(1 for k in paired
+                               if base_cells[k]["evaluation_status"] == "passed"),
+            "arm_passed": sum(1 for k in paired
+                              if arm_cells[k]["evaluation_status"] == "passed"),
             "gained_cells": gains, "lost_cells": losses,
             "score_delta_mean": round(statistics.mean(score_deltas), 2)
             if score_deltas else None,
             "score_delta_median": round(statistics.median(score_deltas), 2)
             if score_deltas else None,
-            "score_delta_bootstrap_ci95_median": boot_ci(score_deltas),
+            "score_delta_bootstrap_ci95_median": (
+                clustered["median_ci95"] if clustered else None),
+            "score_delta_clustered_bootstrap_ci": clustered,
             "cost_deltas": cost_deltas,
         }
+    # Pooled cluster bootstrap: all repeats of a task and ALL four arms stay
+    # together as one resampled cluster (base arm contributes zero deltas).
+    pooled_by_task = stats.paired_deltas_by_task(rows_by_arm, base, arms)
+    base_by_task = {}
+    for row in rows_by_arm[base]:
+        base_by_task.setdefault(row["task_id"], []).append(0.0)
+    for tid, zeros in base_by_task.items():
+        pooled_by_task.setdefault(tid, {})[base] = zeros
+    report["clustered_bootstrap_ci"] = stats.clustered_bootstrap_ci(
+        pooled_by_task)
+    arm_means = {a: report["arms"][a]["raw_score_mean"] for a in G01_ARMS
+                 if a in report["arms"]}
+    report["factorial_2x2"] = stats.factorial_2x2(arm_means)
     return report
 
 
@@ -383,27 +306,50 @@ def write_report(report, out_dir, out_name):
     lines = ["# Phase G-01 / C-6 配对评测结果", "",
              f"- {report['dataset_split_note']}",
              f"- {report['small_sample_note']}",
-             f"- 严格配对键：(task_id, repeat)，repeats={report['repeats']}", ""]
+             f"- 严格配对键：(task_id, repeat)，repeats={report['repeats']}",
+             "- 官方指标全部从每轮 `evaluation.json` 重算；"
+             "`ARM_RESULTS.json` 仅为派生报告，不作为聚合来源；"
+             "每轮 `repeat_summary.json` 独立保留。",
+             f"- 版本身份：{report['campaign_identity']['version_checks']}；"
+             f"formal={report['formal']}，"
+             f"formal_comparison={report['formal_comparison']}",
+             f"- official_cells={report['official_cells']}，"
+             f"invalid_count={report['invalid_count']}，"
+             f"cost_unknown={report['cost_unknown']}，"
+             f"missing_cost_fields={report['missing_cost_fields']}", ""]
     lines += ["| arm | cells | passed | pass% | raw_score mean | "
-              "veto_triggered | campaign_version |",
-              "|---|---:|---:|---:|---:|---:|---|"]
+              "veto_triggered | Pass@3 | Pass³ | Cost/Success | "
+              "campaign_version |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for arm in arms:
         a = report["arms"][arm]
         lines.append(
             f"| {arm} | {a['cells']} | {a['overall']['passed']}/{a['cells']} | "
             f"{a['overall']['pass_rate_pct']} | {a['raw_score_mean']} | "
-            f"{a['veto_triggered_count']} | {a['campaign_version']} |")
-    lines += ["", "## dev / held_out 分开统计", "",
+            f"{a['veto_triggered_count']} | {a['pass_at_3']} | "
+            f"{a['pass_3']} | {a['cost_per_successful_task']} | "
+            f"{a['campaign_version']} |")
+    lines += ["", "## dev / 原 held_out 分开统计（15 任务均经多轮开发调试，"
+              "非真正留出集）", "",
               "| arm | split | cells | passed | pass% | raw_score mean | "
-              "veto_triggered |",
-              "|---|---|---:|---:|---:|---:|---:|"]
+              "veto_triggered | Pass@3 | Pass³ |",
+              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for arm in arms:
         for split in ("dev", "held_out"):
             s = report["arms"][arm][split]
             lines.append(
-                f"| {arm} | {split} | {s['cells']} | {s['passed']}/{s['cells']} | "
+                f"| {arm} | {split} | {s['official_cells']} | "
+                f"{s['passed']}/{s['official_cells']} | "
                 f"{s['pass_rate_pct']} | {s['raw_score_mean']} | "
-                f"{s['veto_triggered_count']} |")
+                f"{s['veto_triggered_count']} | "
+                f"{s['pass_at_3']} | {s['pass_3']} |")
+    lines += ["", "## 成本聚合（按每轮 evaluation.json 重算，缺失字段为 None）", "",
+              "| arm | " + " | ".join(COST_KEYS) + " |",
+              "|---|" + "---|" * len(COST_KEYS)]
+    for arm in arms:
+        cost = report["arms"][arm]["cost"]
+        lines.append("| " + arm + " | " + " | ".join(
+            str(cost["fields"][k]["sum"]) for k in COST_KEYS) + " |")
     lines += ["", "## 七分类指标（真实 trace/report/evaluation 证据）", "",
               "| arm | " + " | ".join(CATEGORIES) + " |",
               "|---|" + "---|" * len(CATEGORIES)]
@@ -413,12 +359,12 @@ def write_report(report, out_dir, out_name):
             f"{cats[c]['rate_pct']} ({cats[c]['true']}/{cats[c]['true'] + cats[c]['false']})"
             if cats[c]["true"] + cats[c]["false"] else "n/a"
             for c in CATEGORIES) + " |")
-    lines += ["", "## 与基线配对差异（bootstrap CI95 中位数）", "",
+    lines += ["", "## 与基线配对差异（按 task 聚类的 bootstrap CI95）", "",
               "| arm | paired | gained | lost | raw Δ mean | "
               "raw Δ median [CI95] | Δllm_calls | Δinput_tokens |",
               "|---|---:|---|---|---:|---|---:|---:|"]
     for arm, p in report["pairs_vs_base"].items():
-        cd = p["cost_deltas"]
+        cd = p["cost_deltas"]["fields"]
         lines.append(
             f"| {arm} | {p['paired_cells']} | "
             f"{','.join(p['gained_cells']) or '-'} | "
@@ -427,6 +373,11 @@ def write_report(report, out_dir, out_name):
             f"{p['score_delta_median']} {p['score_delta_bootstrap_ci95_median']} | "
             f"{cd['llm_calls']['mean_delta']} | "
             f"{cd['input_tokens']['mean_delta']} |")
+    lines += ["", "## 按 task 聚类的 bootstrap CI 与 2x2 描述性效应", "",
+              "- clustered_bootstrap_ci: " +
+              json.dumps(report["clustered_bootstrap_ci"], ensure_ascii=False),
+              "- factorial_2x2: " +
+              json.dumps(report["factorial_2x2"], ensure_ascii=False)]
     invalid = {arm: rows for arm, rows in
                report["invalid_experiment_runs"].items() if rows}
     lines += ["", "## INVALID_EXPERIMENT（不计入官方聚合）", "",
@@ -453,6 +404,17 @@ def main(argv=None):
                         help="optional declared task subset (e.g. pilot); "
                              "strict pairing still applies to every declared "
                              "(task_id, repeat) cell")
+    parser.add_argument("--formal", action="store_true",
+                        help="require frozen campaign_version, "
+                             "arm_config_sha256 and valid experiment_audit; "
+                             "also enabled when --manifest is given")
+    parser.add_argument("--allow-legacy", action="store_true",
+                        help="allow formally ineligible legacy runs with "
+                             "campaign_version/arm_config_sha256 missing "
+                             "('legacy version fields missing')")
+    parser.add_argument("--manifest", type=Path, default=None,
+                        help="frozen campaign_manifest.json for version / "
+                             "arm config hash validation")
     args = parser.parse_args(argv)
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
     task_index = _task_index()
@@ -465,18 +427,26 @@ def main(argv=None):
     try:
         report = build_comparison(arms, repeats=args.repeats,
                                   out_root=args.out_root,
-                                  task_index=task_index, base_arm=args.base)
+                                  task_index=task_index, base_arm=args.base,
+                                  formal=args.formal,
+                                  allow_legacy=args.allow_legacy,
+                                  manifest=args.manifest)
     except ComparisonError as exc:
         raise SystemExit(f"COMPARISON REJECTED: {exc}") from exc
     out_dir = args.out_dir or args.out_root
     json_path, _ = write_report(report, out_dir, args.out_name)
-    print(json.dumps({"report": str(json_path),
-                      "arms": {a: {"cells": r["cells"],
-                                   "passed": r["overall"]["passed"],
-                                   "raw_score_mean": r["raw_score_mean"],
-                                   "veto_triggered": r["veto_triggered_count"]}
-                               for a, r in report["arms"].items()}},
-                     ensure_ascii=False))
+    print(json.dumps({
+        "report": str(json_path),
+        "official_cells": report["official_cells"],
+        "invalid_count": report["invalid_count"],
+        "version_check": report["validation"]["version_check"],
+        "arms": {a: {"cells": r["cells"],
+                     "passed": r["overall"]["passed"],
+                     "raw_score_mean": r["raw_score_mean"],
+                     "veto_triggered": r["veto_triggered_count"],
+                     "cost_unknown": r["cost_unknown"]}
+                 for a, r in report["arms"].items()}},
+        ensure_ascii=False))
     return 0
 
 
