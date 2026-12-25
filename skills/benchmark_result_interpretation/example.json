@@ -1,0 +1,8 @@
+{
+  "baseline": "runs/20261218T022755013365Z",
+  "candidate": "runs/20261218T022917137256Z",
+  "policy_path": "evaluation/acceptance_policy_v2.json",
+  "independent_pairs": false,
+  "confidence": 0.95,
+  "min_samples_per_round": 128
+}

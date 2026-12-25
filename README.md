@@ -2,15 +2,16 @@
 
 目标是让 Agent 在隔离环境中修改 vLLM，并用独立测试和多负载实验验证收益。原始范围见 [项目书](项目书.md)。
 
-## 当前阶段（2026-12-25，Phase F 已冻结）
+## 当前阶段（2026-12-25，Phase F 冻结 + Phase D 完成）
 
-真实 vLLM Scheduler 源码优化与统一验收闭环已完成，结论与原始数据见 [Phase F 冻结结果](experiments/phase-f/RESULTS.md)。下一步进入 Phase D Agent Skills。
+真实 vLLM Scheduler 源码优化与统一验收闭环已完成，结论与原始数据见 [Phase F 冻结结果](experiments/phase-f/RESULTS.md)；四个可执行 Agent Skills 已按优先级实现并通过真实产物测试，见 [Skills 索引](skills/README.md)。
 
 - **两个真实源码 Patch**：C1 `c1-coordinator-fastpath.diff`（coordinator 单 group 快速路径，L3 污染判 `INCONCLUSIVE / STALE_OR_INVALID_EVIDENCE`）与 D1 `d1-block-ids.diff`（增量缓存块 ID 构建，S7-D 局部 +5.925% 确认收益，E2 `output_throughput` −1.133% 软退化）。D1 版本化复评判 `PERFORMANCE_TRADEOFF / SOFT_REGRESSION`，策略动作 `DO_NOT_MERGE_KEEP_BASELINE`。
 - **验收体系**：C4 四级（Build/L1 → Golden+100 条模型输出/L2 → 微基准/L3 → GPU E2E/L4）由统一 `AcceptanceEngine.judge_with_reason()` 判定并输出结构化判定原因；L4 主判定统一为逐配对改善率中位数，保留双臂原始指标供独立复算；D1 24/24 臂身份绑定通过。
 - **冻结策略**：`evaluation/acceptance_policy_v2.json`（`v2-frozen-20261224`，软容差 `output_throughput 1.0%`、`p50_tpot_ms 1.0%`，硬回归 5.0%，`min_e2e_gain_pct 5.0%`）。S7-D/S8-M 由 10 对独立 A/A 确认实验注册（噪声带 4.266% / 3.175%），探索性 5 对数据仅作参考。
 - **Profiling V2**：`microbench/profile_v2.py` 三场景（Fresh Prefill / Decode / Mixed），每次重建 Scheduler、只对 `schedule()` 启用 cProfile、逐样本 Golden 校验；`experiments/analysis/f01-hotspot-review.md` 与 `f02-patch-candidates.md` 记录热点复核与候选排序，cProfile 开销与正式性能测量严格分离。
-- **测试与归档**：服务器 `python3 -m unittest discover -q` → `Ran 276 tests, OK (skipped=3)`；归档 `archives/records-2026-12-25-phase-f.zip`（同名 `.sha256`），各 acceptance-runs 目录含 `SHA256SUMS`。
+- **Phase D Skills**：`skills/{benchmark_result_interpretation,correctness_regression,gpu_profiling_analysis,inference_bottleneck_diagnosis}/`，每个含 `SKILL.md`、可执行 `run_skill.py`、`schema.json`、由真实产物生成的输入/输出示例，28 项专项测试通过；调用真实工具并产出结构化结果，不虚构收益。
+- **测试与归档**：服务器 `python3 -m unittest discover -q` → `Ran 304 tests, OK (skipped=3)`；归档 `archives/records-2026-12-25-phase-f.zip`（同名 `.sha256`），各 acceptance-runs 目录含 `SHA256SUMS`。
 - **复现命令**（在 chunge 实验目录，所有执行均在服务器）：
 
 ```bash
@@ -84,7 +85,7 @@ python bench.py
 | 2026-12-15 | A/B：本地小模型、4090 基线与容器/worktree 隔离、工具调用和轨迹 | 完成 |
 | 2026-12-21 | C：四级验证、独立评测层与可配置判定规则 | 完成 |
 | 2026-12-25 | F：真实 vLLM 补丁、多负载报告与统一验收闭环 | 已冻结 |
-| 下一步 | D：四个可执行 Skills（Benchmark Result Interpretation → Correctness Regression → GPU Profiling Analysis → Inference Bottleneck Diagnosis） | 未开始 |
+| 2026-12-25 | D：四个可执行 Skills（Benchmark Result Interpretation → Correctness Regression → GPU Profiling Analysis → Inference Bottleneck Diagnosis） | 完成 |
 | 后续 | E：经验检索对照实验；简历与面试案例按真实实验结果陈述 | 未开始 |
 
 每阶段保留失败记录。Phase A 期间可以结合测量阅读调度代码，源码修改留在 Phase F。

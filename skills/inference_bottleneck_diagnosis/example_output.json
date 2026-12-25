@@ -1,0 +1,1427 @@
+{
+  "skill": "inference_bottleneck_diagnosis",
+  "schema_version": "1.0",
+  "status": "hypotheses_generated_unverified",
+  "provenance": {
+    "profiling_tool": "microbench/profile_v2.py (archived outputs)",
+    "profiling_summary_path": null,
+    "files": [
+      {
+        "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+        "size_bytes": 83440
+      },
+      {
+        "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+        "size_bytes": 396918
+      },
+      {
+        "path": "experiments/profiling-v2/mixed_r3/summary.json",
+        "size_bytes": 60896
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "size_bytes": 21495
+      },
+      {
+        "path": "experiments/microbenchmark/scaling-model.json",
+        "size_bytes": 901
+      },
+      {
+        "path": "evaluation/acceptance_policy_v2.json",
+        "size_bytes": 5188
+      }
+    ],
+    "source_location_status": "resolved_via_pinned_archive"
+  },
+  "source_location": {
+    "path": "vllm/v1/core/single_type_kv_cache_manager.py",
+    "line": 59,
+    "start_line": 56,
+    "lines": [
+      {
+        "line": 56,
+        "text": "        self.kv_cache_group_id = kv_cache_group_id"
+      },
+      {
+        "line": 57,
+        "text": "        self._null_block = block_pool.null_block"
+      },
+      {
+        "line": 58,
+        "text": ""
+      },
+      {
+        "line": 59,
+        "text": "    def get_num_blocks_to_allocate("
+      },
+      {
+        "line": 60,
+        "text": "            self, request_id: str, num_tokens: int,"
+      },
+      {
+        "line": 61,
+        "text": "            new_computed_blocks: list[KVCacheBlock]) -> int:"
+      },
+      {
+        "line": 62,
+        "text": "        \"\"\""
+      },
+      {
+        "line": 63,
+        "text": "        Get the number of blocks needed to be allocated for the request."
+      },
+      {
+        "line": 64,
+        "text": ""
+      },
+      {
+        "line": 65,
+        "text": "        Args:"
+      },
+      {
+        "line": 66,
+        "text": "            request_id: The request ID."
+      },
+      {
+        "line": 67,
+        "text": "            num_tokens: The total number of tokens that need a slot (including "
+      },
+      {
+        "line": 68,
+        "text": "                tokens that are already allocated)."
+      },
+      {
+        "line": 69,
+        "text": "            new_computed_blocks: The new computed blocks just hitting the"
+      },
+      {
+        "line": 70,
+        "text": "                prefix caching."
+      },
+      {
+        "line": 71,
+        "text": ""
+      },
+      {
+        "line": 72,
+        "text": "        Returns:"
+      },
+      {
+        "line": 73,
+        "text": "            The number of blocks."
+      },
+      {
+        "line": 74,
+        "text": "        \"\"\""
+      },
+      {
+        "line": 75,
+        "text": ""
+      },
+      {
+        "line": 76,
+        "text": "        num_required_blocks = cdiv(num_tokens, self.block_size)"
+      },
+      {
+        "line": 77,
+        "text": "        num_new_blocks = (num_required_blocks - len(new_computed_blocks) -"
+      },
+      {
+        "line": 78,
+        "text": "                          len(self.req_to_blocks[request_id]))"
+      },
+      {
+        "line": 79,
+        "text": "        # If a computed block of a request is an eviction candidate (in the"
+      },
+      {
+        "line": 80,
+        "text": "        # free queue and ref_cnt == 0), it will be changed from a free block"
+      }
+    ],
+    "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+    "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+    "file_sha256": "c0045d2179741e9465a17d1118f32eb3008802ec1fc8119867413347bec93691",
+    "archive_member_sha256": "c0045d2179741e9465a17d1118f32eb3008802ec1fc8119867413347bec93691",
+    "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+    "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+  },
+  "scaling_model_comparison": {
+    "model": "T_schedule_us = alpha + beta * N_scheduled",
+    "pooled": {
+      "alpha_us": 63.226,
+      "beta_us_per_request": 10.6355,
+      "r2": 0.999592,
+      "predictions_us": {
+        "1": 73.86,
+        "8": 148.31,
+        "32": 403.56,
+        "64": 743.9
+      }
+    },
+    "scenario": "mixed",
+    "iterations": 150,
+    "scheduled_requests": 19200,
+    "requests_per_schedule": 128.0,
+    "predicted_schedule_us": 1424.57,
+    "cprofile_cumtime_per_iter_us": 3953.819,
+    "unprofiled_wall_baseline_us": 1116.3,
+    "measured_cprofile_inflation_x": 3.51,
+    "computed_cprofile_inflation_x": 3.542,
+    "h1_prediction_vs_wall_pct": 27.615,
+    "h1_tolerance_pct": 20.0,
+    "status": "deviates_from_H1",
+    "extrapolation_warning": true,
+    "fitted_n_range": [
+      1,
+      64
+    ],
+    "interpretation": "H1 is a pooled linear fit of unprofiled schedule() time. cProfile cumtime is inflated by per-call instrumentation and must never be compared to H1 as if it were wall-clock latency; the unprofiled wall median is used instead.",
+    "evidence_paths": [
+      "experiments/microbenchmark/scaling-model.json",
+      "experiments/analysis/f03-candidates-and-benchmarks.md"
+    ]
+  },
+  "policy_reference": {
+    "path": "evaluation/acceptance_policy_v2.json",
+    "policy_version": "v2-frozen-20261224",
+    "min_e2e_gain_pct": 5.0,
+    "e2e_regression_tolerance_pct": 5.0,
+    "soft_regression_tolerance_pct": {
+      "output_throughput": 1.0,
+      "p50_tpot_ms": 1.0
+    },
+    "registered_micro_thresholds_pct": {
+      "S1": 5.0,
+      "S2": 3.0,
+      "S3": 3.5,
+      "S4": 3.5,
+      "S5": 3.0,
+      "S6": 2.0
+    },
+    "s7_s8_noise_band_pct": {
+      "S7-D": 4.266,
+      "S8-M": 3.175
+    },
+    "hard_regression_metrics": [
+      "p99_ttft_ms",
+      "p99_e2el_ms",
+      "output_throughput"
+    ]
+  },
+  "hypotheses": [
+    {
+      "rank": 1,
+      "hypothesis": "Observe schedule (12.11% cProfile share; no structural upper bound established); diagnostic only",
+      "function_name": "schedule",
+      "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+      "line_number": 177,
+      "ncalls": 150,
+      "observed_share_pct": 12.111,
+      "time_per_call_s": 0.00047886190666666673,
+      "distortion_flag": false,
+      "evidence_paths": [
+        "experiments/analysis/f01-hotspot-review.md",
+        "experiments/microbenchmark/scaling-model.json",
+        "evaluation/acceptance_policy_v2.json",
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+          "size_bytes": 83440
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+          "size_bytes": 396918
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/summary.json",
+          "size_bytes": 60896
+        },
+        "experiments/analysis/f03-candidates-and-benchmarks.md",
+        "experiments/analysis/f02-patch-candidates.md",
+        "vllm/v1/core/single_type_kv_cache_manager.py"
+      ],
+      "source_location": {
+        "path": "vllm/v1/core/sched/scheduler.py",
+        "line": 177,
+        "start_line": 174,
+        "lines": [
+          {
+            "line": 174,
+            "text": "        )"
+          },
+          {
+            "line": 175,
+            "text": "        self.use_pp = self.parallel_config.pipeline_parallel_size > 1"
+          },
+          {
+            "line": 176,
+            "text": ""
+          },
+          {
+            "line": 177,
+            "text": "    def schedule(self) -> SchedulerOutput:"
+          },
+          {
+            "line": 178,
+            "text": "        # NOTE(woosuk) on the scheduling algorithm:"
+          },
+          {
+            "line": 179,
+            "text": "        # There's no \"decoding phase\" nor \"prefill phase\" in the scheduler."
+          },
+          {
+            "line": 180,
+            "text": "        # Each request just has the num_computed_tokens and"
+          },
+          {
+            "line": 181,
+            "text": "        # num_tokens_with_spec. num_tokens_with_spec ="
+          },
+          {
+            "line": 182,
+            "text": "        # len(prompt_token_ids) + len(output_token_ids) + len(spec_token_ids)."
+          },
+          {
+            "line": 183,
+            "text": "        # At each step, the scheduler tries to assign tokens to the requests"
+          },
+          {
+            "line": 184,
+            "text": "        # so that each request's num_computed_tokens can catch up its"
+          },
+          {
+            "line": 185,
+            "text": "        # num_tokens_with_spec. This is general enough to cover"
+          },
+          {
+            "line": 186,
+            "text": "        # chunked prefills, prefix caching, speculative decoding,"
+          },
+          {
+            "line": 187,
+            "text": "        # and the \"jump decoding\" optimization in the future."
+          },
+          {
+            "line": 188,
+            "text": ""
+          },
+          {
+            "line": 189,
+            "text": "        scheduled_new_reqs: list[Request] = []"
+          },
+          {
+            "line": 190,
+            "text": "        scheduled_resumed_reqs: list[Request] = []"
+          },
+          {
+            "line": 191,
+            "text": "        scheduled_running_reqs: list[Request] = []"
+          },
+          {
+            "line": 192,
+            "text": "        preempted_reqs: list[Request] = []"
+          },
+          {
+            "line": 193,
+            "text": ""
+          },
+          {
+            "line": 194,
+            "text": "        req_to_new_blocks: dict[str, KVCacheBlocks] = {}"
+          },
+          {
+            "line": 195,
+            "text": "        num_scheduled_tokens: dict[str, int] = {}"
+          },
+          {
+            "line": 196,
+            "text": "        token_budget = self.max_num_scheduled_tokens"
+          },
+          {
+            "line": 197,
+            "text": "        # Encoder-related."
+          },
+          {
+            "line": 198,
+            "text": "        scheduled_encoder_inputs: dict[str, list[int]] = {}"
+          }
+        ],
+        "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+        "file_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+        "archive_member_sha256": "caafaae52e1984c9cc0bb157e19b114ab008b51b730412af89a111ee0a70f42a",
+        "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+      },
+      "estimated_upper_bound_pct": null,
+      "upper_bound_raw": null,
+      "upper_bound_scope": null,
+      "upper_bound_basis": "not established for this scenario / share is distorted: requires unprofiled paired A/B measurement",
+      "risk": "unknown",
+      "risk_raw": "not_assessed_in_review",
+      "verification_plan": [
+        {
+          "step": 1,
+          "purpose": "read-only source confirmation at pinned commit",
+          "tool": "source_tools.py",
+          "command": "python3 source_tools.py --repo <vllm-repo> --revision 01efc7ef781391e744ed08c3292817a773d654e6 --worktree <worktree> --reuse-worktree --query schedule --path vllm/v1/core/sched/scheduler.py --start 177 --count 25",
+          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"
+        },
+        {
+          "step": 2,
+          "purpose": "upstream scheduler unit tests on pinned source",
+          "tool": "scheduler_tests.py",
+          "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core",
+          "pass_criteria": "0 failures, 0 errors, pinned archive pax comment matches revision"
+        },
+        {
+          "step": 3,
+          "purpose": "unprofiled (no cProfile) paired A/A + A/B microbenchmark",
+          "tool": "microbench/benchmark_scheduler.py + microbench/aa_driver.py",
+          "command": "taskset -c 8 .venv/bin/python -m microbench.benchmark_scheduler --worktree /tmp/micro-src --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S4,S5,S7-D,S8-M --output <candidate-dir>",
+          "pass_criteria": "paired median improvement exceeds frozen thresholds [S1=5.0%, S2=3.0%, S3=3.5%, S4=3.5%, S5=3.0%, S6=2.0%] and S7-D/S8-M noise bands {'S7-D': 4.266, 'S8-M': 3.175}; A/A calibration first"
+        },
+        {
+          "step": 4,
+          "purpose": "correctness equivalence before any gain is claimed",
+          "tool": "correctness.py",
+          "command": "python3 correctness.py compare <baseline-capture> <candidate-capture> --max-logprob-delta <configured-tol>",
+          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"
+        },
+        {
+          "step": 5,
+          "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
+          "tool": "bench.py + performance_comparison.py",
+          "command": "python3 bench.py --config smoke-4090.json && python3 performance_comparison.py --pair <base> <cand> --independent-pairs",
+          "pass_criteria": "worst-case E2E gain >= 5.0% and no hard regression beyond 5.0% on ['p99_ttft_ms', 'p99_e2el_ms', 'output_throughput']"
+        }
+      ],
+      "claim_status": "hypothesis_unverified_no_measured_ab",
+      "structural_vs_measured": "structural_upper_bound_only"
+    },
+    {
+      "rank": 2,
+      "hypothesis": "Observe allocate_slots (8.16% cProfile share; no structural upper bound established); diagnostic only",
+      "function_name": "allocate_slots",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+      "line_number": 192,
+      "ncalls": 19200,
+      "observed_share_pct": 8.157,
+      "time_per_call_s": 2.5196757812500004e-06,
+      "distortion_flag": false,
+      "evidence_paths": [
+        "experiments/analysis/f01-hotspot-review.md",
+        "experiments/microbenchmark/scaling-model.json",
+        "evaluation/acceptance_policy_v2.json",
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+          "size_bytes": 83440
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+          "size_bytes": 396918
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/summary.json",
+          "size_bytes": 60896
+        },
+        "experiments/analysis/f03-candidates-and-benchmarks.md",
+        "experiments/analysis/f02-patch-candidates.md",
+        "vllm/v1/core/single_type_kv_cache_manager.py",
+        "experiments/analysis/f01-hotspot-review.md#216"
+      ],
+      "source_location": {
+        "path": "vllm/v1/core/kv_cache_manager.py",
+        "line": 192,
+        "start_line": 189,
+        "lines": [
+          {
+            "line": 189,
+            "text": ""
+          },
+          {
+            "line": 190,
+            "text": "        return KVCacheBlocks(computed_blocks), num_new_computed_tokens"
+          },
+          {
+            "line": 191,
+            "text": ""
+          },
+          {
+            "line": 192,
+            "text": "    def allocate_slots("
+          },
+          {
+            "line": 193,
+            "text": "        self,"
+          },
+          {
+            "line": 194,
+            "text": "        request: Request,"
+          },
+          {
+            "line": 195,
+            "text": "        num_new_tokens: int,"
+          },
+          {
+            "line": 196,
+            "text": "        num_new_computed_tokens: int = 0,"
+          },
+          {
+            "line": 197,
+            "text": "        new_computed_blocks: Optional[KVCacheBlocks] = None,"
+          },
+          {
+            "line": 198,
+            "text": "        num_lookahead_tokens: int = 0,"
+          },
+          {
+            "line": 199,
+            "text": "        delay_cache_blocks: bool = False,"
+          },
+          {
+            "line": 200,
+            "text": "        num_encoder_tokens: int = 0,"
+          },
+          {
+            "line": 201,
+            "text": "    ) -> Optional[KVCacheBlocks]:"
+          },
+          {
+            "line": 202,
+            "text": "        \"\"\"Add slots for a request with new tokens to append."
+          },
+          {
+            "line": 203,
+            "text": ""
+          },
+          {
+            "line": 204,
+            "text": "        Args:"
+          },
+          {
+            "line": 205,
+            "text": "            request: The request to allocate slots."
+          },
+          {
+            "line": 206,
+            "text": "            num_new_tokens: The number of tokens to allocate, including external"
+          },
+          {
+            "line": 207,
+            "text": "                tokens. Note that this does not include tokens that have"
+          },
+          {
+            "line": 208,
+            "text": "                already been computed locally (i.e. new_computed_blocks)."
+          },
+          {
+            "line": 209,
+            "text": "            num_new_computed_tokens: The number of new computed tokens just"
+          },
+          {
+            "line": 210,
+            "text": "                hitting the prefix caching, excluding external tokens."
+          },
+          {
+            "line": 211,
+            "text": "            new_computed_blocks: The cached blocks for the above new computed "
+          },
+          {
+            "line": 212,
+            "text": "                tokens."
+          },
+          {
+            "line": 213,
+            "text": "            num_lookahead_tokens: The number of speculative tokens to allocate."
+          }
+        ],
+        "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+        "file_sha256": "fd7124cd70cdd4a6a23a9c93d86736c89508cdcbe109496b630a20dfcab7a8d9",
+        "archive_member_sha256": "fd7124cd70cdd4a6a23a9c93d86736c89508cdcbe109496b630a20dfcab7a8d9",
+        "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+      },
+      "estimated_upper_bound_pct": null,
+      "upper_bound_raw": "<3%",
+      "upper_bound_scope": "observed_scenarios",
+      "upper_bound_basis": "not established for this scenario / share is distorted: requires unprofiled paired A/B measurement",
+      "risk": "medium",
+      "risk_raw": "中(主路径)",
+      "verification_plan": [
+        {
+          "step": 1,
+          "purpose": "read-only source confirmation at pinned commit",
+          "tool": "source_tools.py",
+          "command": "python3 source_tools.py --repo <vllm-repo> --revision 01efc7ef781391e744ed08c3292817a773d654e6 --worktree <worktree> --reuse-worktree --query allocate_slots --path vllm/v1/core/kv_cache_manager.py --start 192 --count 25",
+          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"
+        },
+        {
+          "step": 2,
+          "purpose": "upstream scheduler unit tests on pinned source",
+          "tool": "scheduler_tests.py",
+          "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core",
+          "pass_criteria": "0 failures, 0 errors, pinned archive pax comment matches revision"
+        },
+        {
+          "step": 3,
+          "purpose": "unprofiled (no cProfile) paired A/A + A/B microbenchmark",
+          "tool": "microbench/benchmark_scheduler.py + microbench/aa_driver.py",
+          "command": "taskset -c 8 .venv/bin/python -m microbench.benchmark_scheduler --worktree /tmp/micro-src --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S4,S5,S7-D,S8-M --output <candidate-dir>",
+          "pass_criteria": "paired median improvement exceeds frozen thresholds [S1=5.0%, S2=3.0%, S3=3.5%, S4=3.5%, S5=3.0%, S6=2.0%] and S7-D/S8-M noise bands {'S7-D': 4.266, 'S8-M': 3.175}; A/A calibration first"
+        },
+        {
+          "step": 4,
+          "purpose": "correctness equivalence before any gain is claimed",
+          "tool": "correctness.py",
+          "command": "python3 correctness.py compare <baseline-capture> <candidate-capture> --max-logprob-delta <configured-tol>",
+          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"
+        },
+        {
+          "step": 5,
+          "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
+          "tool": "bench.py + performance_comparison.py",
+          "command": "python3 bench.py --config smoke-4090.json && python3 performance_comparison.py --pair <base> <cand> --independent-pairs",
+          "pass_criteria": "worst-case E2E gain >= 5.0% and no hard regression beyond 5.0% on ['p99_ttft_ms', 'p99_e2el_ms', 'output_throughput']"
+        }
+      ],
+      "claim_status": "hypothesis_unverified_no_measured_ab",
+      "structural_vs_measured": "structural_upper_bound_only"
+    },
+    {
+      "rank": 3,
+      "hypothesis": "Investigate popleft_n (4.63% cProfile share; structural upper bound <= 2.0% from real review, risk medium); verify with unprofiled A/B before any code change",
+      "function_name": "popleft_n",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_utils.py",
+      "line_number": 290,
+      "ncalls": 19200,
+      "observed_share_pct": 4.635,
+      "time_per_call_s": 1.4318392187500002e-06,
+      "distortion_flag": false,
+      "evidence_paths": [
+        "experiments/analysis/f01-hotspot-review.md",
+        "experiments/microbenchmark/scaling-model.json",
+        "evaluation/acceptance_policy_v2.json",
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+          "size_bytes": 83440
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+          "size_bytes": 396918
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/summary.json",
+          "size_bytes": 60896
+        },
+        "experiments/analysis/f03-candidates-and-benchmarks.md",
+        "experiments/analysis/f02-patch-candidates.md",
+        "vllm/v1/core/single_type_kv_cache_manager.py",
+        "experiments/analysis/f01-hotspot-review.md#217"
+      ],
+      "source_location": {
+        "path": "vllm/v1/core/kv_cache_utils.py",
+        "line": 290,
+        "start_line": 287,
+        "lines": [
+          {
+            "line": 287,
+            "text": "        self.num_free_blocks -= 1"
+          },
+          {
+            "line": 288,
+            "text": "        return first_block"
+          },
+          {
+            "line": 289,
+            "text": ""
+          },
+          {
+            "line": 290,
+            "text": "    def popleft_n(self, n: int) -> list[KVCacheBlock]:"
+          },
+          {
+            "line": 291,
+            "text": "        \"\"\"Pop the first n free blocks and reduce num_free_blocks by n."
+          },
+          {
+            "line": 292,
+            "text": ""
+          },
+          {
+            "line": 293,
+            "text": "        Args:"
+          },
+          {
+            "line": 294,
+            "text": "            n: The number of blocks to pop."
+          },
+          {
+            "line": 295,
+            "text": ""
+          },
+          {
+            "line": 296,
+            "text": "        Returns:"
+          },
+          {
+            "line": 297,
+            "text": "            A list of n free blocks."
+          },
+          {
+            "line": 298,
+            "text": "        \"\"\""
+          },
+          {
+            "line": 299,
+            "text": "        if n == 0:"
+          },
+          {
+            "line": 300,
+            "text": "            return []"
+          },
+          {
+            "line": 301,
+            "text": "        assert self.num_free_blocks >= n"
+          },
+          {
+            "line": 302,
+            "text": "        self.num_free_blocks -= n"
+          },
+          {
+            "line": 303,
+            "text": ""
+          },
+          {
+            "line": 304,
+            "text": "        curr_block = self.fake_free_list_head.next_free_block"
+          },
+          {
+            "line": 305,
+            "text": "        # Pop n blocks from the head of the list"
+          },
+          {
+            "line": 306,
+            "text": "        ret = []"
+          },
+          {
+            "line": 307,
+            "text": "        for _ in range(n):"
+          },
+          {
+            "line": 308,
+            "text": "            assert curr_block is not None"
+          },
+          {
+            "line": 309,
+            "text": "            ret.append(curr_block)"
+          },
+          {
+            "line": 310,
+            "text": "            last_block = curr_block"
+          },
+          {
+            "line": 311,
+            "text": "            curr_block = curr_block.next_free_block"
+          }
+        ],
+        "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+        "file_sha256": "a2ecaca75cfe4ab5e5532d9f61263830900bbd4a3adb5f6faa544a996975b3ad",
+        "archive_member_sha256": "a2ecaca75cfe4ab5e5532d9f61263830900bbd4a3adb5f6faa544a996975b3ad",
+        "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+      },
+      "estimated_upper_bound_pct": 2.0,
+      "upper_bound_raw": "≤2%",
+      "upper_bound_scope": "observed_scenarios",
+      "upper_bound_basis": "experiments/analysis/f01-hotspot-review.md:217 (popleft_n: ≤2%; structural estimate, not a measured gain)",
+      "risk": "medium",
+      "risk_raw": "中(不变量)",
+      "verification_plan": [
+        {
+          "step": 1,
+          "purpose": "read-only source confirmation at pinned commit",
+          "tool": "source_tools.py",
+          "command": "python3 source_tools.py --repo <vllm-repo> --revision 01efc7ef781391e744ed08c3292817a773d654e6 --worktree <worktree> --reuse-worktree --query popleft_n --path vllm/v1/core/kv_cache_utils.py --start 290 --count 25",
+          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"
+        },
+        {
+          "step": 2,
+          "purpose": "upstream scheduler unit tests on pinned source",
+          "tool": "scheduler_tests.py",
+          "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core",
+          "pass_criteria": "0 failures, 0 errors, pinned archive pax comment matches revision"
+        },
+        {
+          "step": 3,
+          "purpose": "unprofiled (no cProfile) paired A/A + A/B microbenchmark",
+          "tool": "microbench/benchmark_scheduler.py + microbench/aa_driver.py",
+          "command": "taskset -c 8 .venv/bin/python -m microbench.benchmark_scheduler --worktree /tmp/micro-src --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S4,S5,S7-D,S8-M --output <candidate-dir>",
+          "pass_criteria": "paired median improvement exceeds frozen thresholds [S1=5.0%, S2=3.0%, S3=3.5%, S4=3.5%, S5=3.0%, S6=2.0%] and S7-D/S8-M noise bands {'S7-D': 4.266, 'S8-M': 3.175}; A/A calibration first"
+        },
+        {
+          "step": 4,
+          "purpose": "correctness equivalence before any gain is claimed",
+          "tool": "correctness.py",
+          "command": "python3 correctness.py compare <baseline-capture> <candidate-capture> --max-logprob-delta <configured-tol>",
+          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"
+        },
+        {
+          "step": 5,
+          "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
+          "tool": "bench.py + performance_comparison.py",
+          "command": "python3 bench.py --config smoke-4090.json && python3 performance_comparison.py --pair <base> <cand> --independent-pairs",
+          "pass_criteria": "worst-case E2E gain >= 5.0% and no hard regression beyond 5.0% on ['p99_ttft_ms', 'p99_e2el_ms', 'output_throughput']"
+        }
+      ],
+      "claim_status": "hypothesis_unverified_no_measured_ab",
+      "structural_vs_measured": "structural_upper_bound_only"
+    },
+    {
+      "rank": 4,
+      "hypothesis": "Observe get_new_blocks (2.98% cProfile share; no structural upper bound established); diagnostic only",
+      "function_name": "get_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/block_pool.py",
+      "line_number": 170,
+      "ncalls": 19200,
+      "observed_share_pct": 2.98,
+      "time_per_call_s": 9.204400520833334e-07,
+      "distortion_flag": false,
+      "evidence_paths": [
+        "experiments/analysis/f01-hotspot-review.md",
+        "experiments/microbenchmark/scaling-model.json",
+        "evaluation/acceptance_policy_v2.json",
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+          "size_bytes": 83440
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+          "size_bytes": 396918
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/summary.json",
+          "size_bytes": 60896
+        },
+        "experiments/analysis/f03-candidates-and-benchmarks.md",
+        "experiments/analysis/f02-patch-candidates.md",
+        "vllm/v1/core/single_type_kv_cache_manager.py"
+      ],
+      "source_location": {
+        "path": "vllm/v1/core/block_pool.py",
+        "line": 170,
+        "start_line": 167,
+        "lines": [
+          {
+            "line": 167,
+            "text": "                    medium=MEDIUM_GPU,"
+          },
+          {
+            "line": 168,
+            "text": "                ))"
+          },
+          {
+            "line": 169,
+            "text": ""
+          },
+          {
+            "line": 170,
+            "text": "    def get_new_blocks(self, num_blocks: int) -> list[KVCacheBlock]:"
+          },
+          {
+            "line": 171,
+            "text": "        \"\"\"Get new blocks from the free block pool."
+          },
+          {
+            "line": 172,
+            "text": ""
+          },
+          {
+            "line": 173,
+            "text": "        Note that we do not check block cache in this function."
+          },
+          {
+            "line": 174,
+            "text": ""
+          },
+          {
+            "line": 175,
+            "text": "        Args:"
+          },
+          {
+            "line": 176,
+            "text": "            num_blocks: The number of blocks to allocate."
+          },
+          {
+            "line": 177,
+            "text": ""
+          },
+          {
+            "line": 178,
+            "text": "        Returns:"
+          },
+          {
+            "line": 179,
+            "text": "            A list of new block."
+          },
+          {
+            "line": 180,
+            "text": "        \"\"\""
+          },
+          {
+            "line": 181,
+            "text": "        if num_blocks > self.get_num_free_blocks():"
+          },
+          {
+            "line": 182,
+            "text": "            raise ValueError("
+          },
+          {
+            "line": 183,
+            "text": "                f\"Cannot get {num_blocks} free blocks from the pool\")"
+          },
+          {
+            "line": 184,
+            "text": ""
+          },
+          {
+            "line": 185,
+            "text": "        ret: list[KVCacheBlock] = self.free_block_queue.popleft_n(num_blocks)"
+          },
+          {
+            "line": 186,
+            "text": ""
+          },
+          {
+            "line": 187,
+            "text": "        # In order to only iterate the list once, we duplicated code a bit"
+          },
+          {
+            "line": 188,
+            "text": "        if self.enable_caching:"
+          },
+          {
+            "line": 189,
+            "text": "            for block in ret:"
+          },
+          {
+            "line": 190,
+            "text": "                self._maybe_evict_cached_block(block)"
+          },
+          {
+            "line": 191,
+            "text": "                assert block.ref_cnt == 0"
+          }
+        ],
+        "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+        "file_sha256": "1e1f3f8b228347ec34cb7c83ed3e98dd08b437230273f1b9ff61fc776a99ef05",
+        "archive_member_sha256": "1e1f3f8b228347ec34cb7c83ed3e98dd08b437230273f1b9ff61fc776a99ef05",
+        "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+      },
+      "estimated_upper_bound_pct": null,
+      "upper_bound_raw": null,
+      "upper_bound_scope": null,
+      "upper_bound_basis": "not established for this scenario / share is distorted: requires unprofiled paired A/B measurement",
+      "risk": "unknown",
+      "risk_raw": "not_assessed_in_review",
+      "verification_plan": [
+        {
+          "step": 1,
+          "purpose": "read-only source confirmation at pinned commit",
+          "tool": "source_tools.py",
+          "command": "python3 source_tools.py --repo <vllm-repo> --revision 01efc7ef781391e744ed08c3292817a773d654e6 --worktree <worktree> --reuse-worktree --query get_new_blocks --path vllm/v1/core/block_pool.py --start 170 --count 25",
+          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"
+        },
+        {
+          "step": 2,
+          "purpose": "upstream scheduler unit tests on pinned source",
+          "tool": "scheduler_tests.py",
+          "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core",
+          "pass_criteria": "0 failures, 0 errors, pinned archive pax comment matches revision"
+        },
+        {
+          "step": 3,
+          "purpose": "unprofiled (no cProfile) paired A/A + A/B microbenchmark",
+          "tool": "microbench/benchmark_scheduler.py + microbench/aa_driver.py",
+          "command": "taskset -c 8 .venv/bin/python -m microbench.benchmark_scheduler --worktree /tmp/micro-src --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S4,S5,S7-D,S8-M --output <candidate-dir>",
+          "pass_criteria": "paired median improvement exceeds frozen thresholds [S1=5.0%, S2=3.0%, S3=3.5%, S4=3.5%, S5=3.0%, S6=2.0%] and S7-D/S8-M noise bands {'S7-D': 4.266, 'S8-M': 3.175}; A/A calibration first"
+        },
+        {
+          "step": 4,
+          "purpose": "correctness equivalence before any gain is claimed",
+          "tool": "correctness.py",
+          "command": "python3 correctness.py compare <baseline-capture> <candidate-capture> --max-logprob-delta <configured-tol>",
+          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"
+        },
+        {
+          "step": 5,
+          "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
+          "tool": "bench.py + performance_comparison.py",
+          "command": "python3 bench.py --config smoke-4090.json && python3 performance_comparison.py --pair <base> <cand> --independent-pairs",
+          "pass_criteria": "worst-case E2E gain >= 5.0% and no hard regression beyond 5.0% on ['p99_ttft_ms', 'p99_e2el_ms', 'output_throughput']"
+        }
+      ],
+      "claim_status": "hypothesis_unverified_no_measured_ab",
+      "structural_vs_measured": "structural_upper_bound_only"
+    },
+    {
+      "rank": 5,
+      "hypothesis": "Observe get_block_ids (2.93% cProfile share; no structural upper bound established); diagnostic only",
+      "function_name": "get_block_ids",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+      "line_number": 54,
+      "ncalls": 19200,
+      "observed_share_pct": 2.929,
+      "time_per_call_s": 9.046856770833333e-07,
+      "distortion_flag": false,
+      "evidence_paths": [
+        "experiments/analysis/f01-hotspot-review.md",
+        "experiments/microbenchmark/scaling-model.json",
+        "evaluation/acceptance_policy_v2.json",
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+          "size_bytes": 83440
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+          "size_bytes": 396918
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/summary.json",
+          "size_bytes": 60896
+        },
+        "experiments/analysis/f03-candidates-and-benchmarks.md",
+        "experiments/analysis/f02-patch-candidates.md",
+        "vllm/v1/core/single_type_kv_cache_manager.py"
+      ],
+      "source_location": {
+        "path": "vllm/v1/core/kv_cache_manager.py",
+        "line": 54,
+        "start_line": 51,
+        "lines": [
+          {
+            "line": 51,
+            "text": "    ) -> Optional[tuple[list[int], ...]]:"
+          },
+          {
+            "line": 52,
+            "text": "        ..."
+          },
+          {
+            "line": 53,
+            "text": ""
+          },
+          {
+            "line": 54,
+            "text": "    def get_block_ids("
+          },
+          {
+            "line": 55,
+            "text": "        self,"
+          },
+          {
+            "line": 56,
+            "text": "        allow_none: bool = False,"
+          },
+          {
+            "line": 57,
+            "text": "    ) -> Optional[tuple[list[int], ...]]:"
+          },
+          {
+            "line": 58,
+            "text": "        \"\"\""
+          },
+          {
+            "line": 59,
+            "text": "        Converts the KVCacheBlocks instance to block_ids."
+          },
+          {
+            "line": 60,
+            "text": ""
+          },
+          {
+            "line": 61,
+            "text": "        Returns:"
+          },
+          {
+            "line": 62,
+            "text": "            tuple[list[int], ...]: A tuple of lists where:"
+          },
+          {
+            "line": 63,
+            "text": "                - the outer tuple corresponds to KV cache groups"
+          },
+          {
+            "line": 64,
+            "text": "                - each inner list contains the block_ids of the blocks in that"
+          },
+          {
+            "line": 65,
+            "text": "                  group"
+          },
+          {
+            "line": 66,
+            "text": "        \"\"\""
+          },
+          {
+            "line": 67,
+            "text": "        if allow_none and all(len(group) == 0 for group in self.blocks):"
+          },
+          {
+            "line": 68,
+            "text": "            return None"
+          },
+          {
+            "line": 69,
+            "text": "        return tuple([blk.block_id for blk in group] for group in self.blocks)"
+          },
+          {
+            "line": 70,
+            "text": ""
+          },
+          {
+            "line": 71,
+            "text": "    def get_unhashed_block_ids(self) -> list[int]:"
+          },
+          {
+            "line": 72,
+            "text": "        \"\"\"Get block_ids of unhashed blocks from KVCacheBlocks instance.\"\"\""
+          },
+          {
+            "line": 73,
+            "text": "        assert len(self.blocks) == 1, \"Only one group is supported\""
+          },
+          {
+            "line": 74,
+            "text": "        return ["
+          },
+          {
+            "line": 75,
+            "text": "            block.block_id for block in self.blocks[0]"
+          }
+        ],
+        "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+        "file_sha256": "fd7124cd70cdd4a6a23a9c93d86736c89508cdcbe109496b630a20dfcab7a8d9",
+        "archive_member_sha256": "fd7124cd70cdd4a6a23a9c93d86736c89508cdcbe109496b630a20dfcab7a8d9",
+        "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+      },
+      "estimated_upper_bound_pct": null,
+      "upper_bound_raw": null,
+      "upper_bound_scope": null,
+      "upper_bound_basis": "not established for this scenario / share is distorted: requires unprofiled paired A/B measurement",
+      "risk": "unknown",
+      "risk_raw": "not_assessed_in_review",
+      "verification_plan": [
+        {
+          "step": 1,
+          "purpose": "read-only source confirmation at pinned commit",
+          "tool": "source_tools.py",
+          "command": "python3 source_tools.py --repo <vllm-repo> --revision 01efc7ef781391e744ed08c3292817a773d654e6 --worktree <worktree> --reuse-worktree --query get_block_ids --path vllm/v1/core/kv_cache_manager.py --start 54 --count 25",
+          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"
+        },
+        {
+          "step": 2,
+          "purpose": "upstream scheduler unit tests on pinned source",
+          "tool": "scheduler_tests.py",
+          "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core",
+          "pass_criteria": "0 failures, 0 errors, pinned archive pax comment matches revision"
+        },
+        {
+          "step": 3,
+          "purpose": "unprofiled (no cProfile) paired A/A + A/B microbenchmark",
+          "tool": "microbench/benchmark_scheduler.py + microbench/aa_driver.py",
+          "command": "taskset -c 8 .venv/bin/python -m microbench.benchmark_scheduler --worktree /tmp/micro-src --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S4,S5,S7-D,S8-M --output <candidate-dir>",
+          "pass_criteria": "paired median improvement exceeds frozen thresholds [S1=5.0%, S2=3.0%, S3=3.5%, S4=3.5%, S5=3.0%, S6=2.0%] and S7-D/S8-M noise bands {'S7-D': 4.266, 'S8-M': 3.175}; A/A calibration first"
+        },
+        {
+          "step": 4,
+          "purpose": "correctness equivalence before any gain is claimed",
+          "tool": "correctness.py",
+          "command": "python3 correctness.py compare <baseline-capture> <candidate-capture> --max-logprob-delta <configured-tol>",
+          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"
+        },
+        {
+          "step": 5,
+          "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
+          "tool": "bench.py + performance_comparison.py",
+          "command": "python3 bench.py --config smoke-4090.json && python3 performance_comparison.py --pair <base> <cand> --independent-pairs",
+          "pass_criteria": "worst-case E2E gain >= 5.0% and no hard regression beyond 5.0% on ['p99_ttft_ms', 'p99_e2el_ms', 'output_throughput']"
+        }
+      ],
+      "claim_status": "hypothesis_unverified_no_measured_ab",
+      "structural_vs_measured": "structural_upper_bound_only"
+    },
+    {
+      "rank": 6,
+      "hypothesis": "Observe allocate_new_blocks (2.75% cProfile share; no structural upper bound established); diagnostic only",
+      "function_name": "allocate_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+      "line_number": 109,
+      "ncalls": 19200,
+      "observed_share_pct": 2.754,
+      "time_per_call_s": 8.507981770833334e-07,
+      "distortion_flag": false,
+      "evidence_paths": [
+        "experiments/analysis/f01-hotspot-review.md",
+        "experiments/microbenchmark/scaling-model.json",
+        "evaluation/acceptance_policy_v2.json",
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+          "size_bytes": 83440
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+          "size_bytes": 396918
+        },
+        {
+          "path": "experiments/profiling-v2/mixed_r3/summary.json",
+          "size_bytes": 60896
+        },
+        "experiments/analysis/f03-candidates-and-benchmarks.md",
+        "experiments/analysis/f02-patch-candidates.md",
+        "vllm/v1/core/single_type_kv_cache_manager.py"
+      ],
+      "source_location": {
+        "path": "vllm/v1/core/single_type_kv_cache_manager.py",
+        "line": 109,
+        "start_line": 106,
+        "lines": [
+          {
+            "line": 106,
+            "text": "            # A running request. Should not have new computed blocks."
+          },
+          {
+            "line": 107,
+            "text": "            assert len(new_computed_blocks) == 0"
+          },
+          {
+            "line": 108,
+            "text": ""
+          },
+          {
+            "line": 109,
+            "text": "    def allocate_new_blocks(self, request_id: str,"
+          },
+          {
+            "line": 110,
+            "text": "                            num_tokens: int) -> list[KVCacheBlock]:"
+          },
+          {
+            "line": 111,
+            "text": "        \"\"\""
+          },
+          {
+            "line": 112,
+            "text": "        Allocate new blocks for the request to give it at least `num_tokens` "
+          },
+          {
+            "line": 113,
+            "text": "        token slots."
+          },
+          {
+            "line": 114,
+            "text": ""
+          },
+          {
+            "line": 115,
+            "text": "        Args:"
+          },
+          {
+            "line": 116,
+            "text": "            request_id: The request ID."
+          },
+          {
+            "line": 117,
+            "text": "            num_tokens: The total number of tokens that need a slot (including "
+          },
+          {
+            "line": 118,
+            "text": "                tokens that are already allocated)."
+          },
+          {
+            "line": 119,
+            "text": ""
+          },
+          {
+            "line": 120,
+            "text": "        Returns:"
+          },
+          {
+            "line": 121,
+            "text": "            The new allocated blocks."
+          },
+          {
+            "line": 122,
+            "text": "        \"\"\""
+          },
+          {
+            "line": 123,
+            "text": "        req_blocks = self.req_to_blocks[request_id]"
+          },
+          {
+            "line": 124,
+            "text": "        num_required_blocks = cdiv(num_tokens, self.block_size)"
+          },
+          {
+            "line": 125,
+            "text": "        num_new_blocks = num_required_blocks - len(req_blocks)"
+          },
+          {
+            "line": 126,
+            "text": "        if num_new_blocks <= 0:"
+          },
+          {
+            "line": 127,
+            "text": "            return []"
+          },
+          {
+            "line": 128,
+            "text": "        else:"
+          },
+          {
+            "line": 129,
+            "text": "            new_blocks = self.block_pool.get_new_blocks(num_new_blocks)"
+          },
+          {
+            "line": 130,
+            "text": "            req_blocks.extend(new_blocks)"
+          }
+        ],
+        "commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "tool": "pinned_archive_tree_read (same path/size guards as source_tools.read_source)",
+        "file_sha256": "c0045d2179741e9465a17d1118f32eb3008802ec1fc8119867413347bec93691",
+        "archive_member_sha256": "c0045d2179741e9465a17d1118f32eb3008802ec1fc8119867413347bec93691",
+        "archive_pax_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+        "provenance": "sha256-verified against cache/source/scheduler-source.tar.gz pax commit 01efc7ef781391e744ed08c3292817a773d654e6"
+      },
+      "estimated_upper_bound_pct": null,
+      "upper_bound_raw": null,
+      "upper_bound_scope": null,
+      "upper_bound_basis": "not established for this scenario / share is distorted: requires unprofiled paired A/B measurement",
+      "risk": "unknown",
+      "risk_raw": "not_assessed_in_review",
+      "verification_plan": [
+        {
+          "step": 1,
+          "purpose": "read-only source confirmation at pinned commit",
+          "tool": "source_tools.py",
+          "command": "python3 source_tools.py --repo <vllm-repo> --revision 01efc7ef781391e744ed08c3292817a773d654e6 --worktree <worktree> --reuse-worktree --query allocate_new_blocks --path vllm/v1/core/single_type_kv_cache_manager.py --start 109 --count 25",
+          "pass_criteria": "definition line matches cProfile location; worktree HEAD == pinned commit"
+        },
+        {
+          "step": 2,
+          "purpose": "upstream scheduler unit tests on pinned source",
+          "tool": "scheduler_tests.py",
+          "command": "python3 scheduler_tests.py --source-archive cache/source/scheduler-source.tar.gz --site-packages .venv/lib/python3.10/site-packages --fixture-cache cache/test-fixtures --suite core",
+          "pass_criteria": "0 failures, 0 errors, pinned archive pax comment matches revision"
+        },
+        {
+          "step": 3,
+          "purpose": "unprofiled (no cProfile) paired A/A + A/B microbenchmark",
+          "tool": "microbench/benchmark_scheduler.py + microbench/aa_driver.py",
+          "command": "taskset -c 8 .venv/bin/python -m microbench.benchmark_scheduler --worktree /tmp/micro-src --golden experiments/microbenchmark/golden --gc-policy off_timed --scenarios S4,S5,S7-D,S8-M --output <candidate-dir>",
+          "pass_criteria": "paired median improvement exceeds frozen thresholds [S1=5.0%, S2=3.0%, S3=3.5%, S4=3.5%, S5=3.0%, S6=2.0%] and S7-D/S8-M noise bands {'S7-D': 4.266, 'S8-M': 3.175}; A/A calibration first"
+        },
+        {
+          "step": 4,
+          "purpose": "correctness equivalence before any gain is claimed",
+          "tool": "correctness.py",
+          "command": "python3 correctness.py compare <baseline-capture> <candidate-capture> --max-logprob-delta <configured-tol>",
+          "pass_criteria": "0 token mismatches and logprob delta within configured tolerance"
+        },
+        {
+          "step": 5,
+          "purpose": "formal E2E A/B (no profiler) with frozen accept/reject policy",
+          "tool": "bench.py + performance_comparison.py",
+          "command": "python3 bench.py --config smoke-4090.json && python3 performance_comparison.py --pair <base> <cand> --independent-pairs",
+          "pass_criteria": "worst-case E2E gain >= 5.0% and no hard regression beyond 5.0% on ['p99_ttft_ms', 'p99_e2el_ms', 'output_throughput']"
+        }
+      ],
+      "claim_status": "hypothesis_unverified_no_measured_ab",
+      "structural_vs_measured": "structural_upper_bound_only"
+    }
+  ],
+  "rejected_share_only": [
+    {
+      "function_name": "schedule",
+      "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+      "line_number": 177,
+      "observed_share_pct": 12.111,
+      "reason": "share_high_but_structural_bound_small_or_unestablished",
+      "measured_speedup_pct": null
+    },
+    {
+      "function_name": "allocate_slots",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+      "line_number": 192,
+      "observed_share_pct": 8.157,
+      "reason": "share_high_but_structural_bound_small_or_unestablished",
+      "measured_speedup_pct": null
+    },
+    {
+      "function_name": "popleft_n",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_utils.py",
+      "line_number": 290,
+      "observed_share_pct": 4.635,
+      "reason": "share_high_but_structural_bound_small_or_unestablished",
+      "measured_speedup_pct": null
+    },
+    {
+      "function_name": "get_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/block_pool.py",
+      "line_number": 170,
+      "observed_share_pct": 2.98,
+      "reason": "share_high_but_structural_bound_small_or_unestablished",
+      "measured_speedup_pct": null
+    },
+    {
+      "function_name": "get_block_ids",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+      "line_number": 54,
+      "observed_share_pct": 2.929,
+      "reason": "share_high_but_structural_bound_small_or_unestablished",
+      "measured_speedup_pct": null
+    },
+    {
+      "function_name": "allocate_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+      "line_number": 109,
+      "observed_share_pct": 2.754,
+      "reason": "share_high_but_structural_bound_small_or_unestablished",
+      "measured_speedup_pct": null
+    },
+    {
+      "function_name": "get_num_blocks_to_allocate",
+      "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+      "line_number": 59,
+      "observed_share_pct": 26.241,
+      "reason": "attribution_distortion",
+      "measured_speedup_pct": null,
+      "detail": "per-call tottime 8.106 us/call is 10.30x the minimum other-scenario reference 0.787 us/call at the same 1.0000 calls/request frequency (decode=0.787us, prefill=1.022us); consistent with profiler overhead / periodic-stall attribution rather than a proportional increase in real code cost"
+    }
+  ],
+  "claim_enforcement": {
+    "unmeasured_speedup_claims_allowed": false,
+    "measured_ab_evidence_provided": false,
+    "share_to_speedup_conversion": "forbidden",
+    "rule": "占比高 ≠ 可优化: structural upper bounds are derived from real written review and are not measured wins. No code change is prescribed as proven beneficial without a measured unprofiled paired A/B plus correctness comparison.",
+    "distorted_rows": [
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:59(get_num_blocks_to_allocate)",
+        "share_pct": 26.241,
+        "reason": "per-call tottime 8.106 us/call is 10.30x the minimum other-scenario reference 0.787 us/call at the same 1.0000 calls/request frequency (decode=0.787us, prefill=1.022us); consistent with profiler overhead / periodic-stall attribution rather than a proportional increase in real code cost"
+      }
+    ]
+  },
+  "self_test": {
+    "executed": false,
+    "checks": [],
+    "status": "not_run"
+  }
+}

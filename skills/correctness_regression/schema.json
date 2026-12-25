@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skills/correctness_regression/schema.json",
+  "title": "Correctness Regression input/output schema",
+  "description": "Structured correctness regression check built on correctness.py and correctness_faults.py.",
+  "$defs": {
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {"type": "string", "minLength": 1, "description": "Formal case corpus (e.g. experiments/correctness/cases.jsonl)"},
+        "dataset_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$", "description": "Expected SHA-256 of the dataset file"},
+        "model": {"type": "string", "minLength": 1, "description": "Model path or identity used for collection"},
+        "baseline": {"type": "string", "minLength": 1, "description": "Baseline capture directory"},
+        "candidate": {"type": "string", "minLength": 1, "description": "Candidate capture directory or archived report directory"},
+        "archived_report": {"type": "string", "minLength": 1, "description": "Optional archived comparator JSON when raw captures are absent"},
+        "collect": {"type": "boolean", "default": false, "description": "Call correctness.collect (requires GPU)"},
+        "collect_output": {"type": "string", "minLength": 1},
+        "limit": {"type": "integer", "minimum": 1},
+        "serial": {"type": "boolean", "default": false},
+        "max_logprob_delta": {"type": "number", "minimum": 0, "default": 0.0},
+        "max_token_mismatches": {"type": "integer", "minimum": 0, "default": 0},
+        "fault_injection_check": {"type": "boolean", "default": false}
+      },
+      "anyOf": [
+        {"required": ["candidate"]},
+        {"required": ["collect", "dataset", "model", "collect_output"]}
+      ]
+    },
+    "output": {
+      "type": "object",
+      "required": ["status", "passed", "checks", "comparison", "tolerances", "evidence_paths", "warnings", "reason_codes"],
+      "properties": {
+        "status": {"type": "string", "minLength": 1},
+        "passed": {"type": "boolean"},
+        "checks": {"type": "object"},
+        "comparison": {"type": "object"},
+        "tolerances": {"type": "object"},
+        "fault_injection_check": {"type": "object"},
+        "evidence_paths": {"type": "array", "items": {"type": "string"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "reason_codes": {"type": "array", "items": {"type": "string"}},
+        "mode": {"type": "string"},
+        "tool_attribution": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": {"$ref": "#/$defs/input"},
+    "output": {"$ref": "#/$defs/output"}
+  }
+}

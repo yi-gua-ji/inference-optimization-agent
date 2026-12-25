@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skills/benchmark_result_interpretation/schema.json",
+  "title": "Benchmark Result Interpretation input/output schema",
+  "description": "Structured interpretation of real benchmark run directories using compare.py and performance_comparison.py.",
+  "$defs": {
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {"type": "string", "minLength": 1, "description": "Baseline run directory (relative to project root or absolute)"},
+        "candidate": {"type": "string", "minLength": 1, "description": "Candidate run directory"},
+        "pairs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "List of [baseline, candidate] run directory pairs",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {"type": "string", "minLength": 1}
+          }
+        },
+        "policy_path": {"type": "string", "minLength": 1, "default": "evaluation/acceptance_policy_v2.json"},
+        "independent_pairs": {"type": "boolean", "default": false},
+        "confidence": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "default": 0.95},
+        "min_samples_per_round": {"type": "integer", "minimum": 1, "default": 128}
+      },
+      "anyOf": [
+        {"required": ["baseline", "candidate"]},
+        {"required": ["pairs"]}
+      ],
+      "not": {"required": ["baseline", "candidate", "pairs"]}
+    },
+    "output": {
+      "type": "object",
+      "required": ["status", "direction", "metric_deltas", "noise_band_check", "significance", "sample_adequacy", "confidence", "evidence_paths", "warnings", "reason_codes"],
+      "properties": {
+        "status": {"type": "string", "minLength": 1},
+        "direction": {"type": "object"},
+        "metric_deltas": {"type": "object"},
+        "noise_band_check": {"type": "object"},
+        "significance": {"type": "object"},
+        "sample_adequacy": {"type": "object"},
+        "confidence": {"type": ["number", "null"]},
+        "evidence_paths": {"type": "array", "items": {"type": "string"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "reason_codes": {"type": "array", "items": {"type": "string"}},
+        "pairs": {"type": "array"},
+        "policy_version": {"type": ["string", "null"]},
+        "tool_attribution": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": {"$ref": "#/$defs/input"},
+    "output": {"$ref": "#/$defs/output"}
+  }
+}

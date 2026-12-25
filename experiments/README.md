@@ -53,4 +53,6 @@ A/A 稳定性实验的 48 个有效轮次原始记录位于 `runs/`（20 个失�
 
 经验库的 12 条种子经验由 `agent/memory/importer.py` 从既有真实实验导入,检索质量评测与双端数据库快照另存为 `records-2026-12-15-memory.zip`,旁边的 `.sha256` 用于校验。
 
-Phase F 冻结证据归档为 `archives/records-2026-12-25-phase-f.zip`（46 个关键文件，SHA-256 见同名 `.sha256`）；详细校验清单见 `acceptance-runs/c4-08-patch002/SHA256SUMS`、`acceptance-runs/c4-08-patch002-l4/SHA256SUMS` 与 `acceptance-runs/c4-08-patch002/calibration-s7-s8/SHA256SUMS`。
+Phase D 四个可执行 Skills 见 [Skills 索引](../skills/README.md)，示例输出由真实归档产物生成；专项测试 28 项、全量 `python3 -m unittest discover -q` 304 项通过。
+
+Phase F 冻结证据归档为 `archives/records-2026-12-25-phase-f.zip`（47 个关键文件，SHA-256 见同名 `.sha256`）；详细校验清单见 `acceptance-runs/c4-08-patch002/SHA256SUMS`、`acceptance-runs/c4-08-patch002-l4/SHA256SUMS` 与 `acceptance-runs/c4-08-patch002/calibration-s7-s8/SHA256SUMS`。

@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "skill": "inference_bottleneck_diagnosis",
+  "input_schema": {
+    "type": "object",
+    "required": ["skill", "run_dir", "scaling_model", "policy", "review_md"],
+    "properties": {
+      "skill": {"type": "string", "enum": ["inference_bottleneck_diagnosis"]},
+      "run_dir": {"type": "string"},
+      "scenario": {"type": ["string", "null"]},
+      "h1_tolerance_pct": {"type": "number", "minimum": 0.0},
+      "stats_csv": {"type": "string"},
+      "validation_json": {"type": "string"},
+      "summary_json": {"type": "string"},
+      "profiling_summary": {"type": ["string", "null"]},
+      "comparison_root": {"type": "string"},
+      "review_md": {"type": "string"},
+      "f02_md": {"type": "string"},
+      "f03_md": {"type": "string"},
+      "scaling_model": {"type": "string"},
+      "policy": {"type": "string"},
+      "source_tree": {"type": "string"},
+      "source_archive": {"type": "string"},
+      "source_worktree": {"type": ["string", "null"]},
+      "pinned_commit": {"type": "string"},
+      "max_hypotheses": {"type": "integer", "minimum": 1, "maximum": 20},
+      "top_n_hotspots": {"type": "integer", "minimum": 1, "maximum": 50},
+      "claimed_speedup_pct": {"type": ["number", "null"]},
+      "ab_evidence": {"type": ["string", "null"]}
+    },
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "skill", "schema_version", "status", "provenance", "source_location",
+      "scaling_model_comparison", "policy_reference", "hypotheses",
+      "rejected_share_only", "claim_enforcement", "self_test"
+    ],
+    "properties": {
+      "skill": {"type": "string", "enum": ["inference_bottleneck_diagnosis"]},
+      "schema_version": {"type": "string"},
+      "status": {"type": "string"},
+      "provenance": {"type": "object"},
+      "source_location": {"type": ["object", "null"]},
+      "scaling_model_comparison": {"type": "object"},
+      "policy_reference": {"type": "object"},
+      "hypotheses": {"type": "array", "items": {"type": "object"}},
+      "rejected_share_only": {"type": "array", "items": {"type": "object"}},
+      "claim_enforcement": {"type": "object"},
+      "self_test": {"type": "object"}
+    },
+    "additionalProperties": false
+  },
+  "hypothesis_required_fields": [
+    "rank", "hypothesis", "function_name", "source_file", "line_number",
+    "ncalls", "observed_share_pct", "distortion_flag", "evidence_paths",
+    "source_location", "estimated_upper_bound_pct", "upper_bound_raw",
+    "upper_bound_scope", "upper_bound_basis", "risk", "risk_raw",
+    "verification_plan", "claim_status", "structural_vs_measured"
+  ],
+  "claim_rule": "estimated_upper_bound_pct is a structural bound from real written analysis, never a measured win; claim_status must remain hypothesis_unverified_no_measured_ab until a real unprofiled paired A/B + correctness comparison passes under the frozen policy."
+}

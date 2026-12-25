@@ -1,0 +1,885 @@
+{
+  "skill": "gpu_profiling_analysis",
+  "mode": "schedule",
+  "schema_version": "1.0",
+  "measurement_class": "cprofile_instrumented_diagnostic_only",
+  "provenance": {
+    "tool": "microbench/profile_v2.py (archived outputs)",
+    "inputs": {
+      "run_dir": "experiments/profiling-v2/mixed_r3",
+      "stats_csv": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+      "validation_json": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+      "summary_json": "experiments/profiling-v2/mixed_r3/summary.json",
+      "comparison_root": "experiments/profiling-v2"
+    },
+    "files": [
+      {
+        "path": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+        "size_bytes": 83440
+      },
+      {
+        "path": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+        "size_bytes": 396918
+      },
+      {
+        "path": "experiments/profiling-v2/mixed_r3/summary.json",
+        "size_bytes": 60896
+      }
+    ]
+  },
+  "overhead_separation": {
+    "formal_measurement_separate": true,
+    "notes": [
+      "cProfile instruments every Python call: tottime/cumtime include profiler overhead and must NOT be used as wall-clock latency or throughput.",
+      "Hotspot ordering here is diagnostic only; formal performance measurement runs unprofiled (bench.py / benchmark_scheduler.py) and is never mixed with these numbers.",
+      "cProfile injects ~1-2 us per Python/C call; tottime/cumtime are not wall-clock latency or throughput and must never be used to claim a speedup."
+    ],
+    "estimated_profiler_overhead_pct": null,
+    "overhead_assumption": "uniform-indicator check: 1309800 profiled calls x 1.5 us/call / schedule() cumtime = 331.3% (reported as null when >100% because the uniform per-call assumption is invalid: C builtins cost less than Python frames). Actual cProfile inflation must be measured by unprofiled wall-clock comparison (experiments/analysis/f03-candidates-and-benchmarks.md §1.2), never inferred from hotspot share; not a measured overhead"
+  },
+  "attribution_distortion": {
+    "method": "data-driven cross-scenario per-call check: flag rows with pct_of_schedule_time >= 10.0% and ncalls >= 100 whose median tottime/ncalls is >= 2.0x the minimum median per-call time of the same location in other real scenarios at the same calls/request frequency (entry points like schedule() are excluded because their per-call work legitimately scales with requests per step)",
+    "flagged_rows": [
+      {
+        "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:59(get_num_blocks_to_allocate)",
+        "share_pct": 26.241,
+        "reason": "per-call tottime 8.106 us/call is 10.30x the minimum other-scenario reference 0.787 us/call at the same 1.0000 calls/request frequency (decode=0.787us, prefill=1.022us); consistent with profiler overhead / periodic-stall attribution rather than a proportional increase in real code cost"
+      }
+    ],
+    "cross_scenario_reference": {
+      "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 2.7324,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 2.452,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 2.1495,
+          "calls_per_request": 1.0
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 159.9059,
+          "calls_per_request": 0.015625
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 472.443,
+          "calls_per_request": 0.007812
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 316.3806,
+          "calls_per_request": 0.015625
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:54(get_block_ids)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.8038,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 0.8744,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 0.3739,
+          "calls_per_request": 1.0
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:59(get_num_blocks_to_allocate)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.7872,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 8.2576,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 1.0223,
+          "calls_per_request": 1.0
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:109(allocate_new_blocks)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.7867,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 0.818,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 0.8461,
+          "calls_per_request": 1.0
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/kv_cache_utils.py:290(popleft_n)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.7567,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 1.3623,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 1.9671,
+          "calls_per_request": 1.0
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:47(get_num_blocks_to_allocate)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.5855,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 0.6015,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 2.4729,
+          "calls_per_request": 1.0
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/block_pool.py:170(get_new_blocks)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.5795,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 0.8959,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 1.1956,
+          "calls_per_request": 1.0
+        }
+      },
+      "~:0(<built-in method builtins.len>)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.0517,
+          "calls_per_request": 11.1875
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 0.0668,
+          "calls_per_request": 10.09375
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 0.0842,
+          "calls_per_request": 9.1875
+        }
+      },
+      "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:93(allocate_new_blocks)": {
+        "decode": {
+          "samples": 3,
+          "median_us_per_call": 0.5585,
+          "calls_per_request": 1.0
+        },
+        "mixed": {
+          "samples": 2,
+          "median_us_per_call": 0.5725,
+          "calls_per_request": 1.0
+        },
+        "prefill": {
+          "samples": 3,
+          "median_us_per_call": 0.5946,
+          "calls_per_request": 1.0
+        }
+      }
+    },
+    "review_citations": [
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 10,
+        "text": "## 1. 统计口径与 cProfile 开销声明"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 27,
+        "text": "### 1.2 cProfile 开销声明(解读边界)"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 29,
+        "text": "1. cProfile 对**每一次 Python/C 函数调用**注入事件;每个函数的 tottime 中都含 profiler 自身的分派开销(经验上每 call 事件约 1-2 µs)。**调用次数越多、函数越碎,占比膨胀越严重**。"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 31,
+        "text": "3. 停顿归因失真:GC / 内存分配器停顿发生在哪一帧,就记到哪一帧的 tottime 上。被测状态每迭代重建、对象量大,周期性停顿会被\"随机地\"记到当时栈顶的叶子函数——占比在重复运行间不稳定(本文 §3.3 给出实测证据)。"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 119,
+        "text": "- mixed 名义 53.7% 落在区间内,但其中 single_type:59 的 26.9 pct **大部分是停顿归因失真**(§3.3 实证):若按 decode/prefill 的 per-call 成本折算(真实 per-call ≈ 0.8-1.0 µs,对应占比 ≈ 3-4 pct),mixed 的 KV 链路修正值约 **30%**。因此 **\"mixed 的 KV 链路占 55%\"不可作为优化收益依据**;mixed 的名义高占比主要来自 19200 次/ run 的调用次数 × cProfile 每 call 开销,以及被记入叶子帧的周期性停顿。"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 200,
+        "text": "### 3.5 mixed 场景 single_type:59 = 27% 的异常:实证为停顿归因失真"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 206,
+        "text": "3. **150 次迭代重跑(逐迭代计时,同 profile_v2 流程)**:single_type:59 per-call 均值 1.51 µs(中位 1.52,p90 1.65,最大 1.99);同时观察到 **10/150 次迭代出现 19.7-28.6 ms 的周期性停顿**(decode 亦有 18.5 ms 级)。停顿落在哪一帧的 tottime 上是不稳定的——recorded 的三次 mixed run 恰好把它记到了 single_type:59(该函数每迭代被调用 128 次,成为\"栈顶概率最高的叶子\"之一),我的重跑则记到了别处。"
+      },
+      {
+        "path": "experiments/analysis/f01-hotspot-review.md",
+        "line": 221,
+        "text": "- decode 场景的单帧成本被 cProfile 放大约 3-10 倍;所有\"去帧\"类优化的真实收益都在个位数百分比,必须用无 profile 微基准 + A/A 校准归因。"
+      }
+    ]
+  },
+  "claim_status": {
+    "status": "not_a_speedup_measurement",
+    "measured_speedup_pct": null,
+    "policy": "Hotspot share / kernel time alone is not a speedup. A percentage never implies an achievable optimization gain; formal unprofiled paired A/B and correctness checks are required."
+  },
+  "hotspots": [
+    {
+      "function_name": "get_num_blocks_to_allocate",
+      "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+      "line_number": 59,
+      "ncalls": 19200,
+      "duration_ms": 155.63115,
+      "share_pct": 26.241,
+      "tottime": 0.15563115,
+      "cumtime": 0.167455202,
+      "callers": [
+        {
+          "function_name": "get_num_blocks_to_allocate",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 47,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:47(get_num_blocks_to_allocate)",
+          "ncalls": 19200,
+          "tottime_s": 0.15563115,
+          "cumtime_s": 0.167455202
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        },
+        {
+          "function_name": "get_num_blocks_to_allocate",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 47,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:47(get_num_blocks_to_allocate)"
+        },
+        {
+          "function_name": "get_num_blocks_to_allocate",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 59,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:59(get_num_blocks_to_allocate)"
+        }
+      ],
+      "time_per_call": 8.1057890625e-06,
+      "time_per_request": 8.1057890625e-06,
+      "pct_of_schedule_time": 26.241,
+      "distortion_flag": true,
+      "distortion_reason": "per-call tottime 8.106 us/call is 10.30x the minimum other-scenario reference 0.787 us/call at the same 1.0000 calls/request frequency (decode=0.787us, prefill=1.022us); consistent with profiler overhead / periodic-stall attribution rather than a proportional increase in real code cost"
+    },
+    {
+      "function_name": "schedule",
+      "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+      "line_number": 177,
+      "ncalls": 150,
+      "duration_ms": 71.82928600000001,
+      "share_pct": 12.111,
+      "tottime": 0.071829286,
+      "cumtime": 0.593072783,
+      "callers": [],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        }
+      ],
+      "time_per_call": 0.00047886190666666673,
+      "time_per_request": 3.741108645833334e-06,
+      "pct_of_schedule_time": 12.111,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "allocate_slots",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+      "line_number": 192,
+      "ncalls": 19200,
+      "duration_ms": 48.37777500000001,
+      "share_pct": 8.157,
+      "tottime": 0.048377775000000005,
+      "cumtime": 0.38729846100000004,
+      "callers": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)",
+          "ncalls": 19200,
+          "tottime_s": 0.048377775000000005,
+          "cumtime_s": 0.38729846100000004
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        }
+      ],
+      "time_per_call": 2.5196757812500004e-06,
+      "time_per_request": 2.5196757812500004e-06,
+      "pct_of_schedule_time": 8.157,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "popleft_n",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_utils.py",
+      "line_number": 290,
+      "ncalls": 19200,
+      "duration_ms": 27.491313,
+      "share_pct": 4.635,
+      "tottime": 0.027491313000000003,
+      "cumtime": 0.032114774,
+      "callers": [
+        {
+          "function_name": "get_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/block_pool.py",
+          "line_number": 170,
+          "location": "/tmp/micro-src/vllm/v1/core/block_pool.py:170(get_new_blocks)",
+          "ncalls": 19200,
+          "tottime_s": 0.027491313000000003,
+          "cumtime_s": 0.032114774
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 93,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:93(allocate_new_blocks)"
+        },
+        {
+          "function_name": "<genexpr>",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 112,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:112(<genexpr>)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 109,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:109(allocate_new_blocks)"
+        },
+        {
+          "function_name": "get_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/block_pool.py",
+          "line_number": 170,
+          "location": "/tmp/micro-src/vllm/v1/core/block_pool.py:170(get_new_blocks)"
+        },
+        {
+          "function_name": "popleft_n",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_utils.py",
+          "line_number": 290,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_utils.py:290(popleft_n)"
+        }
+      ],
+      "time_per_call": 1.4318392187500002e-06,
+      "time_per_request": 1.4318392187500002e-06,
+      "pct_of_schedule_time": 4.635,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "get_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/block_pool.py",
+      "line_number": 170,
+      "ncalls": 19200,
+      "duration_ms": 17.672449,
+      "share_pct": 2.98,
+      "tottime": 0.017672449,
+      "cumtime": 0.051838639000000006,
+      "callers": [
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 109,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:109(allocate_new_blocks)",
+          "ncalls": 19200,
+          "tottime_s": 0.017672449,
+          "cumtime_s": 0.051838639000000006
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 93,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:93(allocate_new_blocks)"
+        },
+        {
+          "function_name": "<genexpr>",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 112,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:112(<genexpr>)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 109,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:109(allocate_new_blocks)"
+        },
+        {
+          "function_name": "get_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/block_pool.py",
+          "line_number": 170,
+          "location": "/tmp/micro-src/vllm/v1/core/block_pool.py:170(get_new_blocks)"
+        }
+      ],
+      "time_per_call": 9.204400520833334e-07,
+      "time_per_request": 9.204400520833334e-07,
+      "pct_of_schedule_time": 2.98,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "get_block_ids",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+      "line_number": 54,
+      "ncalls": 19200,
+      "duration_ms": 17.369965,
+      "share_pct": 2.929,
+      "tottime": 0.017369965,
+      "cumtime": 0.031756062,
+      "callers": [
+        {
+          "function_name": "_make_cached_request_data",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 661,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)",
+          "ncalls": 9600,
+          "tottime_s": 0.007950545,
+          "cumtime_s": 0.016479090000000002
+        },
+        {
+          "function_name": "<listcomp>",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 568,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:568(<listcomp>)",
+          "ncalls": 9600,
+          "tottime_s": 0.009419420000000001,
+          "cumtime_s": 0.015276972000000002
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "_make_cached_request_data",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 661,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)"
+        },
+        {
+          "function_name": "get_block_ids",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 54,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:54(get_block_ids)"
+        }
+      ],
+      "time_per_call": 9.046856770833333e-07,
+      "time_per_request": 9.046856770833333e-07,
+      "pct_of_schedule_time": 2.929,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "allocate_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+      "line_number": 109,
+      "ncalls": 19200,
+      "duration_ms": 16.335325,
+      "share_pct": 2.754,
+      "tottime": 0.016335325,
+      "cumtime": 0.073582883,
+      "callers": [
+        {
+          "function_name": "<genexpr>",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 112,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:112(<genexpr>)",
+          "ncalls": 19200,
+          "tottime_s": 0.016335325,
+          "cumtime_s": 0.073582883
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 93,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:93(allocate_new_blocks)"
+        },
+        {
+          "function_name": "<genexpr>",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 112,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:112(<genexpr>)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 109,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:109(allocate_new_blocks)"
+        }
+      ],
+      "time_per_call": 8.507981770833334e-07,
+      "time_per_request": 8.507981770833334e-07,
+      "pct_of_schedule_time": 2.754,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "<built-in method builtins.len>",
+      "source_file": "~",
+      "line_number": 0,
+      "ncalls": 193800,
+      "duration_ms": 13.600453,
+      "share_pct": 2.293,
+      "tottime": 0.013600453,
+      "cumtime": 0.018058372,
+      "callers": [
+        {
+          "function_name": "__bool__",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py",
+          "line_number": 122,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py:122(__bool__)",
+          "ncalls": 19500,
+          "tottime_s": 0.003702213,
+          "cumtime_s": 0.008160132
+        },
+        {
+          "function_name": "get_num_blocks_to_allocate",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 59,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:59(get_num_blocks_to_allocate)",
+          "ncalls": 38400,
+          "tottime_s": 0.00227586,
+          "cumtime_s": 0.00227586
+        },
+        {
+          "function_name": "save_new_computed_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 88,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:88(save_new_computed_blocks)",
+          "ncalls": 28800,
+          "tottime_s": 0.0015718650000000002,
+          "cumtime_s": 0.0015718650000000002
+        },
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)",
+          "ncalls": 20400,
+          "tottime_s": 0.0011995180000000001,
+          "cumtime_s": 0.0011995180000000001
+        },
+        {
+          "function_name": "num_tokens",
+          "source_file": "/tmp/micro-src/vllm/v1/request.py",
+          "line_number": 164,
+          "location": "/tmp/micro-src/vllm/v1/request.py:164(num_tokens)",
+          "ncalls": 19200,
+          "tottime_s": 0.0011599660000000001,
+          "cumtime_s": 0.0011599660000000001
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py",
+          "line_number": 109,
+          "location": "/tmp/micro-src/vllm/v1/core/single_type_kv_cache_manager.py:109(allocate_new_blocks)",
+          "ncalls": 19200,
+          "tottime_s": 0.001105896,
+          "cumtime_s": 0.001105896
+        },
+        {
+          "function_name": "num_tokens_with_spec",
+          "source_file": "/tmp/micro-src/vllm/v1/request.py",
+          "line_number": 168,
+          "location": "/tmp/micro-src/vllm/v1/request.py:168(num_tokens_with_spec)",
+          "ncalls": 19200,
+          "tottime_s": 0.000974921,
+          "cumtime_s": 0.000974921
+        },
+        {
+          "function_name": "_make_cached_request_data",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 661,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:661(_make_cached_request_data)",
+          "ncalls": 9900,
+          "tottime_s": 0.0005605860000000001,
+          "cumtime_s": 0.0005605860000000001
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)",
+          "ncalls": 9600,
+          "tottime_s": 0.00053156,
+          "cumtime_s": 0.00053156
+        },
+        {
+          "function_name": "<genexpr>",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 67,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:67(<genexpr>)",
+          "ncalls": 9600,
+          "tottime_s": 0.000518068,
+          "cumtime_s": 0.000518068
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "__bool__",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py",
+          "line_number": 122,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/request_queue.py:122(__bool__)"
+        },
+        {
+          "function_name": "<built-in method builtins.len>",
+          "source_file": "~",
+          "line_number": 0,
+          "location": "~:0(<built-in method builtins.len>)"
+        }
+      ],
+      "time_per_call": 7.017777605779154e-08,
+      "time_per_request": 7.083569270833333e-07,
+      "pct_of_schedule_time": 2.293,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "get_num_blocks_to_allocate",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+      "line_number": 47,
+      "ncalls": 19200,
+      "duration_ms": 11.739682000000002,
+      "share_pct": 1.979,
+      "tottime": 0.011739682000000001,
+      "cumtime": 0.19195456900000002,
+      "callers": [
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)",
+          "ncalls": 19200,
+          "tottime_s": 0.011739682000000001,
+          "cumtime_s": 0.19195456900000002
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        },
+        {
+          "function_name": "get_num_blocks_to_allocate",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 47,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:47(get_num_blocks_to_allocate)"
+        }
+      ],
+      "time_per_call": 6.114417708333334e-07,
+      "time_per_request": 6.114417708333334e-07,
+      "pct_of_schedule_time": 1.979,
+      "distortion_flag": false,
+      "distortion_reason": null
+    },
+    {
+      "function_name": "allocate_new_blocks",
+      "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+      "line_number": 93,
+      "ncalls": 19200,
+      "duration_ms": 11.440190000000001,
+      "share_pct": 1.929,
+      "tottime": 0.011440190000000001,
+      "cumtime": 0.10635952500000001,
+      "callers": [
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)",
+          "ncalls": 19200,
+          "tottime_s": 0.011440190000000001,
+          "cumtime_s": 0.10635952500000001
+        }
+      ],
+      "caller_chain": [
+        {
+          "function_name": "schedule",
+          "source_file": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py",
+          "line_number": 177,
+          "location": "/tmp/micro-src/vllm/v1/core/sched/scheduler.py:177(schedule)"
+        },
+        {
+          "function_name": "allocate_slots",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py",
+          "line_number": 192,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_manager.py:192(allocate_slots)"
+        },
+        {
+          "function_name": "allocate_new_blocks",
+          "source_file": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py",
+          "line_number": 93,
+          "location": "/tmp/micro-src/vllm/v1/core/kv_cache_coordinator.py:93(allocate_new_blocks)"
+        }
+      ],
+      "time_per_call": 5.958432291666667e-07,
+      "time_per_request": 5.958432291666667e-07,
+      "pct_of_schedule_time": 1.929,
+      "distortion_flag": false,
+      "distortion_reason": null
+    }
+  ],
+  "summary": {
+    "scenario": "mixed",
+    "label": "F01-M",
+    "iterations": 150,
+    "warmup": 10,
+    "schedule_cumtime_s": 0.593072783,
+    "total_tottime_s": 0.5895455740000002,
+    "profiled_calls": 1309800,
+    "validation": {
+      "valid_iterations": 150,
+      "invalid_iterations": [],
+      "scheduled_requests": 19200,
+      "scheduled_tokens": 1228800,
+      "golden_source": "self-reference (exploratory only, NOT an independent Golden)",
+      "consistency_ok": true
+    },
+    "prefill_decode_split": {
+      "prefill_requests": 9600,
+      "decode_requests": 9600,
+      "scheduled_requests": 19200,
+      "prefill_ratio": 0.5,
+      "decode_ratio": 0.5
+    },
+    "rows_in_csv": 63,
+    "top_share_sum_pct": 66.008,
+    "normalization": "time_per_call_s = tottime/ncalls; time_per_request_s = tottime/total scheduled requests over all measured iterations; pct_of_schedule_time uses schedule() cumtime"
+  },
+  "self_test": {
+    "executed": false,
+    "checks": [],
+    "status": "not_run"
+  }
+}

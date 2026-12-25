@@ -1,0 +1,13 @@
+{
+  "skill": "gpu_profiling_analysis",
+  "mode": "schedule",
+  "run_dir": "experiments/profiling-v2/mixed_r3",
+  "stats_csv": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+  "validation_json": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+  "summary_json": "experiments/profiling-v2/mixed_r3/summary.json",
+  "comparison_root": "experiments/profiling-v2",
+  "review_md": "experiments/analysis/f01-hotspot-review.md",
+  "top_n": 10,
+  "distortion_min_pct": 10.0,
+  "distortion_ratio": 2.0
+}

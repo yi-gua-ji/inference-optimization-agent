@@ -1,0 +1,160 @@
+{
+  "status": "PASS",
+  "passed": true,
+  "checks": {
+    "dataset_sha256": {
+      "ok": true,
+      "path": "/home/ycg/experiments/inference-optimization-agent/experiments/correctness/cases.jsonl",
+      "expected": "c5ff1f18228492efa5bc6bdd5c46f611439d6e456b6c6eac2315b11d11760702",
+      "computed": "c5ff1f18228492efa5bc6bdd5c46f611439d6e456b6c6eac2315b11d11760702",
+      "reference_manifest": "c5ff1f18228492efa5bc6bdd5c46f611439d6e456b6c6eac2315b11d11760702",
+      "note": null
+    },
+    "model_identity": {
+      "ok": true,
+      "expected_model": null,
+      "note": "No model identity supplied; offline manifest compatibility still enforced"
+    },
+    "baseline_capture": {
+      "sample_ids": {
+        "ok": true,
+        "expected_count": 100,
+        "collected_count": 100,
+        "missing": [],
+        "unexpected": [],
+        "duplicates": []
+      },
+      "token_ids": {
+        "ok": true,
+        "checked": 100,
+        "invalid": []
+      },
+      "logprobs": {
+        "ok": true,
+        "checked": 100,
+        "invalid": []
+      },
+      "finish_reason": {
+        "ok": true,
+        "checked": 100,
+        "invalid": []
+      }
+    },
+    "candidate_capture": {
+      "sample_ids": {
+        "ok": true,
+        "expected_count": 100,
+        "collected_count": 100,
+        "missing": [],
+        "unexpected": [],
+        "duplicates": []
+      },
+      "token_ids": {
+        "ok": true,
+        "checked": 100,
+        "invalid": []
+      },
+      "logprobs": {
+        "ok": true,
+        "checked": 100,
+        "invalid": []
+      },
+      "finish_reason": {
+        "ok": true,
+        "checked": 100,
+        "invalid": []
+      }
+    },
+    "manifest_compatibility": {
+      "ok": true,
+      "enforced_by": "correctness.run_correctness"
+    }
+  },
+  "comparison": {
+    "passed": true,
+    "samples": 100,
+    "token_mismatch_requests": 0,
+    "max_matched_logprob_delta": 0.0,
+    "failures": [],
+    "token_differences": []
+  },
+  "tolerances": {
+    "max_logprob_delta": 0.0,
+    "max_token_mismatches": 0
+  },
+  "fault_injection_check": {
+    "status": "ALL_FAULTS_DETECTED",
+    "all_detected": true,
+    "fault_count": 6,
+    "faults": {
+      "truncate": {
+        "detected": true,
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 1,
+        "max_matched_logprob_delta": 0.0,
+        "failure_count": 1
+      },
+      "replace_token": {
+        "detected": true,
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 1,
+        "max_matched_logprob_delta": 0.0,
+        "failure_count": 0
+      },
+      "lost_request": {
+        "detected": true,
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failure_count": 1
+      },
+      "early_stop": {
+        "detected": true,
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 0.0,
+        "failure_count": 1
+      },
+      "logprob": {
+        "detected": true,
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 0,
+        "max_matched_logprob_delta": 1.0,
+        "failure_count": 1
+      },
+      "swapped_outputs": {
+        "detected": true,
+        "passed": false,
+        "samples": 100,
+        "token_mismatch_requests": 2,
+        "max_matched_logprob_delta": 0.0,
+        "failure_count": 2
+      }
+    },
+    "source": "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/weekend-20261218/correctness/ref-1"
+  },
+  "evidence_paths": [
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model/manifest.json",
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/c4-08-patch002-l4/l2-model/requests.jsonl",
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/weekend-20261218/correctness/ref-1/manifest.json",
+    "/home/ycg/experiments/inference-optimization-agent/acceptance-runs/weekend-20261218/correctness/ref-1/requests.jsonl",
+    "/home/ycg/experiments/inference-optimization-agent/experiments/correctness/cases.jsonl"
+  ],
+  "warnings": [],
+  "reason_codes": [
+    "ALL_SIX_FAULTS_DETECTED",
+    "CORRECTNESS_COMPARISON_PASSED"
+  ],
+  "mode": "offline",
+  "tool_attribution": [
+    "correctness.collect",
+    "correctness.run_correctness",
+    "correctness.compare_records",
+    "correctness_faults.inject"
+  ]
+}

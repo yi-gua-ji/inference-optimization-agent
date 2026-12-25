@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "skill": "gpu_profiling_analysis",
+  "input_schema": {
+    "type": "object",
+    "required": ["skill", "mode"],
+    "properties": {
+      "skill": {"type": "string", "enum": ["gpu_profiling_analysis"]},
+      "mode": {"type": "string", "enum": ["nsys", "schedule"]},
+      "sqlite": {"type": "string"},
+      "marker": {"type": "string"},
+      "run_dir": {"type": "string"},
+      "stats_csv": {"type": "string"},
+      "validation_json": {"type": "string"},
+      "summary_json": {"type": "string"},
+      "comparison_root": {"type": "string"},
+      "review_md": {"type": "string"},
+      "top_n": {"type": "integer", "minimum": 1, "maximum": 100},
+      "distortion_min_pct": {"type": "number", "minimum": 0.0, "maximum": 100.0},
+      "distortion_ratio": {"type": "number", "minimum": 1.0}
+    },
+    "additionalProperties": false
+  },
+  "mode_requirements": {
+    "nsys": ["sqlite", "marker"],
+    "schedule": ["stats_csv", "validation_json", "summary_json"]
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "skill", "mode", "schema_version", "measurement_class", "provenance",
+      "overhead_separation", "attribution_distortion", "claim_status",
+      "hotspots", "summary", "self_test"
+    ],
+    "properties": {
+      "skill": {"type": "string", "enum": ["gpu_profiling_analysis"]},
+      "mode": {"type": "string", "enum": ["nsys", "schedule"]},
+      "schema_version": {"type": "string"},
+      "measurement_class": {"type": "string"},
+      "provenance": {
+        "type": "object",
+        "required": ["tool", "inputs", "files"],
+        "properties": {
+          "tool": {"type": "string"},
+          "inputs": {"type": "object"},
+          "files": {"type": "array", "items": {
+            "type": "object", "required": ["path", "size_bytes"],
+            "properties": {"path": {"type": "string"}, "size_bytes": {"type": "integer"}}
+          }}
+        }
+      },
+      "overhead_separation": {
+        "type": "object",
+        "required": ["formal_measurement_separate", "notes", "estimated_profiler_overhead_pct", "overhead_assumption"],
+        "properties": {
+          "formal_measurement_separate": {"type": "boolean"},
+          "notes": {"type": "array", "items": {"type": "string"}},
+          "estimated_profiler_overhead_pct": {"type": ["number", "null"]},
+          "overhead_assumption": {"type": "string"}
+        }
+      },
+      "attribution_distortion": {
+        "type": "object",
+        "required": ["method", "flagged_rows", "cross_scenario_reference", "review_citations"],
+        "properties": {
+          "method": {"type": "string"},
+          "flagged_rows": {"type": "array", "items": {"type": "object"}},
+          "cross_scenario_reference": {"type": "object"},
+          "review_citations": {"type": "array", "items": {"type": "object"}}
+        }
+      },
+      "claim_status": {
+        "type": "object",
+        "required": ["status", "measured_speedup_pct", "policy"],
+        "properties": {
+          "status": {"type": "string"},
+          "measured_speedup_pct": {"type": "null"},
+          "policy": {"type": "string"}
+        }
+      },
+      "hotspots": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "function_name", "ncalls", "duration_ms", "share_pct",
+            "source_file", "line_number", "tottime", "cumtime", "callers",
+            "time_per_call", "time_per_request", "pct_of_schedule_time",
+            "distortion_flag", "distortion_reason"
+          ],
+          "properties": {
+            "function_name": {"type": "string"},
+            "source_file": {"type": ["string", "null"]},
+            "line_number": {"type": ["integer", "null"]},
+            "ncalls": {"type": "integer", "minimum": 0},
+            "duration_ms": {"type": "number", "minimum": 0.0},
+            "share_pct": {"type": "number", "minimum": 0.0},
+            "tottime": {"type": ["number", "null"]},
+            "cumtime": {"type": ["number", "null"]},
+            "callers": {"type": ["array", "null"]},
+            "caller_chain": {"type": ["array", "null"]},
+            "time_per_call": {"type": ["number", "null"]},
+            "time_per_request": {"type": ["number", "null"]},
+            "pct_of_schedule_time": {"type": ["number", "null"]},
+            "distortion_flag": {"type": "boolean"},
+            "distortion_reason": {"type": ["string", "null"]}
+          }
+        }
+      },
+      "summary": {"type": "object"},
+      "self_test": {"type": "object"}
+    },
+    "additionalProperties": false
+  },
+  "field_notes": {
+    "tottime": "seconds, from stats.csv tottime_s (cProfile instrumented; null in nsys mode)",
+    "cumtime": "seconds, from stats.csv cumtime_s (cProfile instrumented; null in nsys mode)",
+    "time_per_call": "seconds, stats.csv time_per_call_s = tottime/ncalls",
+    "time_per_request": "seconds, stats.csv time_per_request_s = tottime/total scheduled requests",
+    "pct_of_schedule_time": "percent, tottime / schedule() cumtime * 100 from microbench/profile_v2.py",
+    "duration_ms": "nsys total_ms in nsys mode; tottime*1000 in schedule mode",
+    "share_pct": "nsys share of cumulative kernel ms in nsys mode; pct_of_schedule_time in schedule mode",
+    "distortion_flag": "true when cross-scenario per-call time is >= distortion_ratio times the minimum other-scenario per-call time (computed from real archived stats.csv, not a hardcoded verdict)"
+  }
+}

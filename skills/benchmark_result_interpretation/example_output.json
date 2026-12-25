@@ -1,0 +1,262 @@
+{
+  "status": "FLOW_CHECK_ONLY_NOT_PERFORMANCE_CLAIM",
+  "direction": {
+    "convention": "signed_improvement_pct > 0 means candidate better",
+    "higher_better_metrics": [
+      "output_throughput",
+      "request_throughput"
+    ],
+    "lower_better_metrics": [
+      "p50_e2el_ms",
+      "p50_tpot_ms",
+      "p50_ttft_ms",
+      "p95_e2el_ms",
+      "p95_tpot_ms",
+      "p95_ttft_ms",
+      "p99_e2el_ms",
+      "p99_tpot_ms",
+      "p99_ttft_ms"
+    ]
+  },
+  "metric_deltas": {
+    "request_throughput": {
+      "direction": "higher",
+      "baseline_median": 1.6922960945582681,
+      "candidate_median": 1.695448554005003,
+      "raw_change_pct": 0.186,
+      "signed_improvement_pct": 0.18628297121714432,
+      "per_pair_signed_improvement_pct": [
+        0.18628297121714432
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "output_throughput": {
+      "direction": "higher",
+      "baseline_median": 54.15347502586458,
+      "candidate_median": 54.2543537281601,
+      "raw_change_pct": 0.186,
+      "signed_improvement_pct": 0.18628297121714432,
+      "per_pair_signed_improvement_pct": [
+        0.18628297121714432
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": true
+    },
+    "p50_ttft_ms": {
+      "direction": "lower",
+      "baseline_median": 29.605852905660868,
+      "candidate_median": 29.332558857277036,
+      "raw_change_pct": -0.923,
+      "signed_improvement_pct": 0.9231081747743786,
+      "per_pair_signed_improvement_pct": [
+        0.9231081747743786
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "p95_ttft_ms": {
+      "direction": "lower",
+      "baseline_median": 30.069208005443215,
+      "candidate_median": 30.331685324199498,
+      "raw_change_pct": 0.873,
+      "signed_improvement_pct": -0.8729106490226402,
+      "per_pair_signed_improvement_pct": [
+        -0.8729106490226402
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "regression",
+      "hard_metric": false
+    },
+    "p99_ttft_ms": {
+      "direction": "lower",
+      "baseline_median": 30.122627806849778,
+      "candidate_median": 30.423848913051188,
+      "raw_change_pct": 1.0,
+      "signed_improvement_pct": -0.9999828306244796,
+      "per_pair_signed_improvement_pct": [
+        -0.9999828306244796
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "regression",
+      "hard_metric": true
+    },
+    "p50_tpot_ms": {
+      "direction": "lower",
+      "baseline_median": 18.118130839279583,
+      "candidate_median": 18.07376967682954,
+      "raw_change_pct": -0.245,
+      "signed_improvement_pct": 0.24484403409799071,
+      "per_pair_signed_improvement_pct": [
+        0.24484403409799071
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "p95_tpot_ms": {
+      "direction": "lower",
+      "baseline_median": 18.141732648796133,
+      "candidate_median": 18.108691265355915,
+      "raw_change_pct": -0.182,
+      "signed_improvement_pct": 0.1821291498439681,
+      "per_pair_signed_improvement_pct": [
+        0.1821291498439681
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "p99_tpot_ms": {
+      "direction": "lower",
+      "baseline_median": 18.15670654027452,
+      "candidate_median": 18.136270402089483,
+      "raw_change_pct": -0.113,
+      "signed_improvement_pct": 0.11255421317575287,
+      "per_pair_signed_improvement_pct": [
+        0.11255421317575287
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "p50_e2el_ms": {
+      "direction": "lower",
+      "baseline_median": 590.9349441062659,
+      "candidate_median": 589.5981050562114,
+      "raw_change_pct": -0.226,
+      "signed_improvement_pct": 0.2262244031069116,
+      "per_pair_signed_improvement_pct": [
+        0.2262244031069116
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "p95_e2el_ms": {
+      "direction": "lower",
+      "baseline_median": 592.5076850689948,
+      "candidate_median": 591.1454280139878,
+      "raw_change_pct": -0.23,
+      "signed_improvement_pct": 0.22991382041708253,
+      "per_pair_signed_improvement_pct": [
+        0.22991382041708253
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": false
+    },
+    "p99_e2el_ms": {
+      "direction": "lower",
+      "baseline_median": 592.700367141515,
+      "candidate_median": 591.2875549402088,
+      "raw_change_pct": -0.238,
+      "signed_improvement_pct": 0.2383687069606455,
+      "per_pair_signed_improvement_pct": [
+        0.2383687069606455
+      ],
+      "mad_pct": 0.0,
+      "confidence_interval_pct": null,
+      "classification": "improvement",
+      "hard_metric": true
+    }
+  },
+  "noise_band_check": {
+    "status": "evaluated",
+    "load_id": "l1",
+    "load_label": "128x1",
+    "band_definition": "abs(signed_improvement_pct) <= 3 * frozen_weekend_aa_mad_pct",
+    "source": "/home/ycg/experiments/inference-optimization-agent/evaluation/acceptance_policy_v2.json",
+    "metrics": {
+      "output_throughput": {
+        "signed_improvement_pct": 0.18628297121714432,
+        "frozen_aa_mad_pct": 0.126,
+        "frozen_aa_mad_range_pct": [
+          0.064,
+          0.126
+        ],
+        "three_mad_band_pct": 0.378,
+        "classification": "within_noise_band"
+      },
+      "p99_tpot_ms": {
+        "signed_improvement_pct": 0.11255421317575287,
+        "frozen_aa_mad_pct": 0.296,
+        "frozen_aa_mad_range_pct": [
+          0.052,
+          0.296
+        ],
+        "three_mad_band_pct": 0.888,
+        "classification": "within_noise_band"
+      }
+    },
+    "all_within_noise_band": true
+  },
+  "significance": {
+    "claimed": false,
+    "status": "NOT_ASSESSED_NO_INDEPENDENT_PAIRS",
+    "interval_status": "not_requested",
+    "main_metric": "output_throughput",
+    "main_metric_interval_pct": null,
+    "formal_hypothesis_test": false
+  },
+  "sample_adequacy": {
+    "status": "FLOW_CHECK_ONLY",
+    "adequate_for_performance_claim": false,
+    "requests_per_round": [
+      16,
+      16
+    ],
+    "min_requests_per_round": 16,
+    "min_samples_per_round": 128,
+    "flow_check_threshold_requests": 16
+  },
+  "confidence": 0.95,
+  "evidence_paths": [
+    "/home/ycg/experiments/inference-optimization-agent/evaluation/acceptance_policy_v2.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022755013365Z/manifest.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022755013365Z/run-1.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022755013365Z/run-2.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022755013365Z/run-3.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022755013365Z/workload.jsonl",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022917137256Z/manifest.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022917137256Z/run-1.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022917137256Z/run-2.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022917137256Z/run-3.json",
+    "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022917137256Z/workload.jsonl"
+  ],
+  "warnings": [
+    "Flow-check runs (16 requests/round) cannot support performance claims; interpret deltas as correctness/flow checks only.",
+    "Significance is never claimed without independently executed pairs."
+  ],
+  "reason_codes": [
+    "FLOW_CHECK_ONLY_NOT_PERFORMANCE_CLAIM",
+    "NO_INDEPENDENT_PAIRS_FOR_SIGNIFICANCE",
+    "WITHIN_AA_NOISE_BAND:output_throughput",
+    "WITHIN_AA_NOISE_BAND:p99_tpot_ms"
+  ],
+  "pairs": [
+    {
+      "baseline": "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022755013365Z",
+      "candidate": "/home/ycg/experiments/inference-optimization-agent/runs/20261218T022917137256Z"
+    }
+  ],
+  "policy_version": "v2-frozen-20261224",
+  "tool_attribution": [
+    "compare.load_run",
+    "compare.compare",
+    "performance_comparison.compare_experiments"
+  ]
+}

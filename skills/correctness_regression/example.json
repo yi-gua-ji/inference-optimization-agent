@@ -1,0 +1,10 @@
+{
+  "dataset": "experiments/correctness/cases.jsonl",
+  "dataset_sha256": "c5ff1f18228492efa5bc6bdd5c46f611439d6e456b6c6eac2315b11d11760702",
+  "baseline": "acceptance-runs/weekend-20261218/correctness/ref-1",
+  "candidate": "acceptance-runs/c4-08-patch002-l4/l2-model",
+  "max_logprob_delta": 0.0,
+  "max_token_mismatches": 0,
+  "collect": false,
+  "fault_injection_check": true
+}

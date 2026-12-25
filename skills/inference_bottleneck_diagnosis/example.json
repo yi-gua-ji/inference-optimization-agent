@@ -1,0 +1,20 @@
+{
+  "skill": "inference_bottleneck_diagnosis",
+  "run_dir": "experiments/profiling-v2/mixed_r3",
+  "scenario": "mixed",
+  "stats_csv": "experiments/profiling-v2/mixed_r3/mixed/stats.csv",
+  "validation_json": "experiments/profiling-v2/mixed_r3/mixed/validation.json",
+  "summary_json": "experiments/profiling-v2/mixed_r3/summary.json",
+  "comparison_root": "experiments/profiling-v2",
+  "review_md": "experiments/analysis/f01-hotspot-review.md",
+  "f02_md": "experiments/analysis/f02-patch-candidates.md",
+  "f03_md": "experiments/analysis/f03-candidates-and-benchmarks.md",
+  "scaling_model": "experiments/microbenchmark/scaling-model.json",
+  "policy": "evaluation/acceptance_policy_v2.json",
+  "source_tree": "/tmp/micro-src",
+  "source_archive": "cache/source/scheduler-source.tar.gz",
+  "source_worktree": null,
+  "pinned_commit": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "max_hypotheses": 6,
+  "top_n_hotspots": 8
+}
