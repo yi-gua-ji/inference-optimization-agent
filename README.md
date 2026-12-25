@@ -7,7 +7,7 @@
 - 编排语言：Python；任务/实验/轨迹：SQLite + JSONL
 - 已完成两个真实源码 Patch（C1、D1），均保留完整 Diff 与诚实的失败/不接受判定
 
-![关键实验结果总览：检测灵敏度、D1 局部收益、端到端逐负载对比与 S7-D/S8-M 确认校准](experiments/figures/project_overview.png)
+<p align="left"><img src="experiments/figures/project_overview.png" width="760" alt="D1 local gain and end-to-end tradeoff"></p>
 
 ## 核心能力
 
@@ -75,7 +75,7 @@ python3 experiments/agent/run_g02.py --execute-real-180 --status-only
 | D1 Patch（版本化复评） | 增量 KV 块 ID；S7-D 局部 +5.925% 确认收益，E2 吞吐 −1.133% 软退化，无 ≥5% E2E 收益 → `PERFORMANCE_TRADEOFF / SOFT_REGRESSION` | [Phase F 结果](experiments/phase-f/RESULTS.md) · [策略差异](acceptance-runs/c4-08-patch002-l4/v2-frozen-20261224/POLICY_VERSION_DIFF.md) |
 | S7-D / S8-M 校准 | 10 对 A/A 独立确认，噪声带 4.266% / 3.175%，已注册进冻结策略 | [确认结果](acceptance-runs/c4-08-patch002/calibration-s7-s8/CONFIRM_RESULTS.md) |
 | C-6 / Phase E v1–v4 | 因 Memory ON 检索跳过、Memory OFF 仍访问经验库，**降级为开发实验，不作正式 A/B 结论** | [PHASE_E_RESULTS](experiments/agent/PHASE_E_RESULTS.md) |
-| Phase G-01 / G-01.5 / G-01.6 | 四臂条件审计、冻结 manifest 与 174 文件源码清单；180 次 Mock 演练与四项故障模拟通过；chunge 369 项测试 OK | [G-01 预检](experiments/agent/PHASE_G_PILOT_REPORT.md) · [G-01.6 报告](experiments/agent/PHASE_G016_REPORT.md) |
+| Phase G-01 / G-01.5 / G-01.6 | 四臂条件审计、冻结 manifest 与逐文件源码清单；180 次 Mock 演练与四项故障模拟通过；chunge 369 项测试 OK | [G-01 预检](experiments/agent/PHASE_G_PILOT_REPORT.md) · [G-01.6 报告](experiments/agent/PHASE_G016_REPORT.md) |
 
 ## 文档索引
 
