@@ -1,0 +1,22 @@
+{
+  "S7-D": {
+    "mad_pct": 0.603,
+    "max_abs_swing_pct": 4.266,
+    "max_pct": 4.266,
+    "median_pct": 0.758,
+    "min_pct": -3.086,
+    "pairs": 10
+  },
+  "S8-M": {
+    "mad_pct": 0.928,
+    "max_abs_swing_pct": 3.175,
+    "max_pct": 3.175,
+    "median_pct": 0.778,
+    "min_pct": -1.248,
+    "pairs": 10
+  },
+  "source_campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199",
+  "experiment_class": "confirmation",
+  "source_summary": "acceptance-runs/c4-08-patch002/calibration-s7-s8/confirm_summary.json",
+  "schema": "summarize()"
+}

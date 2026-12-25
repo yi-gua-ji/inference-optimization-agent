@@ -1,7 +1,9 @@
 ﻿"""Commits C4-04 + C4-02.5: the 24 acceptance counter-example scenarios,
 exercised locally with recorded evidence only (no GPU)."""
 import hashlib
+import importlib.util
 import json
+import os
 import shutil
 import statistics
 import tempfile
@@ -926,7 +928,7 @@ class F045AcceptanceContractTests(unittest.TestCase):
     def _paired_micro(self, win=True):
         results = {}
         for index, scenario in enumerate(
-                ("S1", "S2", "S3", "S4", "S5", "S6")):
+                ("S1", "S2", "S3", "S4", "S5", "S6", "S7-D", "S8-M")):
             pairs = ([15.2, 14.8, 15.0, 15.1, 14.9] if (win and scenario == "S4")
                      else [0.0, 0.0, 0.0, 0.0, 0.0])
             results[scenario] = {
@@ -1054,7 +1056,14 @@ class F045AcceptanceContractTests(unittest.TestCase):
         self.assertEqual(reason["reason_code"], "E2E_GAIN")
         self.assertIn("soft_noise_within_tolerance=['output_throughput']",
                       reason["reason_detail"])
-        legacy = judge_with_reason(evidence, MANIFEST, POLICY)
+        legacy = judge_with_reason(evidence, MANIFEST, AcceptancePolicy(
+            micro_thresholds=self.POLICY_V2.micro_thresholds,
+            registered_scenarios=self.POLICY_V2.registered_scenarios,
+            soft_metrics=self.POLICY_V2.soft_metrics,
+            higher_better_metrics=self.POLICY_V2.higher_better_metrics,
+            min_e2e_gain_pct=self.POLICY_V2.min_e2e_gain_pct,
+            e2e_regression_tolerance_pct=(
+                self.POLICY_V2.e2e_regression_tolerance_pct)))
         self.assertEqual(legacy["verdict"], "PERFORMANCE_TRADEOFF")
         self.assertEqual(legacy["reason_code"], "GAIN_WITH_SOFT_REGRESSION")
 
@@ -1160,6 +1169,194 @@ class F045AcceptanceContractTests(unittest.TestCase):
         reason = judge_with_reason(evidence, MANIFEST, self.POLICY_V2)
         self.assertEqual(reason["verdict"], "INCONCLUSIVE")
         self.assertEqual(reason["reason_code"], "EXPLORATORY_PRESET_REJECTED")
+
+
+class F045S7S8RegistrationTests(unittest.TestCase):
+    """S7-D/S8-M confirmation-only registration and the separation of
+    A/A calibration validity (evidence gate) vs supplementary gain claims."""
+    _ROOT = Path(__file__).resolve().parent
+    CALIBRATION = _ROOT / "experiments" / "microbenchmark" / "calibration.json"
+    POLICY_V2 = _ROOT / "evaluation" / "acceptance_policy_v2.json"
+    AA_NOISE_V2 = (_ROOT / "acceptance-runs" / "c4-08-patch002" /
+                   "aa_noise_v2.json")
+    CONFIRM_SUMMARY = (_ROOT / "acceptance-runs" / "c4-08-patch002" /
+                       "calibration-s7-s8" / "confirm_summary.json")
+    BUILDER = (_ROOT / "campaigns" / "formal-v1" / "build_d1_verdict.py")
+    CAMPAIGN_ID = "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199"
+
+    @classmethod
+    def _policy(cls):
+        return AcceptancePolicy.from_files(cls.CALIBRATION, cls.POLICY_V2)
+
+    @classmethod
+    def _builder(cls):
+        """Load the D1 verdict builder's pure helpers without re-running its
+        main(); its import chdir()s to the chunge ROOT, so restore cwd."""
+        cwd = Path.cwd()
+        try:
+            spec = importlib.util.spec_from_file_location(
+                "d1_build_d1_verdict_helpers", cls.BUILDER)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        finally:
+            os.chdir(str(cwd))
+        return module
+
+    def _paired_micro(self, *, missing=(), s7d=5.925, s8m=2.422):
+        results = {}
+        scenarios = ("S1", "S2", "S3", "S4", "S5", "S6", "S7-D", "S8-M")
+        for index, scenario in enumerate(scenarios):
+            if scenario in missing:
+                continue
+            if scenario == "S7-D":
+                pairs = [round(s7d - 0.1, 3), s7d, round(s7d + 0.1, 3)]
+            elif scenario == "S8-M":
+                pairs = [round(s8m - 0.1, 3), s8m, round(s8m + 0.1, 3)]
+            else:
+                pairs = [0.0, 0.0, 0.0]
+            results[scenario] = {
+                "improvement_pct": statistics.median(pairs),
+                "pair_improvements": pairs,
+                "baseline_median_ns": 68551.0 + 100000 * index,
+                "candidate_median_ns": 68521.0 + 100000 * index,
+                "independent_pairs": len(pairs),
+            }
+        return _level("L3", {"preset": "formal",
+                             "all_batches_golden_valid": True,
+                             "results": results})
+
+    def test_s7_s8_registration_from_confirmation_only(self):
+        cal = json.loads(self.CALIBRATION.read_text(encoding="utf-8"))
+        pol = json.loads(self.POLICY_V2.read_text(encoding="utf-8"))
+        self.assertEqual(cal["scenarios"]["S7-D"], {
+            "regression_tolerance_pct": 4.266, "min_improvement_pct": 4.266})
+        self.assertEqual(cal["scenarios"]["S8-M"], {
+            "regression_tolerance_pct": 3.175, "min_improvement_pct": 3.175})
+        basis = cal["confirmation_basis"]
+        self.assertEqual(basis["campaign_id"], self.CAMPAIGN_ID)
+        self.assertEqual(basis["experiment_class"], "confirmation")
+        self.assertEqual(basis["aa_pairs"], 10)
+        self.assertFalse(basis["exploratory_data_merged"])
+        self.assertEqual(basis["scenarios"]["S7-D"]["aa_mad_pct"], 0.603)
+        self.assertEqual(basis["scenarios"]["S7-D"]["aa_max_abs_swing_pct"],
+                         4.266)
+        self.assertEqual(basis["scenarios"]["S7-D"]["aa_bootstrap_ci95_pct"],
+                         [0.118, 2.108])
+        self.assertEqual(basis["scenarios"]["S8-M"]["aa_mad_pct"], 0.928)
+        self.assertEqual(basis["scenarios"]["S8-M"]["aa_max_abs_swing_pct"],
+                         3.175)
+        self.assertEqual(basis["scenarios"]["S8-M"]["aa_bootstrap_ci95_pct"],
+                         [-0.545, 1.627])
+        # Historical 5-pair exploratory data is marked, numbers untouched.
+        self.assertIn("exploratory_reference_only", cal)
+        self.assertIn("aa_noise.json",
+                      cal["exploratory_reference_only"]["path"])
+        exploratory = json.loads(
+            (self._ROOT / cal["exploratory_reference_only"]["path"])
+            .read_text(encoding="utf-8"))
+        self.assertEqual(exploratory["S7-D"]["pairs"], 5)
+        self.assertEqual(exploratory["S7-D"]["mad_pct"], 0.083)
+        self.assertEqual(exploratory["S8-M"]["mad_pct"], 0.57)
+        self.assertIn("independent confirmation A/A", pol["registration_scope"])
+        self.assertTrue(pol["aa_basis"]["s7_s8_aa_noise"]
+                        ["exploratory_reference_only"])
+        conf_basis = pol["aa_basis"]["s7_s8_confirmation"]
+        self.assertEqual(conf_basis["campaign_id"], self.CAMPAIGN_ID)
+        self.assertEqual(conf_basis["experiment_class"], "confirmation")
+        self.assertEqual(conf_basis["aa_pairs"], 10)
+        self.assertEqual(conf_basis["aa_mad_pct"],
+                         {"S7-D": 0.603, "S8-M": 0.928})
+        self.assertEqual(conf_basis["aa_max_abs_swing_pct"],
+                         {"S7-D": 4.266, "S8-M": 3.175})
+        self.assertIn("confirm_summary.json",
+                      conf_basis["paths"]["summary"])
+        self.assertIn("noise_bandwidth.json",
+                      conf_basis["paths"]["noise_bandwidth"])
+        policy = self._policy()
+        self.assertEqual(policy.registered_scenarios,
+                         {"S1", "S2", "S3", "S4", "S5", "S6", "S7-D", "S8-M"})
+        self.assertEqual(policy.micro_thresholds["S7-D"], 4.266)
+        self.assertEqual(policy.micro_thresholds["S8-M"], 3.175)
+        # Frozen tolerances remain untouched.
+        self.assertEqual(policy.soft_regression_tolerance_pct,
+                         {"output_throughput": 1.0, "p50_tpot_ms": 1.0})
+        self.assertEqual(policy.e2e_regression_tolerance_pct, 5.0)
+        self.assertEqual(policy.min_e2e_gain_pct, 5.0)
+
+    def test_aa_noise_v2_from_real_10_pair_confirmation(self):
+        v2 = json.loads(self.AA_NOISE_V2.read_text(encoding="utf-8"))
+        conf = json.loads(self.CONFIRM_SUMMARY.read_text(encoding="utf-8"))
+        self.assertEqual(v2["source_campaign_id"], conf["campaign_id"])
+        self.assertEqual(v2["experiment_class"], "confirmation")
+        for sc in ("S7-D", "S8-M"):
+            stats = conf["statistics"]["aa"][sc]
+            self.assertEqual(stats["pairs"], 10)
+            for key in ("median_pct", "mad_pct", "min_pct", "max_pct",
+                        "max_abs_swing_pct", "pairs"):
+                self.assertEqual(v2[sc][key], stats[key])
+
+    def test_engine_consumes_all_eight_registered_scenarios(self):
+        policy = self._policy()
+        evidence = _evidence(
+            build=_level("L1", {"passed": True}),
+            unit_tests=_level("L1", {"passed": True}),
+            correctness=_level("L2", {"golden_passed": True,
+                                      "model_output_passed": True}),
+            microbenchmark=self._paired_micro(),
+            e2e=E2E_SUCCESS)
+        reason = judge_with_reason(evidence, MANIFEST, policy)
+        self.assertEqual(reason["verdict"], "SUCCESS")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN")
+        # Dropping either registered confirmation scenario is incomplete.
+        for sc in ("S7-D", "S8-M"):
+            broken = json.loads(json.dumps(evidence))
+            broken["microbenchmark"]["results"].pop(sc)
+            reason = judge_with_reason(broken, MANIFEST, policy)
+            self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+            self.assertEqual(reason["reason_code"],
+                             "INCOMPLETE_PAIRED_SCENARIOS")
+            self.assertIn("microbenchmark.results.%s" % sc,
+                          reason["missing_evidence"])
+        # S8-M below its noise band cannot itself justify a micro win.
+        evidence["microbenchmark"] = self._paired_micro(s7d=0.0, s8m=2.422)
+        reason = judge_with_reason(evidence, MANIFEST, policy)
+        self.assertEqual(reason["verdict"], "INCONCLUSIVE")
+        self.assertEqual(reason["reason_code"], "E2E_GAIN_WITHOUT_MICRO_WIN")
+
+    def test_calibration_validity_separate_from_gain_claim(self):
+        builder = self._builder()
+        policy = self._policy()
+        aa = json.loads(self.AA_NOISE_V2.read_text(encoding="utf-8"))
+        records = {
+            "S7-D": {"improvement_pct": 5.925,
+                     "pair_improvements": [7.458, 5.925, 5.23]},
+            "S8-M": {"improvement_pct": 2.422,
+                     "pair_improvements": [3.768, 1.445, 2.422]},
+        }
+        # Calibration validity depends on A/A evidence + L3 metadata, NOT on
+        # whether an A/B median exceeds its noise band.
+        self.assertTrue(builder.aa_calibration_is_valid(aa, True))
+        self.assertFalse(builder.aa_calibration_is_valid(aa, False))
+        self.assertFalse(builder.aa_calibration_is_valid(
+            {sc: dict(rec, pairs=2) for sc, rec in aa.items()
+             if sc in ("S7-D", "S8-M")}, True))
+        self.assertFalse(builder.aa_calibration_is_valid(
+            {"S7-D": dict(aa["S7-D"], mad_pct=float("nan")),
+             "S8-M": aa["S8-M"]}, True))
+        claims = builder.classify_supplementary_gain_claims(records, policy)
+        self.assertEqual(claims["S7-D"]["claim"], "win")
+        self.assertEqual(claims["S8-M"]["claim"], "within_noise_band")
+        self.assertFalse(claims["S8-M"]["exceeds_noise_band"])
+        # Both gates are required for a win.
+        low_pos = {
+            "S7-D": {"improvement_pct": 5.925,
+                     "pair_improvements": [-1.0, 5.925, 5.23]},
+            "S8-M": records["S8-M"],
+        }
+        claims = builder.classify_supplementary_gain_claims(low_pos, policy)
+        self.assertEqual(claims["S7-D"]["claim"], "within_noise_band")
+        self.assertTrue(claims["S7-D"]["exceeds_noise_band"])
+        self.assertLess(claims["S7-D"]["positive_pair_fraction"], 0.8)
 
 
 if __name__ == "__main__":

@@ -1,13 +1,15 @@
 {
   "policy_version": "v2-frozen-20261224",
+  "registration_revision": "v2-frozen-20261224+confirm-s7s8-registered",
   "frozen_utc": "2026-12-24",
   "freeze_statement": "Frozen BEFORE the D1 formal re-evaluation. Thresholds are derived solely from A/A calibration and A/A noise measurements; no D1 verdict result, candidate verdict, or expected verdict is referenced. Do not modify these thresholds to accommodate a verdict.",
+  "registration_scope": "Scenario registration (S7-D/S8-M) uses ONLY independent confirmation A/A data (10 AB/BA pairs per scenario, experiment_class=confirmation); exploratory 5-pair A/A noise is marked exploratory_reference_only and is not merged or used for registration. No frozen soft/hard tolerance or min_e2e_gain threshold is tuned to a D1 verdict.",
   "min_e2e_gain_pct": 5.0,
   "e2e_regression_tolerance_pct": 5.0,
   "hard_regression_metrics": ["p99_ttft_ms", "p99_e2el_ms", "output_throughput"],
   "soft_metrics": ["output_throughput", "p50_tpot_ms"],
   "higher_better_metrics": ["output_throughput", "request_throughput"],
-  "registered_scenarios": ["S1", "S2", "S3", "S4", "S5", "S6"],
+  "registered_scenarios": ["S1", "S2", "S3", "S4", "S5", "S6", "S7-D", "S8-M"],
   "soft_regression_tolerance_pct": {
     "output_throughput": 1.0,
     "p50_tpot_ms": 1.0
@@ -42,9 +44,30 @@
     },
     "s7_s8_aa_noise": {
       "path": "acceptance-runs/c4-08-patch002/aa_noise.json",
+      "exploratory_reference_only": true,
       "design": "5 AB/BA A/A pairs on supplementary scenarios S7-D/S8-M",
       "mad_pct": {"S7-D": 0.083, "S8-M": 0.570},
       "max_abs_swing_pct": {"S7-D": 1.584, "S8-M": 1.302}
+    },
+    "s7_s8_confirmation": {
+      "campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199",
+      "experiment_class": "confirmation",
+      "paths": {
+        "summary": "acceptance-runs/c4-08-patch002/calibration-s7-s8/confirm_summary.json",
+        "noise_bandwidth": "acceptance-runs/c4-08-patch002/calibration-s7-s8/noise_bandwidth.json",
+        "aa_noise_v2": "acceptance-runs/c4-08-patch002/aa_noise_v2.json"
+      },
+      "design": "10 AB/BA A/A pairs per scenario (S7-D/S8-M), off_timed, CPU8 serial, 500 samples, warmup 50; exploratory data not merged",
+      "aa_pairs": 10,
+      "aa_median_pct": {"S7-D": 0.758, "S8-M": 0.778},
+      "aa_mad_pct": {"S7-D": 0.603, "S8-M": 0.928},
+      "aa_max_abs_swing_pct": {"S7-D": 4.266, "S8-M": 3.175},
+      "aa_bootstrap_ci95_pct": {
+        "S7-D": [0.118, 2.108],
+        "S8-M": [-0.545, 1.627]
+      },
+      "noise_band_pct": {"S7-D": 4.266, "S8-M": 3.175},
+      "registration_rule": "paired median improvement > scenario noise_band_pct and positive pair fraction >= 0.8"
     },
     "derivation": {
       "output_throughput": "1.0% ~ 8x worst-case weekend MAD (0.126%) and ~2.6x 3*MAD (0.378%); a 3-pair median of A/A differences stays well inside 1.0%, while a real >=2% soft drop is detected.",

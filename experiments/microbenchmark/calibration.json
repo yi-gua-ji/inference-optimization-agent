@@ -4,6 +4,7 @@
   "gc_policy": "off_timed",
   "calibration_pairs": 10,
   "campaign_config_sha256": "62c83837f64850cdbc0662a1f247cba691a1e3f8d996c9422ddd4e4089efb9d4",
+  "alerts": [],
   "noise": {
     "S1": {
       "improvement_median_pct": -0.604,
@@ -78,6 +79,55 @@
     "S6": {
       "regression_tolerance_pct": 2.0,
       "min_improvement_pct": 2.0
+    },
+    "S7-D": {
+      "regression_tolerance_pct": 4.266,
+      "min_improvement_pct": 4.266
+    },
+    "S8-M": {
+      "regression_tolerance_pct": 3.175,
+      "min_improvement_pct": 3.175
     }
+  },
+  "confirmation_basis": {
+    "campaign_id": "f04-5-confirm-s7d-s8m-20261224T094910Z-1943199",
+    "experiment_class": "confirmation",
+    "source": "acceptance-runs/c4-08-patch002/calibration-s7-s8/noise_bandwidth.json",
+    "summary": "acceptance-runs/c4-08-patch002/calibration-s7-s8/confirm_summary.json",
+    "aa_pairs": 10,
+    "registration_rule": "paired median improvement > scenario noise_band_pct and positive pair fraction >= 0.8",
+    "registration_scope": "Scenario registration uses only independent confirmation A/A data (10 AB/BA pairs per scenario); exploratory 5-pair A/A data is not merged.",
+    "exploratory_data_merged": false,
+    "scenarios": {
+      "S7-D": {
+        "noise_band_pct": 4.266,
+        "aa_pairs": 10,
+        "aa_median_pct": 0.758,
+        "aa_mad_pct": 0.603,
+        "aa_max_abs_swing_pct": 4.266,
+        "aa_bootstrap_ci95_pct": [0.118, 2.108],
+        "ab_descriptive_median_pct": 7.812,
+        "ab_descriptive_bootstrap_ci95_pct": [6.803, 8.63],
+        "ab_descriptive_positive_fraction": 1.0
+      },
+      "S8-M": {
+        "noise_band_pct": 3.175,
+        "aa_pairs": 10,
+        "aa_median_pct": 0.778,
+        "aa_mad_pct": 0.928,
+        "aa_max_abs_swing_pct": 3.175,
+        "aa_bootstrap_ci95_pct": [-0.545, 1.627],
+        "ab_descriptive_median_pct": 2.653,
+        "ab_descriptive_bootstrap_ci95_pct": [2.09, 4.168],
+        "ab_descriptive_positive_fraction": 1.0
+      }
+    }
+  },
+  "exploratory_reference_only": {
+    "path": "acceptance-runs/c4-08-patch002/aa_noise.json",
+    "design": "5 AB/BA A/A pairs on supplementary scenarios S7-D/S8-M",
+    "merged_into_confirmation_statistics": false,
+    "numbers_unchanged": true,
+    "note": "Historical exploratory A/A noise; reference only, not used for scenario registration or formal D1 evidence."
   }
 }

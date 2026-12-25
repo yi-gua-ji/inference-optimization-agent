@@ -3,12 +3,14 @@ AcceptanceEngine and real artifacts (no hardcoded verdict/reason/evidence).
 
 Consumes real L1 logs/JUnit + build identity probe, L2 Golden 8x100 summary
 and L2 Model 100-sample Ref1/Ref2/Ref3 comparisons, L3 formal paired
-microbenchmark (S1-S6 registered scenarios + S7-D/S8-M supplementary
-scenarios, A/A calibrated, CPU8 serial, off_timed, 500 samples), and L4
+microbenchmark (all 8 scenarios S1-S6 + S7-D/S8-M registered from independent
+confirmation A/A calibration, CPU8 serial, off_timed, 500 samples), and L4
 24-arm identity + 12 pair deltas + aggregate. F-04.5: L3 configuration is
 verified from actual run metadata (no shell-text inference), L4 requires exact
 3 independent (a, ap) pairs per load and judges by the median of signed
-per-pair improvements while preserving raw arm medians.
+per-pair improvements while preserving raw arm medians. A/A calibration
+validity (evidence gate) is kept separate from per-scenario gain claims
+(median > registered noise_band_pct AND positive pair fraction >= 0.8).
 
 Writes verdict.json / combined_evidence.json / REPORT.md under
 acceptance-runs/c4-08-patch002-l4/. The optimization verdict, decision_reason,
@@ -101,6 +103,53 @@ def _finite_positive(value):
     return _finite_number(value) and value > 0
 
 
+def aa_calibration_is_valid(aa, l3_meta_valid, scenarios=SUPP_SCENARIOS,
+                            min_pairs=3):
+    """Evidence-validity criterion (NOT a significance/gain criterion):
+    A/A calibration exists with >=3 pairs and finite median/MAD/max_abs_swing
+    and valid L3 metadata."""
+    if not isinstance(aa, dict) or not aa or not l3_meta_valid:
+        return False
+    pair_counts = {aa.get(sc, {}).get("pairs") for sc in scenarios}
+    if len(pair_counts) != 1:
+        return False
+    pairs = next(iter(pair_counts))
+    return (type(pairs) is int and pairs >= min_pairs and all(
+        _finite_number(aa.get(sc, {}).get("median_pct"))
+        and _finite_number(aa.get(sc, {}).get("mad_pct"))
+        and _finite_number(aa.get(sc, {}).get("max_abs_swing_pct"))
+        for sc in scenarios))
+
+
+def classify_supplementary_gain_claims(micro_records, policy,
+                                       scenarios=SUPP_SCENARIOS,
+                                       required_positive_fraction=0.8):
+    """Per-scenario supplementary gain claims. A 'win' is claimed ONLY when
+    median improvement > registered noise_band_pct AND positive pair fraction
+    >= required_positive_fraction; otherwise explicitly 'within_noise_band'."""
+    claims = {}
+    for sc in scenarios:
+        rec = micro_records[sc]
+        pairs = rec.get("pair_improvements") or []
+        pos_fraction = (sum(1 for p in pairs
+                            if _finite_number(p) and p > 0) / len(pairs)
+                        if pairs else 0.0)
+        band = policy.micro_thresholds.get(sc)
+        median = rec.get("improvement_pct")
+        exceeds = bool(_finite_number(band) and _finite_number(median)
+                       and median > band)
+        win = exceeds and pos_fraction >= required_positive_fraction
+        claims[sc] = {
+            "median_pct": median,
+            "noise_band_pct": band,
+            "positive_pair_fraction": round(pos_fraction, 6),
+            "required_positive_pair_fraction": required_positive_fraction,
+            "exceeds_noise_band": exceeds,
+            "claim": "win" if win else "within_noise_band",
+        }
+    return claims
+
+
 def parse_args(argv=None):
     """Optional versioned re-evaluation paths; defaults reproduce the
     historical D1 verdict verbatim."""
@@ -114,6 +163,10 @@ def parse_args(argv=None):
                         help="L3 per-scenario aggregate summary JSON")
     parser.add_argument("--aa-noise", default=str(DEFAULT_AA_NOISE),
                         help="S7-D/S8-M A/A noise JSON")
+    parser.add_argument("--artifacts-dir", default=None,
+                        help="Directory holding shared l4/ and l2-model/ "
+                             "artifacts; defaults to --out-dir, falling back "
+                             "to the historical L4 dir when absent there")
     return parser.parse_args(argv)
 
 
@@ -123,7 +176,11 @@ def main(argv=None):
     L3_CAMPAIGN = Path(args.l3_campaign)
     L3_SUMMARY = Path(args.l3_summary)
     AA_NOISE = Path(args.aa_noise)
-    L4 = ACC / "l4"
+    # Versioned re-evaluations write verdict.json/REPORT.md into a new dir
+    # while reusing the shared l4/ and l2-model/ raw artifacts.
+    ARTIFACTS = (Path(args.artifacts_dir) if args.artifacts_dir
+                 else (ACC if (ACC / "l4").is_dir() else DEFAULT_OUT_DIR))
+    L4 = ARTIFACTS / "l4"
     manifest, _record = load_manifest(CAND)
     identity = manifest.identity_sha256()
     source = source_root_of(CAND)
@@ -300,10 +357,11 @@ def main(argv=None):
             "all reference_sha256 match" % len(ALL_SCENARIOS))
 
     # ---------------- L2 model output ----------------
-    cmp_formal = jload(ACC / "l2-model" / "compare_formal.json", {})
+    cmp_formal = jload(ARTIFACTS / "l2-model" / "compare_formal.json", {})
     cmp_reports = {}
     for n in (1, 2, 3):
-        r = jload(ACC / "l2-model" / ("compare-ref%d-formal.json" % n), {})
+        r = jload(ARTIFACTS / "l2-model" /
+                  ("compare-ref%d-formal.json" % n), {})
         res = r.get("result") or {}
         cmp_reports["ref%d" % n] = {
             "passed": r.get("passed"),
@@ -351,12 +409,13 @@ def main(argv=None):
     }, status="succeeded" if (golden_ok or model_ok) else "failed")
 
     # ---------------- L3 microbenchmark: formal PAIRED evidence ----------------
-    # Real 2-pair AB/BA formal preset (500 samples/scenario, off_timed,
-    # CPU8 serial - verified from actual metadata below) + 5-pair A/A
-    # calibration on S7-D/S8-M. Engine consumes
-    # registered scenarios (S1-S6) via `results`; S7-D/S8-M are preserved
-    # verbatim in `supplementary_results` / `all_scenario_results` and in
-    # REPORT.md, not discarded.
+    # Real 3-pair AB/BA formal preset (500 samples/scenario, off_timed,
+    # CPU8 serial - verified from actual metadata below) + 10-pair confirmation
+    # A/A calibration on S7-D/S8-M. All 8 registered scenarios are consumed by
+    # the engine via `results`, and preserved verbatim in
+    # `supplementary_results` / `all_scenario_results` and REPORT.md. A/A
+    # calibration validity is an evidence gate only; supplementary gain claims
+    # are classified separately against the registered noise bands.
     ab = jload(L3_SUMMARY, {})
     aa = jload(AA_NOISE, {})
     ab_pair_files = sorted((L3_CAMPAIGN / "pairs")
@@ -426,24 +485,23 @@ def main(argv=None):
                      for sc, rec in micro_records.items()}
     # A/A pair count comes from the selected --aa-noise evidence itself,
     # never from a stale A/A directory that may not match this L3 campaign.
+    # (a) Evidence validity: calibration exists with >=3 pairs, finite
+    # median/MAD/max_abs_swing and valid L3 metadata. NOT a significance test.
     aa_pairs = max([aa.get(sc, {}).get("pairs") or 0
                     for sc in SUPP_SCENARIOS] or [0])
-    aa_calibration_ok = bool(
-        aa_pairs >= 3 and aa and all(
-            aa.get(sc, {}).get("pairs") == aa_pairs
-            and _finite_number(aa.get(sc, {}).get("mad_pct"))
-            and _finite_number(aa.get(sc, {}).get("median_pct"))
-            and _finite_number(aa.get(sc, {}).get("max_abs_swing_pct"))
-            and micro_records[sc]["improvement_pct"]
-                > aa[sc]["max_abs_swing_pct"]
-            for sc in SUPP_SCENARIOS))
+    aa_calibration_valid = aa_calibration_is_valid(aa, l3_meta["valid"])
+    # (b) Gain claims: a supplementary win requires median > registered
+    # noise_band_pct (calibration min_improvement_pct) AND positive pair
+    # fraction >= 0.8; otherwise the scenario is explicitly within_noise_band.
+    supplementary_gain_claims = classify_supplementary_gain_claims(
+        micro_records, policy)
     workload_fp_ok = (workload_fp == golden_sum.get("workload_table_sha256")
                       and l3_meta["checks"].get(
                           "meta_workload_table_sha256", False))
     all_batches_golden_valid = bool(
         golden_ok and workload_fp_ok and l3_meta["all_batches_golden_valid"]
         and records_valid and all(records_valid.values())
-        and aa_calibration_ok)
+        and aa_calibration_valid)
     # Anti-contamination: confirm no pair02 baseline-arm stall like C1's
     pair01_s1 = ((ab_pair_deltas.get("pair01", {}).get("per_scenario") or {})
                  .get("S1") or {}).get("baseline_median_ns")
@@ -460,7 +518,7 @@ def main(argv=None):
         l3_meta["valid"] and preset == "formal"
         and samples == 500 and warmup == 50 and gc_policy == "off_timed"
         and cpu_serial and expected_pairs >= 2
-        and all(sc in micro_records for sc in SCENARIOS)
+        and all(sc in micro_records for sc in ALL_SCENARIOS)
         and all_batches_golden_valid and not baseline_arm_stall_confirmed)
     if baseline_arm_stall_confirmed:
         contamination.append("L3 pair02 baseline-arm stall confirmed "
@@ -470,11 +528,11 @@ def main(argv=None):
         contamination.append("L3 formal paired evidence incomplete/invalid: "
                              "preset=%s cpu_affinity=%s samples=%s warmup=%s "
                              "pairs=%s golden_valid=%s records_valid=%s "
-                             "aa_calibration_ok=%s metadata_checks=%s "
+                             "aa_calibration_valid=%s metadata_checks=%s "
                              "missing_fields=%s" % (
                                  preset, cpu_affinity, samples, warmup,
                                  expected_pairs, all_batches_golden_valid,
-                                 records_valid, aa_calibration_ok,
+                                 records_valid, aa_calibration_valid,
                                  {k: v for k, v in l3_meta["checks"].items()
                                   if not v},
                                  l3_meta["missing_fields"]))
@@ -482,13 +540,16 @@ def main(argv=None):
         anti_contamination.append(
             "L3 formal paired evidence clean: %d AB/BA pairs x %s samples "
             "(warmup %s), %s, CPU affinity %s, workload_fp=%s, A/A calibrated "
-            "(S7-D/S8-M), baseline-arm stall not detected" % (
+            "(S7-D/S8-M, %d pairs), baseline-arm stall not detected; "
+            "supplementary gain claims: %s" % (
                 expected_pairs, samples, warmup, gc_policy, cpu_affinity,
-                workload_fp))
+                workload_fp, aa_pairs,
+                ", ".join("%s=%s" % (sc, v["claim"])
+                          for sc, v in supplementary_gain_claims.items())))
     micro_note = (
-        "No contamination on D1 L3: A/A calibration passed, "
+        "No contamination on D1 L3: A/A calibration valid, "
         "targeted-regression.log=OK, 46 upstream tests passed, "
-        "Golden 6x100 + S7-D/S8-M 0 invalid; PAIRED evidence consumed "
+        "Golden 8x100 0 invalid; PAIRED evidence consumed "
         "as-is (not downgraded)" if l3_ok else
         "L3 formal paired evidence failed real-artifact metadata/validation; "
         "engine must handle it by its own rules")
@@ -506,7 +567,7 @@ def main(argv=None):
         "workload_table_fingerprint": workload_fp,
         "golden_workload_table_sha256": golden_sum.get(
             "workload_table_sha256"),
-        "results": {s: micro_records[s] for s in SCENARIOS},
+        "results": {s: micro_records[s] for s in ALL_SCENARIOS},
         "supplementary_results": {s: micro_records[s]
                                   for s in SUPP_SCENARIOS},
         "all_scenario_results": micro_records,
@@ -522,7 +583,10 @@ def main(argv=None):
         "recollect_required": not l3_ok,
         "all_batches_golden_valid": all_batches_golden_valid,
         "paired_records_valid": records_valid,
-        "aa_calibration_ok": aa_calibration_ok,
+        "aa_calibration_valid": aa_calibration_valid,
+        "aa_calibration_ok": aa_calibration_valid,  # legacy alias
+        "aa_pairs": aa_pairs,
+        "supplementary_gain_claims": supplementary_gain_claims,
         "metric_semantics": (
             "improvement_pct is the median of the per-pair AB/BA "
             "improvements (pair_improvements, independent_pairs=%s); "
@@ -756,8 +820,12 @@ def main(argv=None):
                "all_batches_golden_valid": all_batches_golden_valid,
                "workload_table_sha256": workload_fp,
                "aa_noise": aa,
+               "aa_calibration_valid": aa_calibration_valid,
+               "aa_pairs": aa_pairs,
+               "supplementary_gain_claims": supplementary_gain_claims,
                "registered_scenario_deltas": {
-                   s: micro_records[s]["improvement_pct"] for s in SCENARIOS},
+                   s: micro_records[s]["improvement_pct"]
+                   for s in ALL_SCENARIOS},
                "supplementary_scenario_deltas": {
                    s: micro_records[s]["improvement_pct"]
                    for s in SUPP_SCENARIOS},
@@ -782,6 +850,7 @@ def main(argv=None):
         "anti_contamination_checks": anti_contamination,
         "contaminated_samples": contamination,
     }
+    ACC.mkdir(parents=True, exist_ok=True)
     (ACC / "combined_evidence.json").write_text(
         json.dumps(clean, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     (ACC / "verdict.json").write_text(
@@ -822,10 +891,15 @@ def main(argv=None):
          "- skipped_stages: %s" % (", ".join(reason["skipped_stages"])
                                    or "none"),
          "- engine report verdict: `%s`" % report.get("verdict"),
-         "- registered_scenarios (policy): %s; supplementary scenarios "
-         "preserved in combined_evidence.json and in the L3 table below: %s" % (
+         "- registered_scenarios (policy): %s (all 8 consumed by engine via "
+         "microbenchmark.results; S7-D/S8-M registered from independent "
+         "confirmation A/A data); supplementary gain claims: %s" % (
              ", ".join(sorted(policy.registered_scenarios)),
-             ", ".join(SUPP_SCENARIOS)), "",
+             ", ".join("%s=%s (median %+.3f%% vs noise_band %.3f%%, "
+                       "positive_pair_fraction=%.3f)" % (
+                           sc, v["claim"], v["median_pct"],
+                           v["noise_band_pct"], v["positive_pair_fraction"])
+                       for sc, v in supplementary_gain_claims.items())), "",
          "### Parsed stage evidence", "",
          "- L1 build identity: %s (checks: %s)" % (
              "pass" if build_ok else "fail",
@@ -927,18 +1001,20 @@ def main(argv=None):
                         for s in SUPP_SCENARIOS if s in aa)),
           "",
           "| scenario | improvement_pct | pair_improvements | MAD% | "
-          "A/A max_abs_swing% | local_status | role |",
-          "| --- | ---: | --- | ---: | ---: | --- | --- |"]
+          "A/A max_abs_swing% | local_status | role | gain_claim |",
+          "| --- | ---: | --- | ---: | ---: | --- | --- | --- |"]
     for sc in ALL_SCENARIOS:
         rec = micro_records[sc]
         noise = aa.get(sc) or {}
-        L.append("| %s | %+.3f%% | %s | %s | %s | %s | %s |" % (
+        claim = (supplementary_gain_claims.get(sc, {}).get("claim", "n/a")
+                 if sc in SUPP_SCENARIOS
+                 else "registered (engine-consumed)")
+        L.append("| %s | %+.3f%% | %s | %s | %s | %s | %s | %s |" % (
             sc, rec["improvement_pct"],
             ", ".join("%+.3f" % p for p in rec["pair_improvements"]),
             rec["mad_pct"], noise.get("max_abs_swing_pct", "n/a"),
             rec["local_status"],
-            "registered (engine-consumed)" if sc in SCENARIOS
-            else "supplementary (preserved, not registered)"))
+            "registered (engine-consumed)", claim))
     L.append("")
     (ACC / "REPORT.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print(json.dumps({
@@ -954,6 +1030,8 @@ def main(argv=None):
         "l3_registered_deltas": result["l3"]["registered_scenario_deltas"],
         "l3_supplementary_deltas": result["l3"][
             "supplementary_scenario_deltas"],
+        "aa_calibration_valid": aa_calibration_valid,
+        "supplementary_gain_claims": supplementary_gain_claims,
         "best_improvement_pct": global_best,
         "worst_regression_pct": global_worst,
         "best_improvement_pct_aggregate_only": agg_best,
