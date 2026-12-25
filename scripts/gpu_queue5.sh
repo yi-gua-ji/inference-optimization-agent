@@ -19,9 +19,9 @@ run_task() {
   echo "$(date -Is) END $name exit=$(cat $marker)" >> $CAMP/events.jsonl
   return 0
 }
-run_task load_probe_baseline "python3 candidate_smoke.py probe baseline"
-run_task load_probe_noop "python3 candidate_smoke.py probe noop"
-run_task load_probe_spin111 "python3 candidate_smoke.py probe spin-111us"
-run_task mismatch_reject "python3 candidate_smoke.py mismatch spin-111us noop"
+run_task load_probe_baseline "python3 scripts/candidate_smoke.py probe baseline"
+run_task load_probe_noop "python3 scripts/candidate_smoke.py probe noop"
+run_task load_probe_spin111 "python3 scripts/candidate_smoke.py probe spin-111us"
+run_task mismatch_reject "python3 scripts/candidate_smoke.py mismatch spin-111us noop"
 echo "$(date -Is) QUEUE5 COMPLETE" >> $CAMP/events.jsonl
 echo QUEUE5 COMPLETE

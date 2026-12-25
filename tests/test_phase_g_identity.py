@@ -21,7 +21,7 @@ from experiments.agent.phase_g_audit import (
     compute_arm_config_sha256, identity_violations, load_manifest,
     load_config, mode_manifest, validate_manifest, verify_resume_evidence,
 )
-from test_phase_g_audit import make_clean_run
+from tests.test_phase_g_audit import make_clean_run
 
 
 MANIFEST = load_manifest(CAMPAIGN_MANIFEST_PATH)

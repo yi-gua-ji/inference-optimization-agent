@@ -340,7 +340,7 @@ class CandidateLoaderTests(FakeVllmMixin):
             base_worktree=str(base), workspace_root=self.root / "ws")
         workspace = Path(manifest.workspace_path)
         out = write_serving_wrapper(workspace, self.root / "wrap2.py")
-        repo_root = str(Path(__file__).resolve().parent)
+        repo_root = str(Path(__file__).resolve().parent.parent)
         source = """
 import json, sys
 from pathlib import Path

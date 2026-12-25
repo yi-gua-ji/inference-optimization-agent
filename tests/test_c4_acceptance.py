@@ -907,7 +907,7 @@ class F045AcceptanceContractTests(unittest.TestCase):
         "p50_tpot_ms": 18.0, "p95_tpot_ms": 18.2, "p99_tpot_ms": 18.4,
         "p50_e2el_ms": 588.0, "p95_e2el_ms": 592.0, "p99_e2el_ms": 595.0,
     }
-    _ROOT = Path(__file__).resolve().parent
+    _ROOT = Path(__file__).resolve().parent.parent
     POLICY_V2 = AcceptancePolicy.from_files(
         _ROOT / "experiments" / "microbenchmark" / "calibration.json",
         _ROOT / "evaluation" / "acceptance_policy_v2.json")
@@ -1174,7 +1174,7 @@ class F045AcceptanceContractTests(unittest.TestCase):
 class F045S7S8RegistrationTests(unittest.TestCase):
     """S7-D/S8-M confirmation-only registration and the separation of
     A/A calibration validity (evidence gate) vs supplementary gain claims."""
-    _ROOT = Path(__file__).resolve().parent
+    _ROOT = Path(__file__).resolve().parent.parent
     CALIBRATION = _ROOT / "experiments" / "microbenchmark" / "calibration.json"
     POLICY_V2 = _ROOT / "evaluation" / "acceptance_policy_v2.json"
     AA_NOISE_V2 = (_ROOT / "acceptance-runs" / "c4-08-patch002" /

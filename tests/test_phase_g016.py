@@ -25,12 +25,12 @@ from experiments.agent.phase_g_audit import (
     identity_violations, load_manifest, mode_manifest, validate_manifest,
     verify_resume_evidence,
 )
-from test_phase_g_audit import make_clean_run
+from tests.test_phase_g_audit import make_clean_run
 
 MANIFEST = load_manifest(CAMPAIGN_MANIFEST_PATH)
 MOCK_MANIFEST = mode_manifest(MANIFEST, "mock")
 REAL_MANIFEST = mode_manifest(MANIFEST, "real")
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 # Windows is editing-only: the live frozen source tree (and chunge-only files)
 # only exists on chunge. Skip live-source validation tests there.
 CHUNGE_SOURCE_READY = (
@@ -551,7 +551,7 @@ class PhaseG016Commit2Tests(unittest.TestCase):
                      "actual_cost": None, "failure_reason": None}
                     for rid in state["completed"]]
 
-        events = Path(__file__).resolve().parent / "__no_events_g016.jsonl"
+        events = Path(__file__).resolve().parent.parent / "__no_events_g016.jsonl"
         task_index = compare_c6_arms._task_index()
         state = make_state()
         ledger = make_ledger(state)

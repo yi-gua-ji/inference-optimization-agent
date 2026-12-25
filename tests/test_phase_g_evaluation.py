@@ -18,7 +18,7 @@ from evaluation.experiment_metrics import (CATEGORIES,
                                            compute_category_metrics)
 from evaluation.result_schema import EvaluationResult
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location(
     "compare_c6_arms", ROOT / "experiments" / "agent" / "compare_c6_arms.py")
 compare = importlib.util.module_from_spec(_spec)

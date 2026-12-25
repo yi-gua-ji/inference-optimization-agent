@@ -15,7 +15,7 @@ from pathlib import Path
 from experiments.agent import compare_c6_arms as compare
 from experiments.agent import phase_g_stats as stats
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 ARMS = ("base", "memory_only", "skills_only", "full")
 VERSION = "g01-formal-20261225"
 COMMIT = "0123456789abcdef"

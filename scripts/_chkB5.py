@@ -45,7 +45,7 @@ if __name__ == "__main__":
 '''
 w = sp.run(["ssh", "-o", "BatchMode=yes", "chunge",
             "cat > ~/experiments/inference-optimization-agent/"
-            "candidate_smoke.py"], input=py, text=True, timeout=60,
+            "scripts/candidate_smoke.py"], input=py, text=True, timeout=60,
            capture_output=True)
 q5 = '''#!/bin/bash
 exec 9>/tmp/weekend-gpu.lock
@@ -69,24 +69,24 @@ run_task() {
   return 0
 }
 run_task cand_create "python3 -c 'from evaluation.candidate_workspace import create_candidate; m1=create_candidate(\\\"baseline\\\", \\\"baseline\\\"); m2=create_candidate(\\\"noop\\\", \\\"candidate\\\", patch_spec={\\\"noop_marker\\\": True}); m3=create_candidate(\\\"spin-111us\\\", \\\"candidate\\\", patch_spec={\\\"inject_spin_us\\\": 111}); print(m1.identity_sha256(), m2.identity_sha256(), m3.identity_sha256())'"
-run_task load_probe_baseline "python3 candidate_smoke.py probe baseline"
-run_task load_probe_noop "python3 candidate_smoke.py probe noop"
-run_task load_probe_spin111 "python3 candidate_smoke.py probe spin-111us"
-run_task mismatch_reject "python3 candidate_smoke.py mismatch spin-111us noop"
+run_task load_probe_baseline "python3 scripts/candidate_smoke.py probe baseline"
+run_task load_probe_noop "python3 scripts/candidate_smoke.py probe noop"
+run_task load_probe_spin111 "python3 scripts/candidate_smoke.py probe spin-111us"
+run_task mismatch_reject "python3 scripts/candidate_smoke.py mismatch spin-111us noop"
 echo "$(date -Is) QUEUE5 COMPLETE" >> $CAMP/events.jsonl
 echo QUEUE5 COMPLETE
 '''
 sp.run(["ssh", "-o", "BatchMode=yes", "chunge",
-        "cat > ~/experiments/inference-optimization-agent/gpu_queue5.sh && "
+        "cat > ~/experiments/inference-optimization-agent/scripts/gpu_queue5.sh && "
         "sed -i 's/\\r$//' ~/experiments/inference-optimization-agent/"
-        "{candidate_smoke.py,gpu_queue5.sh} && bash -n "
-        "~/experiments/inference-optimization-agent/gpu_queue5.sh && "
+        "scripts/{candidate_smoke.py,gpu_queue5.sh} && bash -n "
+        "~/experiments/inference-optimization-agent/scripts/gpu_queue5.sh && "
         "echo WRITTEN"], input=q5, text=True, timeout=60, capture_output=True)
 launch = sp.run(["ssh", "-o", "BatchMode=yes", "chunge",
                  "cd ~/experiments/inference-optimization-agent && "
                  "rm -f weekend-runs/weekend-20261218/tasks/"
                  "{cand_*,load_probe_*,mismatch_reject}.exit && "
-                 "setsid nohup bash gpu_queue5.sh > /dev/null 2>&1 "
+                 "setsid nohup bash scripts/gpu_queue5.sh > /dev/null 2>&1 "
                  "< /dev/null & sleep 1; echo ok"],
                 capture_output=True, text=True, timeout=45)
 print(launch.stdout.strip() or "(timeout)")

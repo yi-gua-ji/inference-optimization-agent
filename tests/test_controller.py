@@ -13,7 +13,7 @@ from agent.tool_registry import ToolRegistry
 from agent.tool_schema import ToolSpec
 from agent.trace import TaskTrace, load_events
 
-from test_orchestrator import register_memory_stubs, register_stubs
+from tests.test_orchestrator import register_memory_stubs, register_stubs
 
 
 def decision(**fields):

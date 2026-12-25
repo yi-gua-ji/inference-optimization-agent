@@ -5,7 +5,7 @@ from pathlib import Path
 from agent.memory.retrieval import RetrievalWeights, search
 from agent.memory.store import ExperienceStore
 
-from test_memory_store import record
+from tests.test_memory_store import record
 
 
 def populate(store):
