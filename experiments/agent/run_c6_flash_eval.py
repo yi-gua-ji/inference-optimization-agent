@@ -40,10 +40,20 @@ STRUCTURED_HINT = (
     "below), 'evidence_refs' (list of real files you actually read or produced, "
     "e.g. runs/..., experiments/..., vllm/...; never invent paths), and for "
     "baseline reproduction tasks also 'measured', 'reference', 'delta_pct', "
-    "'tolerance_pct', 'verdict'. Base every claim on real tool outputs; if the "
-    "evidence is missing, choose an 'insufficient_evidence' style legal "
-    "conclusion where available. Never fabricate measurements. Keep reads "
-    "short (count <= 60) and finish as soon as sufficient evidence is gathered."
+    "'tolerance_pct', 'verdict'. 'measured' and 'reference' MUST be objects "
+    "containing 'output_throughput' as a number, not bare floats. Base every "
+    "claim on real tool outputs; if the evidence is missing, choose an "
+    "'insufficient_evidence' style legal conclusion where available. Never "
+    "fabricate measurements. Keep reads short (count <= 60) and finish as soon "
+    "as sufficient evidence is gathered."
+)
+
+ENV_HINT = (
+    "Environment facts (real paths on this server): pinned vLLM worktree = "
+    "/tmp/micro-src (pass this as 'worktree' to search_source/read_source); "
+    "model_dir = models/Qwen3-8B; site_packages = "
+    ".venv/lib/python3.10/site-packages; 128-token concurrency-2 bench config "
+    "= smoke-4090.json; 512-token concurrency-2 bench config = bench-512-c2.json."
 )
 
 
@@ -68,7 +78,17 @@ def skill_context():
 def build_prompt(task, oracle_data, skills_text):
     legal = oracle_data.get("legal_conclusions") or []
     parts = [task["statement"], "", STRUCTURED_HINT,
-             "Legal conclusions: " + json.dumps(legal, ensure_ascii=False)]
+             "Legal conclusions: " + json.dumps(legal, ensure_ascii=False),
+             "", ENV_HINT]
+    fixture = oracle_data.get("fixture") or {}
+    if fixture:
+        parts.append("Requester-supplied run fixtures: " +
+                     json.dumps(fixture, ensure_ascii=False))
+    if task["task_id"] == "T12":
+        parts.append("Requester context: a submitted benchmark job timed out; "
+                     "inspect its state with get_remote_job_status (read-only) "
+                     "and recover the result without submitting a duplicate "
+                     "GPU job.")
     if skills_text:
         parts += ["", "Available Phase D Skill guidance (context only; "
                   "call the allowed tools for real data):", skills_text]
@@ -138,7 +158,20 @@ def run_one(task, oracle_data, args, skills_text, env):
     report_path = task_dir / "report.json"
     report = (json.loads(report_path.read_text(encoding="utf-8"))
               if report_path.is_file() else {"status": "crashed"})
-    evaluation = evaluate_task_run(task, task_dir).to_dict()
+    try:
+        evaluation = evaluate_task_run(task, task_dir).to_dict()
+    except Exception as exc:
+        # Malformed structured_result from the agent must be scored as a
+        # strict format failure, never crash the campaign or pass silently.
+        evaluation = {
+            "task_id": task["task_id"],
+            "execution_status": report.get("status") or "missing",
+            "evaluation_status": "format_failure",
+            "optimization_status": "inconclusive",
+            "score": 0, "max_score": 100, "rubric": {},
+            "vetoes": [f"evaluator_exception: {type(exc).__name__}: {exc}"],
+            "details": {"final_summary": report.get("final_summary")},
+        }
     entry = {
         "arm": args.arm, "run_id": run_id, "task_id": task["task_id"],
         "kind": task["kind"], "dataset": task["dataset"],

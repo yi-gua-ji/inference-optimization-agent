@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "agent-runs" / "c6-eval"
-ARMS = ("c6-flash-base", "phase-e-memory-on", "phase-e-skills-on")
+ARMS = ("c6-flash-base-v2", "phase-e-memory-on-v2", "phase-e-skills-on-v2")
 COST_KEYS = ("llm_calls", "tool_calls", "input_tokens", "output_tokens",
              "elapsed_seconds")
 
