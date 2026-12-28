@@ -2,3 +2,6 @@
 experiments/microbenchmark/figures/*.svg text eol=lf
 experiments/microbenchmark/figures/data/*.csv text eol=lf
 experiments/microbenchmark/figures/*.sha256 text eol=lf
+examples/demo_replay.txt text eol=lf
+evidence/SHA256SUMS text eol=lf
+*.zip binary
