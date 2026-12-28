@@ -76,6 +76,7 @@ python3 experiments/agent/run_g02.py --execute-real-180 --status-only
 | S7-D / S8-M 校准 | 10 对 A/A 独立确认，噪声带 4.266% / 3.175%，已注册进冻结策略 | [确认结果](acceptance-runs/c4-08-patch002/calibration-s7-s8/CONFIRM_RESULTS.md) |
 | C-6 / Phase E v1–v4 | 因 Memory ON 检索跳过、Memory OFF 仍访问经验库，**降级为开发实验，不作正式 A/B 结论** | [PHASE_E_RESULTS](experiments/agent/PHASE_E_RESULTS.md) |
 | Phase G-01 / G-01.5 / G-01.6 | 四臂条件审计、冻结 manifest 与逐文件源码清单；180 次 Mock 演练与四项故障模拟通过；chunge 369 项测试 OK | [G-01 预检](experiments/agent/PHASE_G_PILOT_REPORT.md) · [G-01.6 报告](experiments/agent/PHASE_G016_REPORT.md) |
+| Phase G-02（正式 180 次） | 180/180 有效、严格配对与版本检查 clean；base 48.89% → memory_only 75.56% / skills_only 60.00% / full 75.56%（描述性，开发集） | [G-02 结果](experiments/agent/PHASE_G02_RESULTS.md) |
 
 ## 文档索引
 
@@ -84,9 +85,10 @@ python3 experiments/agent/run_g02.py --execute-real-180 --status-only
 - [Phase F 冻结结果](experiments/phase-f/RESULTS.md)：真实源码 Patch 与四级验收
 - [Phase D Skills](skills/README.md)：四个可执行 Skill
 - [Phase G-01.6 报告](experiments/agent/PHASE_G016_REPORT.md)：G-02 正式运行器就绪状态、预算与交付命令
+- [Phase G-02 结果](experiments/agent/PHASE_G02_RESULTS.md)：180 次正式实验结果与资源账本
 
 ## 当前状态与边界
 
-Phase A–F 与 Phase D 已完成并冻结；Phase G 的正式 180 次 DeepSeek Flash 实验（15 任务 × 4 臂 × 3 重复）**尚未启动**，等待正式运行器审阅与额度确认。已有 15 个任务经过多轮开发调试，属于开发集；真正未参与调试的保留集另建。
+Phase A–F、Phase D 与 Phase G-02 正式 180 次 DeepSeek Flash 实验均已完成并冻结；严格配对、版本身份与条件审计全部通过。已有 15 个任务经过多轮开发调试，属于开发集，配对差异仅作描述性结论；真正未参与调试的保留集另建。
 
 实验纪律：固定种子与冻结负载哈希；所有结果记录原始数据、执行命令、源码身份、环境信息与 SHA-256；CPU 微基准与 GPU 压测互斥；正确性先于性能；不虚构 GPU/API 结果，不把启动参数或并发调整描述为源码优化。
