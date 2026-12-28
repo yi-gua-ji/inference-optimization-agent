@@ -8,6 +8,7 @@
 - 已完成两个真实源码 Patch（C1、D1），均保留完整 Diff 与诚实的失败/不接受判定
 
 <p align="left"><img src="experiments/figures/project_overview.png" width="760" alt="D1 local gain and end-to-end tradeoff"></p>
+<p align="left"><img src="experiments/figures/g02_results.png" width="760" alt="G-02 180-run factorial results"></p>
 
 ## 核心能力
 
@@ -59,11 +60,16 @@ python3 -m ioa.scheduler_tests \
   --site-packages .venv/lib/python3.10/site-packages \
   --fixture-cache cache/test-fixtures --suite core
 
-# 只读检查 G-02 正式实验启动条件（不写文件、不调用 API/GPU）
-python3 experiments/agent/run_g02.py --execute-real-180 --status-only
+# 离线体验一键 Demo（无需 GPU / API Key，回放真实 G-02 轨迹）
+python -m ioa.demo --mode replay
+python -m ioa.demo --mode mock       # Mock Agent 完整流程
+python -m ioa.demo --mode live       # 真实 GPU + LLM API（需密钥与容器）
+
+# 只读检查 G-02 正式实验记录（历史冻结身份见 docs/REPRODUCIBILITY.md）
+python3 -c "import json;d=json.load(open('agent-runs/g02-real/G02_RESULTS.json'));print(d['status'],d['completion_gate'])"
 ```
 
-依赖见 `requirements.txt`、`requirements-test.txt`、`requirements-wsl.lock` 与 `pyproject.toml`。
+依赖见 `requirements.txt`、`requirements-test.txt`、`requirements-wsl.lock` 与 `pyproject.toml`；Docker 部署见 [docs/DOCKER.md](docs/DOCKER.md)。
 
 ## 关键结果摘要
 
@@ -86,9 +92,10 @@ python3 experiments/agent/run_g02.py --execute-real-180 --status-only
 - [Phase D Skills](skills/README.md)：四个可执行 Skill
 - [Phase G-01.6 报告](experiments/agent/PHASE_G016_REPORT.md)：G-02 正式运行器就绪状态、预算与交付命令
 - [Phase G-02 结果](experiments/agent/PHASE_G02_RESULTS.md)：180 次正式实验结果与资源账本
+- [技术报告](docs/TECHNICAL_REPORT.md) · [三版简历描述](docs/RESUME_VARIANTS.md) · [面试讲解](docs/INTERVIEW_PREP.md) · [可复现性检查](docs/REPRODUCIBILITY.md) · [Docker 部署](docs/DOCKER.md)
 
 ## 当前状态与边界
 
-Phase A–F、Phase D 与 Phase G-02 正式 180 次 DeepSeek Flash 实验均已完成并冻结；严格配对、版本身份与条件审计全部通过。已有 15 个任务经过多轮开发调试，属于开发集，配对差异仅作描述性结论；真正未参与调试的保留集另建。
+Phase A–F、Phase D 与 Phase G-02 正式 180 次 DeepSeek Flash 实验均已完成并冻结；严格配对、版本身份与条件审计全部通过。已有 15 个任务经过多轮开发调试，属于开发集，配对差异仅作描述性结论；真正未参与调试的保留集（G-03）为后续独立泛化评测。G-02 冻结源码清单对应提交 `4758bb7`，交付阶段新增的 `ioa/demo.py` 不改动 G-02 历史身份，详见 [可复现性检查](docs/REPRODUCIBILITY.md)。
 
 实验纪律：固定种子与冻结负载哈希；所有结果记录原始数据、执行命令、源码身份、环境信息与 SHA-256；CPU 微基准与 GPU 压测互斥；正确性先于性能；不虚构 GPU/API 结果，不把启动参数或并发调整描述为源码优化。

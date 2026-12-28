@@ -1,0 +1,61 @@
+# Two opt-in profiles (no default service starts with plain `docker compose up`):
+#   offline : CPU-only, read-only source mount, replay demo + unit tests
+#   live    : optional NVIDIA GPU passthrough, writable data volumes, IOA_LLM_KEY from host env
+#
+# API keys are passed from the host environment at run time and are never baked
+# into the image or committed to this file.
+
+services:
+  offline:
+    profiles: ["offline"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: python:3.10-slim
+        INSTALL_VLLM: "0"
+    image: ioa:offline
+    user: "${IOA_UID:-10001}:${IOA_GID:-10001}"
+    working_dir: /app
+    command: ["sh", "-c", "python -m ioa.demo --mode replay && python -m unittest discover -q"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    volumes:
+      - .:/app:ro
+    environment:
+      PYTHONPATH: /app
+      PYTHONDONTWRITEBYTECODE: "1"
+
+  live:
+    profiles: ["live"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: nvidia/cuda:12.1.0-runtime-ubuntu22.04
+        INSTALL_VLLM: "1"
+    image: ioa:live
+    user: "${IOA_UID:-10001}:${IOA_GID:-10001}"
+    working_dir: /app
+    # Fail fast before any live command if the host key is missing.
+    entrypoint: ["/bin/sh", "-c", "test -n \"$IOA_LLM_KEY\" || { echo 'ERROR: set IOA_LLM_KEY in host env or .env'; exit 1; }; exec \"$@\"", "--"]
+    # Safe no-op default: override with the actual live benchmark/agent command.
+    command: ["sh", "-c", "echo 'ioa live profile ready; override command to run a live benchmark or agent task'"]
+    volumes:
+      - .:/app:ro
+      - ./models:/app/models
+      - ./cache:/app/cache
+      - ./agent-runs:/app/agent-runs
+      - ./acceptance-runs:/app/acceptance-runs
+    environment:
+      PYTHONPATH: /app
+      IOA_LLM_KEY: ${IOA_LLM_KEY:-}
+    # Optional GPU reservation: remove/comment this block for a CPU-only live shell.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

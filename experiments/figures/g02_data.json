@@ -1,0 +1,151 @@
+{
+  "source": {
+    "results_path": "agent-runs/g02-real/G02_RESULTS.json",
+    "campaign_id": "phase-g02-real",
+    "campaign_version": "g02-frozen-20261225-v3-real",
+    "git_commit": "1c68b27681028e617221df1eda95bf424ffa7fec",
+    "status": "COMPLETED",
+    "execution_mode": "real",
+    "expected_runs": 180,
+    "completed_runs": 180,
+    "failed_runs": 0,
+    "invalid_runs": 0,
+    "official_cells": 180,
+    "repeats": 3,
+    "tasks": 15,
+    "validation": {
+      "strict_pairing": "passed",
+      "duplicates": 0,
+      "missing_cells": 0,
+      "extra_cells": 0,
+      "bad_records": 0,
+      "path_mismatches": 0,
+      "contamination": 0,
+      "execution_mode_check": "passed",
+      "version_check": "clean"
+    },
+    "dataset_split_note": "All 15 frozen tasks underwent multiple development/debug rounds; 'held_out' is a declared subset of the development set, NOT a true untouched retention set. dev, original held_out and overall are reported separately. A true untouched retention set is future work.",
+    "small_sample_note": "Small-sample caveat: paired descriptive deltas and clustered bootstrap CIs are descriptive only on n=15 frozen tasks (10 dev + 5 declared held_out); multi-repeat runs are correlated within task and are NOT independent samples. No significance or causal claim is made."
+  },
+  "arms": {
+    "base": {
+      "passed": 22,
+      "cells": 45,
+      "tasks": 15,
+      "pass_rate_pct": 48.89,
+      "raw_score_mean": 85.38,
+      "pass_at_3": 0.666667,
+      "pass_3": 0.333333,
+      "pass_at_3_count": 10,
+      "pass_3_count": 5,
+      "input_tokens": 1371289,
+      "output_tokens": 423024,
+      "wall_seconds": 3102.64,
+      "llm_calls": 405
+    },
+    "memory_only": {
+      "passed": 34,
+      "cells": 45,
+      "tasks": 15,
+      "pass_rate_pct": 75.56,
+      "raw_score_mean": 91.13,
+      "pass_at_3": 0.8,
+      "pass_3": 0.666667,
+      "pass_at_3_count": 12,
+      "pass_3_count": 10,
+      "input_tokens": 1817303,
+      "output_tokens": 370338,
+      "wall_seconds": 2407.59,
+      "llm_calls": 382
+    },
+    "skills_only": {
+      "passed": 27,
+      "cells": 45,
+      "tasks": 15,
+      "pass_rate_pct": 60.0,
+      "raw_score_mean": 86.4,
+      "pass_at_3": 0.666667,
+      "pass_3": 0.466667,
+      "pass_at_3_count": 10,
+      "pass_3_count": 7,
+      "input_tokens": 2524129,
+      "output_tokens": 472423,
+      "wall_seconds": 3216.49,
+      "llm_calls": 422
+    },
+    "full": {
+      "passed": 34,
+      "cells": 45,
+      "tasks": 15,
+      "pass_rate_pct": 75.56,
+      "raw_score_mean": 91.84,
+      "pass_at_3": 0.8,
+      "pass_3": 0.666667,
+      "pass_at_3_count": 12,
+      "pass_3_count": 10,
+      "input_tokens": 2892547,
+      "output_tokens": 420584,
+      "wall_seconds": 2594.69,
+      "llm_calls": 411
+    }
+  },
+  "pairs_vs_base": {
+    "memory_only": {
+      "paired_cells": 45,
+      "base_passed": 22,
+      "arm_passed": 34,
+      "score_delta_mean": 5.76,
+      "ci95_mean": [
+        -1.8,
+        12.533333
+      ],
+      "gained_cells": 16,
+      "lost_cells": 4
+    },
+    "skills_only": {
+      "paired_cells": 45,
+      "base_passed": 22,
+      "arm_passed": 27,
+      "score_delta_mean": 1.02,
+      "ci95_mean": [
+        -5.466667,
+        6.711111
+      ],
+      "gained_cells": 10,
+      "lost_cells": 5
+    },
+    "full": {
+      "paired_cells": 45,
+      "base_passed": 22,
+      "arm_passed": 34,
+      "score_delta_mean": 6.47,
+      "ci95_mean": [
+        0.977778,
+        12.044444
+      ],
+      "gained_cells": 15,
+      "lost_cells": 3
+    }
+  },
+  "factorial_2x2": {
+    "arm_means": {
+      "base": 85.38,
+      "memory_only": 91.13,
+      "skills_only": 86.4,
+      "full": 91.84
+    },
+    "main_effect_memory": 5.595,
+    "main_effect_skills": 0.865,
+    "interaction_memory_x_skills": -0.31,
+    "caveat": "Descriptive-only 2x2 factorial decomposition from arm means; no causal or statistical-significance claim. All 15 tasks are development-validated (not a true held-out set) and repeats are clustered within task."
+  },
+  "budget_cumulative": {
+    "input_tokens": 8674867,
+    "output_tokens": 1693219,
+    "llm_calls": 1629,
+    "tool_calls": 1232,
+    "wall_seconds": 11371.38,
+    "actual_cost": null,
+    "attempt_count": 181
+  }
+}

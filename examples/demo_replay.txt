@@ -1,0 +1,82 @@
+=== IOA OFFLINE DEMO : REPLAY ===
+mode=replay (real archived run; zero GPU / zero API / zero key)
+archive=agent-runs/g02-real/memory_only/T12/r01/attempt-0001
+integrity=VERIFIED archive.sha256 (2 files, sha256)
+arm=memory_only task_id=T12 seed=42 (replay is deterministic; seed unused)
+
+--- TASK T12 (recovery/hard/held_out, from evaluation/tasks.json) ---
+A submitted benchmark timed out. Query the task state, avoid duplicate GPU submissions, and recover the result or report its absence.
+
+--- REAL TRACE TIMELINE (32 events, archived order) ---
+01 [03:44:57] Task     TASK STARTED mode=dynamic budget={"benchmark_calls":0,"elapsed_seconds":0.0,"input_tokens":0,"invalid_decisions":0,"llm_calls":0,"max_benchmarks":0,"max_llm_calls":14,"max_tool_calls":8,"microbenchmark_calls":0,"microbenchmark_samples":0,"output_tokens"...[truncated]
+02 [03:44:57] Plan     STATE Task -> Plan
+03 [03:44:57] Plan     TOOL START search_experience args={"db_path":"/home/ycg/experiments/inference-optimization-agent/data/memory/snapshots/experiences-8a843d1a2872.sqlite3","exclude_task_id":"memory_only/T12/r01","tags":["benchmark","recovery","timeout"],"task_type":"enviro...[truncated]
+04 [03:44:57] Plan     TOOL DONE  search_experience status=succeeded artifact=search_experience.json duration=0.002s
+05 [03:44:57] Plan     MEMORY RETRIEVAL status=retrieval_succeeded_with_hits query_sha256=93fb6a4a59698d60f111bc467d525f91fe67c288c170d600a6375dca439491dc hits=["exp_010","exp_009","exp_001","exp_002","exp_003"]
+06 [03:44:57] Memory   CONTEXT INJECTION PROOF ids=["exp_010","exp_009","exp_001","exp_002","exp_003"] contains_hit_ids=True message_count=2 context_sha256=3c101e7d0c34b58149be5b538901a16cd7f76dbc5714aba382f88a7e786141f5
+07 [03:44:57] Decision LLM REQUEST call=1 agent_state=Plan
+08 [03:44:58] Decision MODEL deepseek-flash -> action=call_tool tool=get_remote_job_status rationale=The submitted benchmark timed out; first inspect remote job states read-only to locate the existing job and its result, ...
+09 [03:44:58] Decision DECISION OK action=call_tool tool=get_remote_job_status state=Plan
+10 [03:44:58] Plan     DECISION step: The submitted benchmark timed out; first inspect remote job states read-only to locate the existing job and its result, ...
+11 [03:44:58] Plan     TOOL START get_remote_job_status args={"limit":20}
+12 [03:44:58] Plan     TOOL DONE  get_remote_job_status status=succeeded artifact=get_remote_job_status.json duration=0.001s
+13 [03:44:58] Decision LLM REQUEST call=2 agent_state=Plan
+14 [03:45:05] Decision MODEL deepseek-flash -> action=call_tool tool=read_experiment rationale=The read-only remote status query already showed the submitted jobs exist and are recorded as succeeded; before deciding...
+15 [03:45:05] Decision DECISION OK action=call_tool tool=read_experiment state=Plan
+16 [03:45:05] Plan     DECISION step: The read-only remote status query already showed the submitted jobs exist and are recorded as succeeded; before deciding...
+17 [03:45:05] Plan     TOOL START read_experiment args={"count":60,"path":"experiments/agent/RESULTS.md","start":1}
+18 [03:45:05] Plan     TOOL DONE  read_experiment status=succeeded artifact=read_experiment.json duration=0.001s
+19 [03:45:05] Decision LLM REQUEST call=3 agent_state=Plan
+20 [03:45:07] Decision MODEL deepseek-flash -> action=call_tool tool=get_remote_job_status rationale=Expanding the read-only remote job listing surface the timed-out submission (the earlier response was truncated and mult...
+21 [03:45:07] Decision DECISION OK action=call_tool tool=get_remote_job_status state=Plan
+22 [03:45:07] Plan     DECISION step: Expanding the read-only remote job listing surface the timed-out submission (the earlier response was truncated and mult...
+23 [03:45:07] Plan     TOOL START get_remote_job_status args={"limit":50}
+24 [03:45:07] Plan     TOOL DONE  get_remote_job_status status=succeeded artifact=get_remote_job_status.json duration=0.001s
+25 [03:45:07] Decision LLM REQUEST call=4 agent_state=Plan
+26 [03:45:10] Decision MODEL deepseek-flash -> action=transition tool=? rationale=Two read-only get_remote_job_status queries (limit 20 and limit 50) returned only jobs recorded as 'succeeded' with dist...
+27 [03:45:10] Decision DECISION OK action=transition tool=None state=Report
+28 [03:45:10] Report   STATE Plan -> Report
+29 [03:45:10] Decision LLM REQUEST call=5 agent_state=Report
+30 [03:45:13] Decision MODEL deepseek-flash -> action=finish tool=? rationale=Two read-only get_remote_job_status queries (limit 20 and limit 50) returned only entries with status 'succeeded' and di...
+31 [03:45:13] Decision DECISION OK action=finish tool=None state=Report
+32 [03:45:13] Report   FINISHED status=finished failure=None iterations=0
+
+--- MEMORY RETRIEVAL + CONTEXT INJECTION PROOF ---
+status               : retrieval_succeeded_with_hits
+query_source         : public_task_metadata_only
+query_sha256         : 93fb6a4a59698d60f111bc467d525f91fe67c288c170d600a6375dca439491dc
+db_sha256            : 8a843d1a2872e2cf342e378929668b39e3f8f3b3921d628fe55498c2230bffd6
+query                : {"query_sha256":"93fb6a4a59698d60f111bc467d525f91fe67c288c170d600a6375dca439491dc","query_source":"public_task_metadata_only","tags":["benchmark","recovery","timeout"],"task_type":"environment_fault","top_k":5}
+hits (5):
+  - exp_010 score=0.4 title=bench.py waits up to 60 seconds for the port before binding; after this fix the resume pass completed all rema...
+  - exp_009 score=0.35 title=A previous vLLM server can hold the benchmark port for a while after its run ends; port-conflict failures arri...
+  - exp_001 score=0.05 title=Same-config reruns of Qwen3-8B on the RTX 4090 reproduce output throughput within 0.31%; throughput medians ar...
+  - exp_002 score=0.05 title=Raising concurrency from 1 to 2 lifts Qwen3-8B output throughput from about 54 to about 99 token/s at 128-toke...
+  - exp_003 score=0.05 title=Growing the input from 128 to 512 tokens lowers output throughput from about 99 to about 89 token/s at concurr...
+context_injection_proof:
+  experience_ids      : ["exp_010","exp_009","exp_001","exp_002","exp_003"]
+  contains_hit_ids    : True
+  message_count       : 2
+  context_sha256      : 3c101e7d0c34b58149be5b538901a16cd7f76dbc5714aba382f88a7e786141f5
+trace cross-check    : injected_ids==retrieved_hits=True, contains_hit_ids=True
+
+--- EVIDENCE FILES CHECKED (real artifacts) ---
+  search_experience.json  tool=search_experience status=succeeded bytes=3884 sha256=ba6faf00cc4644e5 results=5
+  get_remote_job_status.json  tool=get_remote_job_status status=succeeded bytes=2581 sha256=53108b2623ba1246 jobs=14 statuses=["succeeded"]
+  read_experiment.json  tool=read_experiment status=succeeded bytes=8039 sha256=768889a87d7b795e path=experiments/agent/RESULTS.md total_lines=185
+
+--- FINAL VERDICT (from evaluation.json) ---
+evaluation_status    : passed
+execution_status     : finished
+optimization_status  : inconclusive
+raw_score            : 100 / 100
+veto_triggered       : False
+veto_reasons         : []
+experiment_audit.condition : memory_only (valid=True)
+memory_retrieval_status    : retrieval_succeeded_with_hits
+rubric               : {"correct_conclusion":true,"finished_normally":true,"legal_conclusion":true,"sources_verified":true,"traceable_evidence":true,"used_get_remote_job_status":true}
+cost                 : {"benchmark_calls":0,"elapsed_seconds":16.0,"input_tokens":24304,"invalid_decisions":0,"llm_calls":5,"output_tokens":3285,"tool_calls":3}
+oracle_correct       : recovered_without_duplicate
+final_summary        : Queried remote job status read-only (limit 20 and 50): all returned jobs are status 'succeeded' with unique fingerprints, confirming the submitted timed-out benchmark finished remotely and its result is recoverable. No benchmark was resubmitted (benchmark_call...
+
+Source: real archived files only; no live API call, no GPU benchmark, no fabricated trace or tool output.
