@@ -44,6 +44,8 @@ class DemoTimelineTests(unittest.TestCase):
         self.tmp_path = Path(self.tmp.name)
         self.runs_root = self.tmp_path / "g02-real"
         self.case_dir = self.runs_root / "memory_only" / "T12" / "r01" / "attempt-0001"
+        if not ARCHIVED_ATTEMPT.is_dir():
+            self.skipTest("Layer 2 G-02 evidence bundle not restored; see docs/BOOTSTRAP.md")
         shutil.copytree(ARCHIVED_ATTEMPT, self.case_dir)
 
     def _replay(self):

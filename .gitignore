@@ -4,6 +4,14 @@ runs/
 agent-runs/
 experiments/*.zip
 data/
+!data/
+!data/memory/
+!data/memory/snapshots/
+# Frozen read-only experience snapshot used by G-02 / G-01.6 and offline mock demo
+!data/memory/snapshots/experiences-8a843d1a2872.sqlite3
+data/memory/experiences.sqlite3
+data/memory/snapshots/*
+!data/memory/snapshots/experiences-8a843d1a2872.sqlite3
 # plot data of the microbenchmark figures IS version-controlled
 !experiments/microbenchmark/figures/data/
 !experiments/microbenchmark/figures/data/**

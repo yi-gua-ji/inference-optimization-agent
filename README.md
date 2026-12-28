@@ -92,7 +92,7 @@ python3 -c "import json;d=json.load(open('agent-runs/g02-real/G02_RESULTS.json')
 - [Phase D Skills](skills/README.md)：四个可执行 Skill
 - [Phase G-01.6 报告](experiments/agent/PHASE_G016_REPORT.md)：G-02 正式运行器就绪状态、预算与交付命令
 - [Phase G-02 结果](experiments/agent/PHASE_G02_RESULTS.md)：180 次正式实验结果与资源账本
-- [技术报告](docs/TECHNICAL_REPORT.md) · [三版简历描述](docs/RESUME_VARIANTS.md) · [面试讲解](docs/INTERVIEW_PREP.md) · [可复现性检查](docs/REPRODUCIBILITY.md) · [Docker 部署](docs/DOCKER.md)
+- [换机恢复手册](docs/BOOTSTRAP.md) · [技术报告](docs/TECHNICAL_REPORT.md) · [三版简历描述](docs/RESUME_VARIANTS.md) · [面试讲解](docs/INTERVIEW_PREP.md) · [可复现性检查](docs/REPRODUCIBILITY.md) · [Docker 部署](docs/DOCKER.md)
 
 ## 当前状态与边界
 

@@ -43,6 +43,7 @@ DEFAULT_LIVE_OUT = ROOT / "agent-runs" / "demo-live"
 DEFAULT_ARM = "memory_only"
 DEFAULT_TASK = "T12"
 DEFAULT_SEED = 42
+TRANSCRIPT_PATH = ROOT / "examples" / "demo_replay.txt"
 ARMS = ("base", "memory_only", "skills_only", "full")
 MODES = ("replay", "mock", "live")
 KEY_FILE = Path.home() / ".ioa_llm_key"
@@ -399,6 +400,27 @@ def render_replay(arm=DEFAULT_ARM, task_id=DEFAULT_TASK,
     return "\n".join(lines) + "\n"
 
 
+def render_captured_transcript():
+    """Replay verbatim stdout captured from a real archived G-02 run.
+
+    Used only when the full ``agent-runs/g02-real`` evidence bundle is absent
+    (e.g. a fresh GitHub checkout). Every content line is the original captured
+    output, never regenerated or invented; the transcript SHA-256 is printed.
+    """
+    if not TRANSCRIPT_PATH.is_file():
+        raise DemoError(f"captured transcript missing: {TRANSCRIPT_PATH}")
+    digest = _sha256(TRANSCRIPT_PATH)
+    header = (
+        "=== IOA OFFLINE DEMO : REPLAY (CAPTURED TRANSCRIPT) ===\n"
+        "mode=replay (verbatim stdout captured from real archived G-02 run "
+        "memory_only/T12/r01/attempt-0001 on chunge; zero GPU / zero API / zero key)\n"
+        f"source=examples/demo_replay.txt sha256={digest}\n"
+        "note=full raw evidence (agent-runs/g02-real) is not tracked in Git; "
+        "download the G-02 evidence release or pass --runs-root to verify live files.\n\n"
+    )
+    return header + TRANSCRIPT_PATH.read_text(encoding="utf-8")
+
+
 def _import_driver():
     sys.path.insert(0, str(ROOT))
     from experiments.agent import run_c6_flash_eval as driver
@@ -679,7 +701,15 @@ def main(argv=None):
     args = parse_args(argv)
     try:
         if args.mode == "replay":
-            text = render_replay(args.arm, args.task_id, args.runs_root, args.seed)
+            try:
+                text = render_replay(args.arm, args.task_id, args.runs_root, args.seed)
+            except DemoError:
+                if (args.runs_root == DEFAULT_RUNS_ROOT
+                        and not args.runs_root.exists()
+                        and TRANSCRIPT_PATH.is_file()):
+                    text = render_captured_transcript()
+                else:
+                    raise
         elif args.mode == "mock":
             text = render_mock(args.arm, args.task_id, args.seed, args.out)
         elif args.mode == "live":
