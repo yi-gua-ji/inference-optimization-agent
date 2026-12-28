@@ -7,32 +7,24 @@ Goal: after cloning `https://github.com/yi-gua-ji/inference-optimization-agent.g
 ```bash
 git clone https://github.com/yi-gua-ji/inference-optimization-agent.git
 cd inference-optimization-agent
-python3 -m ioa.demo --mode replay          # real G-02 trace transcript, no GPU/API/key
-python3 -m ioa.demo --mode mock --arm base # full Agent loop, no GPU/API/key
-python3 -m unittest tests.test_demo -q
-python3 scripts/bootstrap_check.py         # asset & SHA-256 audit
+python3 scripts/restore_evidence.py         # verify SHA-256 & unpack gitignored raw evidence
+python3 -m ioa.demo --mode replay           # full real G-02 replay, zero GPU/API/key
+python3 -m ioa.demo --mode mock --arm base  # full Agent loop, zero GPU/API/key
+python3 -m unittest discover -q
+python3 scripts/bootstrap_check.py --strict
 ```
 
-Included in Git: all source (`ioa/`, `agent/`, `evaluation/`, `microbench/`, `skills/`, `campaigns/`, `experiments/`, `tests/`, `scripts/`), `configs/`, `Dockerfile`, `docker-compose.yml`, `docs/`, `README.md`, `项目书.md`, the compact figures, `examples/demo_replay.txt`, `agent-runs/g02-real/G02_RESULTS.json` summary stats in `experiments/agent/PHASE_G02_RESULTS.md`, and the **frozen read-only experience snapshot** `data/memory/snapshots/experiences-8a843d1a2872.sqlite3`.
+Included in Git: all source (`ioa/`, `agent/`, `evaluation/`, `microbench/`, `skills/`, `campaigns/`, `experiments/`, `tests/`, `scripts/`), `configs/`, `Dockerfile`, `docker-compose.yml`, `docs/`, `README.md`, `项目书.md`, the compact figures, `examples/demo_replay.txt`, `evidence/g02-real-evidence.zip` (8.7 MB, all 180 real G-02 runs), `evidence/pinned-source-archive.zip` (24 MB, pinned vLLM source), `evidence/SHA256SUMS`, and the **frozen read-only experience snapshot** `data/memory/snapshots/experiences-8a843d1a2872.sqlite3`. `ioa.demo --mode replay` also auto-restores `agent-runs/g02-real` from the bundled zip on first run.
 
-## Layer 2 — raw evidence bundles (GitHub Release)
+## Layer 2 — large Phase F bundle (GitHub Release)
 
-Large raw evidence is distributed as Release assets rather than Git history:
-
-| Asset | Contents | Restore path | Needed for |
-|---|---|---|---|
-| `g02-real-evidence.zip` | `agent-runs/g02-real/` (180 runs, 181 attempt ledgers, full `trace.jsonl` + `evaluation.json` + `memory_retrieval_audit.json` + `skills_injection_proof.json` + tool artifacts) | `agent-runs/g02-real/` | `ioa.demo --mode replay` with live per-file `archive.sha256` verification; independent recount of G-02 |
-| `pinned-source.tar.gz` | Pinned vLLM 0.10.2 source at `01efc7ef781391e744ed08c3292817a773d654e6`, pax comment = revision | `cache/source/scheduler-source.tar.gz` | S4 Skills tests, `scheduler_tests.py`, `search_source`/`read_source` |
-| `phase-f-evidence.zip` | `acceptance-runs/`, `candidate-workspaces/`, `archives/records-2026-12-*.zip` | same relative paths | Full Phase F C1/D1 audit and raw verdict recomputation |
+`phase-f-evidence.zip` (255 MB) holds `acceptance-runs/`, `candidate-workspaces/` and `archives/records-2026-12-*.zip` for full Phase F C1/D1 raw audit; it is distributed via Release rather than Git history:
 
 ```bash
-# Download from the latest release (replace TAG with the release tag)
-gh release download TAG --dir release-assets
+gh release download v1.0-evidence --pattern 'phase-f-evidence.zip' --dir release-assets
 sha256sum -c release-assets/SHA256SUMS
-unzip -q release-assets/g02-real-evidence.zip -d .
-mkdir -p cache/source && unzip -q release-assets/pinned-source-archive.zip -d cache/source
+unzip -q release-assets/phase-f-evidence.zip -d .
 python3 scripts/bootstrap_check.py --strict
-python3 -m ioa.demo --mode replay           # now prints integrity=VERIFIED archive.sha256
 ```
 
 `scripts/pack_release_assets.py` runs read-only on the chunge workspace to regenerate these bundles with SHA-256 checksums. No API key or model weights are ever included.

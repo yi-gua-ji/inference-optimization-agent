@@ -25,6 +25,10 @@ LAYER1 = (
     "experiments/figures/project_overview.png",
     "experiments/figures/g02_results.png",
     "examples/demo_replay.txt",
+    "evidence/g02-real-evidence.zip",
+    "evidence/pinned-source-archive.zip",
+    "evidence/SHA256SUMS",
+    "scripts/restore_evidence.py",
     "data/memory/snapshots/experiences-8a843d1a2872.sqlite3",
     "docs/BOOTSTRAP.md",
     "docs/REPRODUCIBILITY.md",
@@ -69,6 +73,14 @@ def main(argv=None) -> int:
     missing_l1 = [p for p in LAYER1 if not (ROOT / p).is_file()]
     missing_l2 = [p for p in LAYER2 if not (ROOT / p).is_file()]
     hash_errors = []
+    sums_path = ROOT / "evidence" / "SHA256SUMS"
+    if sums_path.is_file():
+        for line in sums_path.read_text(encoding="utf-8").splitlines():
+            digest, rel = line.split(None, 1)
+            name = Path(rel).name
+            bundle = ROOT / "evidence" / name
+            if bundle.is_file() and sha256(bundle) != digest:
+                hash_errors.append(f"evidence/{name}: SHA256SUMS mismatch")
     for rel, expected in EXPECTED_SHA.items():
         path = ROOT / rel
         if path.is_file():
@@ -84,12 +96,16 @@ def main(argv=None) -> int:
         print("  HASH ERROR:", err)
     for rel in missing_l1:
         print("  MISSING L1:", rel)
+    bundled_ready = ((ROOT / "evidence/g02-real-evidence.zip").is_file()
+                     and (ROOT / "evidence/pinned-source-archive.zip").is_file())
+    unrecoverable = [p for p in missing_l2 if not bundled_ready]
     for rel in missing_l2:
-        print("  MISSING L2:", rel)
-    if missing_l1 or hash_errors or (args.strict and missing_l2):
+        tag = "RECOVERABLE (scripts/restore_evidence.py)" if bundled_ready else "MISSING L2"
+        print(f"  {tag}: {rel}")
+    if missing_l1 or hash_errors or (args.strict and unrecoverable):
         print("STATUS: INCOMPLETE (see docs/BOOTSTRAP.md)")
         return 1
-    print("STATUS: READY" + (" (STRICT)" if args.strict else " (Layer 1; run --strict after Release restore)"))
+    print("STATUS: READY" + (" (STRICT)" if args.strict else " (Layer 1; run --strict after evidence restore)"))
     return 0
 
 

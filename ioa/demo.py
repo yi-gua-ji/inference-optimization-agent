@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +45,7 @@ DEFAULT_ARM = "memory_only"
 DEFAULT_TASK = "T12"
 DEFAULT_SEED = 42
 TRANSCRIPT_PATH = ROOT / "examples" / "demo_replay.txt"
+EVIDENCE_ZIP = ROOT / "evidence" / "g02-real-evidence.zip"
 ARMS = ("base", "memory_only", "skills_only", "full")
 MODES = ("replay", "mock", "live")
 KEY_FILE = Path.home() / ".ioa_llm_key"
@@ -421,6 +423,22 @@ def render_captured_transcript():
     return header + TRANSCRIPT_PATH.read_text(encoding="utf-8")
 
 
+def _restore_bundled_evidence():
+    """Restore gitignored G-02 raw evidence from evidence/g02-real-evidence.zip."""
+    if not EVIDENCE_ZIP.is_file() or DEFAULT_RUNS_ROOT.exists():
+        return False
+    try:
+        with zipfile.ZipFile(EVIDENCE_ZIP) as zf:
+            members = [m for m in zf.namelist()
+                       if m.startswith("agent-runs/g02-real/")]
+            if not members:
+                return False
+            zf.extractall(ROOT, members=members)
+    except (OSError, zipfile.BadZipFile):
+        return False
+    return DEFAULT_RUNS_ROOT.exists()
+
+
 def _import_driver():
     sys.path.insert(0, str(ROOT))
     from experiments.agent import run_c6_flash_eval as driver
@@ -704,9 +722,12 @@ def main(argv=None):
             try:
                 text = render_replay(args.arm, args.task_id, args.runs_root, args.seed)
             except DemoError:
-                if (args.runs_root == DEFAULT_RUNS_ROOT
-                        and not args.runs_root.exists()
-                        and TRANSCRIPT_PATH.is_file()):
+                if not (args.runs_root == DEFAULT_RUNS_ROOT
+                        and not args.runs_root.exists()):
+                    raise
+                if _restore_bundled_evidence():
+                    text = render_replay(args.arm, args.task_id, args.runs_root, args.seed)
+                elif TRANSCRIPT_PATH.is_file():
                     text = render_captured_transcript()
                 else:
                     raise
